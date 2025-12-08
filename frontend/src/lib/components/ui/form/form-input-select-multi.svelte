@@ -21,6 +21,7 @@
 		class: className,
 		onchange,
 		loading = false,
+		disabled = false,
 		...restProps
 	}: {
 		title?: string;
@@ -33,6 +34,7 @@
 		options: SelectOptions;
 		error: string | ErrorObject;
 		loading?: boolean;
+		disabled?: boolean;
 	} & WithElementRef<HTMLAttributes<HTMLElement>> = $props();
 
 	function findRecursive(options: SelectOptions, searchedValue: string): SelectOption | undefined {
@@ -87,7 +89,7 @@
 	{#if title}
 		<Label for={id}>{title} {required ? '*' : ''}</Label>
 	{/if}
-	<Select.Root type="multiple" bind:value {required} {...restProps}>
+	<Select.Root type="multiple" bind:value {required} {disabled} {...restProps}>
 		<Select.Trigger {id} class="data-[size=default]:h-fit {wide ? "w-full" : ""}">
 			{#if loading}
 				<Loader class="mx-auto"></Loader>

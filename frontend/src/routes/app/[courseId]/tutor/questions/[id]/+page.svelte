@@ -163,7 +163,6 @@
 	{/if}
 {/snippet}
 
-
 {#await data.question}
 	<Pageloader></Pageloader>
 {:then staticResourceData}

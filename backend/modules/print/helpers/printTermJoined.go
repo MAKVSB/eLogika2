@@ -62,7 +62,7 @@ func PrintTermJoined(
 
         % --- DEFINICE HLAVIČKY PRO DALŠÍ STRÁNKY (opakování) ---
         \hline
-        \textbf{Hlavička 1} & \textbf{Hlavička 2} & \textbf{Hlavička 3} & \textbf{Malá} \\
+        \textbf{Login} & \textbf{Příjmení} & \textbf{Jméno} & \textbf{} \\
         \hline
         \endhead
 
