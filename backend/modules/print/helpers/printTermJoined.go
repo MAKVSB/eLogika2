@@ -1,0 +1,106 @@
+package helpers
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+
+	"elogika.vsb.cz/backend/models"
+	"elogika.vsb.cz/backend/modules/common/enums"
+)
+
+func PrintTermJoined(
+	joinedStudents []*models.UserTerm,
+	workDir string,
+	outputDir string,
+) (string, error) {
+	latexCode := `
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{xltabular} % Kombinuje longtable a tabularx
+\usepackage{array}
+\usepackage{geometry} % Jen pro ukázku, aby se toho vešlo víc na stránku
+\geometry{margin=2cm}
+
+\begin{document}
+{
+    \large 
+
+	\fontsize{14pt}{20pt}\selectfont`
+
+	latexCode += "\\noindent \\textbf{Výpis přihlášených studentů} \\\\"
+	latexCode += "\\textbf{Název a typ aktivity: } " + joinedStudents[0].Term.CourseItem.Name
+	switch joinedStudents[0].Term.CourseItem.Type {
+	case enums.CourseItemTypeActivity:
+		latexCode += " [aktivita] \\\\"
+	case enums.CourseItemTypeGroup:
+		latexCode += " [skupina] \\\\"
+	case enums.CourseItemTypeTest:
+		latexCode += " [test] \\\\"
+	default:
+		latexCode += " [neznámé] \\\\"
+	}
+	latexCode += "\\textbf{Název termínu: } " + joinedStudents[0].Term.Name + "\\\\"
+	latexCode += "\\textbf{Čas zahájení: } " + joinedStudents[0].Term.ActiveFrom.Local().Format("02.01.2006 15:04") + "\\\\"
+	latexCode += "\\textbf{Čas ukončení: } " + joinedStudents[0].Term.ActiveTo.Local().Format("02.01.2006 15:04") + "\\\\"
+
+	latexCode += `
+    \setlength{\tabcolsep}{8pt} 
+    \renewcommand{\arraystretch}{1.5} 
+
+    \begin{xltabular}{\textwidth}{ 
+            | >{\hsize=1.2\hsize}X 
+            | >{\hsize=1.2\hsize}X 
+            | >{\hsize=1.2\hsize}X 
+            | >{\hsize=0.4\hsize}X | }
+
+        \hline
+        \textbf{Login} & \textbf{Příjmení} & \textbf{Jméno} & \textbf{} \\
+        \hline
+        \endfirsthead
+
+        % --- DEFINICE HLAVIČKY PRO DALŠÍ STRÁNKY (opakování) ---
+        \hline
+        \textbf{Hlavička 1} & \textbf{Hlavička 2} & \textbf{Hlavička 3} & \textbf{Malá} \\
+        \hline
+        \endhead
+
+        % --- TĚLO TABULKY (Data) ---
+        % Generuji hodně řádků, aby bylo vidět zalomení stránky
+	`
+
+	for _, joinedStudent := range joinedStudents {
+		latexCode += fmt.Sprintf(
+			"%s & %s & %s & \\\\ \\hline \n", // Note the extra backslashes for LaTeX
+			joinedStudent.User.Username,
+			joinedStudent.User.FamilyName,
+			joinedStudent.User.FirstName,
+		)
+	}
+
+	latexCode += `	
+    \end{xltabular}
+}
+
+\end{document}
+	`
+
+	// Write LaTeX code to file
+	texFile := outputDir + "/output.tex"
+	var err error
+	err = os.WriteFile(texFile, []byte(latexCode), 0644)
+	if err != nil {
+		return "", err
+	}
+
+	// Run pdflatex
+	cmd := exec.Command("pdflatex", "-interaction=nonstopmode", "-output-directory="+outputDir+"/", texFile)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	err = cmd.Run()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(outputDir, "output.pdf"), nil
+}

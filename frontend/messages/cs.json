@@ -743,5 +743,6 @@
 	"question_preview_warning": "Tato stránka zobrazuje náhled uložené verze, ne rozpracovanou verzi",
 	"test_generate_forceunique": "Vynutit, že se otázky nebudou opakovat.",
 	"test_generate_instancetype": "Formát testu (Systém umožňuje vygenerovat i online test předem, nelze později změnit)",
-	"question_includeanswerspace": "Nechat místo pro odpověď"
+	"question_includeanswerspace": "Nechat místo pro odpověď",
+	"term_print_signed_students": "Vytisknout seznam přihlášených studentů"
 }
