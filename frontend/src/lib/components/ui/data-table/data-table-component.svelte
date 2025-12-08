@@ -344,7 +344,7 @@
 {#if table}
 	<div class="flex flex-col gap-4">
 		{#if filters && filters.length > 0}
-			<div class="flex flex-col gap-2 overflow-scroll lg:flex-row lg:items-center">
+			<div class="flex flex-col gap-2 overflow-auto lg:flex-row lg:items-center">
 				{#each filters as filter}
 					{#if filter.type === FilterTypeEnum.SELECT}
 						<Select.Root
@@ -529,7 +529,7 @@
 				</Table.Body>
 			</Table.Root>
 			{#if paginationMode != DataTableActionMode.DISABLED || columnHiding}
-				<div class="flex w-full p-4 space-x-4 overflow-scroll justify-evenly">
+				<div class="flex w-full p-4 space-x-4 overflow-auto justify-evenly">
 					{#if paginationMode != DataTableActionMode.DISABLED}
 						<p class="w-full">
 							{m.page_number({
