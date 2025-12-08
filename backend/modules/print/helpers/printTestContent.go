@@ -64,7 +64,7 @@ func GenerateTestContent(
 	lastBlockID := uint(0)
 
 	for _, question := range testData.Questions {
-		latexCode += `\begin{samepage}`
+		latexCode += `\begin{minipage}{\textwidth}`
 
 		if question.BlockID != lastBlockID {
 			lastBlockID = question.BlockID
@@ -87,7 +87,9 @@ func GenerateTestContent(
 
 		switch question.Question.QuestionFormat {
 		case enums.QuestionFormatOpen:
-			latexCode += `\vspace{5cm plus 10cm}`
+			if question.Question.IncludeAnswerSpace {
+				latexCode += `\vspace{5cm plus 10cm}`
+			}
 		case enums.QuestionFormatTest:
 			latexCode += `\begin{enumerate}[label=\alph*)]`
 
@@ -103,7 +105,7 @@ func GenerateTestContent(
 			return "", 0, fmt.Errorf("unexpected enums.QuestionFormatEnum: %#v", question.Question.QuestionFormat)
 		}
 
-		latexCode += `\end{samepage}`
+		latexCode += `\end{minipage}` + "\n\n"
 	}
 
 	latexCode += `

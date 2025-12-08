@@ -5,9 +5,15 @@
 	import * as Form from '$lib/components/ui/form';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
+	import { API } from '$lib/services/api.svelte';
+	import { DataTableSearchParams } from '$lib/api_types_static';
+	import { Button } from '$lib/components/ui/button';
+	import Loader from '$lib/components/ui/loader/loader.svelte';
+	import { m } from '$lib/paraglide/messages';
 
 	let rowItems: JoinedStudentDTO[] = $state([]);
 	let rowCount: number = $state(0);
+	let printRunning: boolean = $state(false);
 
 	let { data } = $props();
 
@@ -21,6 +27,33 @@
 			})
 			.catch(() => {});
 	});
+
+
+	function print() {
+		printRunning = true;
+		const search =
+			page.url.searchParams.get(tableConfig.searchParam) ??
+			DataTableSearchParams.fromDataTable(tableConfig.initialState).toURL();
+
+		API.request<any, Blob>(
+			`/api/v2/courses/${page.params.courseId}/print/term/${page.params.termId}`,
+			{
+				method: 'POST',
+				searchParams: {
+					search
+				}
+			},
+			fetch
+		)
+			.then((res) => {
+				const url = URL.createObjectURL(res);
+				window.open(url); // opens in new tab
+			})
+			.catch(() => {})
+			.finally(() => {
+				printRunning = false;
+			});
+	}
 </script>
 
 <div class="flex flex-col gap-8">
@@ -49,4 +82,12 @@
 		></Form.Checkbox>
 	</div>
 	<DataTable data={rowItems} {rowCount} {...tableConfig} />
+	<div class="flex justify-end gap-4">
+		<Button onclick={() => print()} disabled={printRunning}>
+			{#if printRunning}
+				<Loader></Loader>
+			{/if}
+			{m.term_print_signed_students()}
+		</Button>
+	</div>
 </div>

@@ -9,6 +9,7 @@ import (
 	"elogika.vsb.cz/backend/models"
 	authDtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	authHandlers "elogika.vsb.cz/backend/modules/auth/handlers"
+	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/course_items/dtos"
 
 	"elogika.vsb.cz/backend/modules/common/enums"
@@ -208,7 +209,8 @@ func main() {
 		Add(announcementHandlers.AnnouncementUpdateRequest{}).
 		Add(announcementHandlers.AnnouncementUpdateResponse{}).
 		Add(announcementHandlers.AnnouncementListRequest{}).
-		Add(announcementHandlers.AnnouncementListResponse{})
+		Add(announcementHandlers.AnnouncementListResponse{}).
+		Add(common.ErrorResponse{})
 
 	// TODO: maybe remove once handlers exists
 	converter.Add(dtos.CourseItemDTO{})
