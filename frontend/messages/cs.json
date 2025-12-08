@@ -737,5 +737,55 @@
 	"no_filter": "Bez filtru",
 	"filter_active": "Filtrovat podle aktivnosti",
 	"created_by": "Vytvořil",
-	"updated_by": "Upravil"
+	"updated_by": "Upravil",
+	"menu_tutor_announcements": "Upozornění",
+	"rounding_mode_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=NOROUNDING": "Nezaokrouhlovat",
+				"value=ROUND": "Zaokrouhlit",
+				"value=ROUNDDOWN": "Zaokrouhlit dolů",
+				"value=ROUNDUP": "Zaokrouhlit nahoru",
+				"value=ROUNDEVEN": "Zaokrouhlit k sudému",
+				"value=ROUNDODD": "Zaokrouhlit k lichému",
+				"value=*": "{value}"
+			}
+		}
+	],
+	"export_rounding": "Zaokrouhlování",
+	"export_sum_points": "Sečíst položky",
+	"export_items_select": "Položky",
+	"announcement_add": "Přidat uporoznění",
+	"announcement_title": "Titulek",
+	"announcement_color": "Barva",
+	"course": "Kurz",
+	"announcement_content": "Text upozornění",
+	"course_description": "Popis kurzu",
+	"color": [
+		{
+			"declarations": [
+				"input color"
+			],
+			"selectors": [
+				"color"
+			],
+			"match": {
+				"color=red": "Červená",
+				"color=green": "Zelená",
+				"color=blue": "Modrá",
+				"color=yellow": "Žlutá",
+				"color=*": ""
+			}
+		}
+	],
+	"announcement_active": "Aktivní",
+	"announcement_delete_confirm": "Upozornění bude permanentně smazáno",
+	"question_btn_save": "Uložit bez vytvoření nové verze",
+	"question_btn_save_newversion": "Uložit jako novou verzi otázky"
 }

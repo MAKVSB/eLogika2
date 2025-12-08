@@ -737,5 +737,55 @@
 	"no_filter": "No filter",
 	"filter_active": "Filter by active",
 	"created_by": "Created by",
-	"updated_by": "Updated by"
+	"updated_by": "Updated by",
+	"rounding_mode_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=NOROUNDING": "No rounding",
+				"value=ROUND": "Round",
+				"value=ROUNDDOWN": "Round down",
+				"value=ROUNDUP": "Round up",
+				"value=ROUNDEVEN": "Round to even",
+				"value=ROUNDODD": "Round to odd",
+				"value=*": "{value}"
+			}
+		}
+	],
+	"menu_tutor_announcements": "Announcements",
+	"export_rounding": "Rounding",
+	"export_sum_points": "Sum into a single value",
+	"export_items_select": "Select items to export",
+	"announcement_add": "Add announcement",
+	"announcement_title": "Title",
+	"announcement_content": "Content",
+	"announcement_color": "Color",
+	"course": "Course",
+	"course_description": "Course description",
+	"color": [
+		{
+			"declarations": [
+				"input color"
+			],
+			"selectors": [
+				"color"
+			],
+			"match": {
+				"color=red": "Red",
+				"color=green": "Green",
+				"color=blue": "Blue",
+				"color=yellow": "Yellow",
+				"color=*": "{color}"
+			}
+		}
+	],
+	"announcement_delete_confirm": "Announcement will be deleted permanently",
+	"announcement_active": "Active",
+	"question_btn_save": "Save without creating version",
+	"question_btn_save_newversion": "Save as new version"
 }

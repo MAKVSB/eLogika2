@@ -7,17 +7,12 @@
 	} from '$lib/api_types';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { DataTable } from '$lib/components/ui/data-table';
-	import { initialState as is, tableConfig } from './schema';
+	import { initialState, tableConfig } from './schema';
 	import { m } from '$lib/paraglide/messages';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
 	import { API } from '$lib/services/api.svelte';
 	import { base } from '$app/paths';
-	import type {
-		ColumnFiltersState,
-		PaginationState,
-		SortingState
-	} from '@tanstack/table-core';
 	import { DataTableSearchParams } from '$lib/api_types_static';
 
 	let {
@@ -35,21 +30,6 @@
 	let data: CourseItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
 	let searchParam = $derived('search' + mode);
-
-	const initialState = {
-		...is,
-		columnFilters: [
-			...(is.columnFilters ?? []),
-			{
-				id: 'StudyForm',
-				value: mode
-			},
-			{
-				id: 'ParentID',
-				value: parentId ?? 'NULL'
-			}
-		]
-	};
 
 	const actionsColumn = tableConfig.columns.find((c) => c.id == 'actions');
 	if (actionsColumn) {
@@ -80,12 +60,6 @@
 		};
 	}
 
-	type RestRequest = {
-		pagination?: PaginationState;
-		sorting?: SortingState;
-		columnFilters?: ColumnFiltersState;
-	};
-
 	$effect(() => {
 		const search =
 			page.url.searchParams.get(searchParam) ??
@@ -93,7 +67,15 @@
 
 		API.request<null, CourseItemListResponse>(`/api/v2/courses/${page.params.courseId}/items`, {
 			searchParams: {
-				search
+				search,
+				...(parentId
+					? {
+							parentId: String(parentId)
+						}
+					: {
+							studyForm: mode,
+							parentId: 'NULL'
+						})
 			}
 		})
 			.then((res) => {

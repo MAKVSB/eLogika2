@@ -276,6 +276,13 @@ func EvaluateTestInstance(dbRef *gorm.DB, instanceID uint, userData *authdtos.Lo
 
 	points += testInstance.BonusPoints
 
+	if points > float64(testInstance.CourseItem.PointsMax) {
+		return &common.ErrorResponse{
+			Code:    409,
+			Message: "Points overflows max points assignable",
+		}
+	}
+
 	testInstance.Result.Version = testInstance.Result.Version + 1
 	testInstance.Result.Points = utils.RoundToEven(points, 2)
 	testInstance.Result.Final = final

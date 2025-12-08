@@ -81,58 +81,56 @@
 	}
 </script>
 
-<div class="m-8">
-	{#await data.template}
-		<Pageloader></Pageloader>
-	{:then staticResourceData}
-		<div class="flex flex-row justify-between">
-			<h1 class="mb-8 text-2xl">
-				Template management:
-				<b>
-					{staticResourceData?.data?.title ?? 'New template'}
-				</b>
-			</h1>
-		</div>
-		<Form.Root bind:form onsubmit={handleSubmit} isCreating={data.creating}>
-			<div class="flex flex-col gap-4 p-2 my-4">
-				<div class="grid grid-cols-12 gap-4">
-					<Form.TextInput
-						title={m.template_title()}
-						name="title"
-						id="title"
-						type="text"
-						class="col-span-12 sm:col-span-6"
-						bind:value={form.fields.title}
-						error={form.errors.title}
-					></Form.TextInput>
-					<Form.Checkbox
-						title={m.template_mixblocks()}
-						name="mixBlocks"
-						id="mixBlocks"
-						class="col-span-6 sm:col-span-3"
-						bind:value={form.fields.mixBlocks}
-						error={form.errors.mixBlocks}
-					></Form.Checkbox>
-					<Form.Checkbox
-						title={m.template_mixeverything()}
-						name="mixEverything"
-						id="mixEverything"
-						class="col-span-6 sm:col-span-3"
-						bind:value={form.fields.mixEverything}
-						error={form.errors.mixEverything}
-					></Form.Checkbox>
-					<Form.TextArea
-						title={m.template_description()}
-						name="description"
-						id="description"
-						class="col-span-12 sm:col-span-12"
-						bind:value={form.fields.description}
-						error={form.errors.description}
-					></Form.TextArea>
-				</div>
+{#await data.template}
+	<Pageloader></Pageloader>
+{:then staticResourceData}
+	<div class="flex flex-row justify-between">
+		<h1 class="mb-8 text-2xl">
+			Template management:
+			<b>
+				{staticResourceData?.data?.title ?? 'New template'}
+			</b>
+		</h1>
+	</div>
+	<Form.Root bind:form onsubmit={handleSubmit} isCreating={data.creating}>
+		<div class="flex flex-col gap-4 p-2 my-4">
+			<div class="grid grid-cols-12 gap-4">
+				<Form.TextInput
+					title={m.template_title()}
+					name="title"
+					id="title"
+					type="text"
+					class="col-span-12 sm:col-span-6"
+					bind:value={form.fields.title}
+					error={form.errors.title}
+				></Form.TextInput>
+				<Form.Checkbox
+					title={m.template_mixblocks()}
+					name="mixBlocks"
+					id="mixBlocks"
+					class="col-span-6 sm:col-span-3"
+					bind:value={form.fields.mixBlocks}
+					error={form.errors.mixBlocks}
+				></Form.Checkbox>
+				<Form.Checkbox
+					title={m.template_mixeverything()}
+					name="mixEverything"
+					id="mixEverything"
+					class="col-span-6 sm:col-span-3"
+					bind:value={form.fields.mixEverything}
+					error={form.errors.mixEverything}
+				></Form.Checkbox>
+				<Form.TextArea
+					title={m.template_description()}
+					name="description"
+					id="description"
+					class="col-span-12 sm:col-span-12"
+					bind:value={form.fields.description}
+					error={form.errors.description}
+				></Form.TextArea>
 			</div>
+		</div>
 
-			<Blocks bind:form></Blocks>
-		</Form.Root>
-	{/await}
-</div>
+		<Blocks bind:form></Blocks>
+	</Form.Root>
+{/await}

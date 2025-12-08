@@ -1,0 +1,126 @@
+package services
+
+import (
+	"elogika.vsb.cz/backend/models"
+	"elogika.vsb.cz/backend/modules/common"
+	"elogika.vsb.cz/backend/modules/common/enums"
+	"elogika.vsb.cz/backend/repositories"
+	"gorm.io/gorm"
+)
+
+type AnnouncementService struct {
+	accouncementRepo *repositories.AnnouncementRepository
+}
+
+func NewAnnouncementService(repo *repositories.AnnouncementRepository) *AnnouncementService {
+	return &AnnouncementService{accouncementRepo: repo}
+}
+
+func (r *AnnouncementService) GetAnnouncementByID(
+	dbRef *gorm.DB,
+	courseID *uint,
+	accouncementID uint,
+	userID uint,
+	userRole enums.CourseUserRoleEnum,
+	filters *(func(*gorm.DB) *gorm.DB),
+	full bool,
+	version *uint,
+) (*models.Announcement, *common.ErrorResponse) {
+	switch userRole {
+	case enums.CourseUserRoleAdmin:
+		modifier := func(db *gorm.DB) *gorm.DB {
+			if filters != nil {
+				db = (*filters)(db)
+			}
+			return db.Where("created_by_role = ?", userRole)
+		}
+		return r.accouncementRepo.GetAnnouncementByID(dbRef, courseID, accouncementID, userID, &modifier, full, version)
+	case enums.CourseUserRoleGarant:
+		if courseID == nil {
+			return nil, &common.ErrorResponse{
+				Code:    500,
+				Message: "Missing courseId",
+			}
+		}
+		modifier := func(db *gorm.DB) *gorm.DB {
+			if filters != nil {
+				db = (*filters)(db)
+			}
+			return db.Where("created_by_role = ?", userRole)
+		}
+		return r.accouncementRepo.GetAnnouncementByID(dbRef, courseID, accouncementID, userID, &modifier, full, version)
+	case enums.CourseUserRoleTutor:
+		if courseID == nil {
+			return nil, &common.ErrorResponse{
+				Code:    500,
+				Message: "Missing courseId",
+			}
+		}
+		modifier := func(db *gorm.DB) *gorm.DB {
+			if filters != nil {
+				db = (*filters)(db)
+			}
+			return db.Where("created_by_role = ?", userRole).Where("created_by_id = ?", userID)
+		}
+		return r.accouncementRepo.GetAnnouncementByID(dbRef, courseID, accouncementID, userID, &modifier, full, version)
+	default:
+		return nil, &common.ErrorResponse{
+			Code:    403,
+			Message: "Not enough permissions",
+		}
+	}
+}
+
+func (r *AnnouncementService) ListAnnouncements(
+	dbRef *gorm.DB,
+	courseID *uint,
+	userID uint,
+	userRole enums.CourseUserRoleEnum,
+	filters *(func(*gorm.DB) *gorm.DB),
+	full bool,
+	searchParams *common.SearchRequest,
+) ([]*models.Announcement, int64, *common.ErrorResponse) {
+	switch userRole {
+	case enums.CourseUserRoleAdmin:
+		modifier := func(db *gorm.DB) *gorm.DB {
+			if filters != nil {
+				db = (*filters)(db)
+			}
+			return db.Where("created_by_role = ?", userRole)
+		}
+		return r.accouncementRepo.ListAnnouncements(dbRef, courseID, userID, &modifier, full, searchParams)
+	case enums.CourseUserRoleGarant:
+		if courseID == nil {
+			return nil, 0, &common.ErrorResponse{
+				Code:    500,
+				Message: "Missing courseId",
+			}
+		}
+		modifier := func(db *gorm.DB) *gorm.DB {
+			if filters != nil {
+				db = (*filters)(db)
+			}
+			return db.Where("created_by_role = ?", userRole)
+		}
+		return r.accouncementRepo.ListAnnouncements(dbRef, courseID, userID, &modifier, full, searchParams)
+	case enums.CourseUserRoleTutor:
+		if courseID == nil {
+			return nil, 0, &common.ErrorResponse{
+				Code:    500,
+				Message: "Missing courseId",
+			}
+		}
+		modifier := func(db *gorm.DB) *gorm.DB {
+			if filters != nil {
+				db = (*filters)(db)
+			}
+			return db.Where("created_by_role = ?", userRole).Where("created_by_id = ?", userID)
+		}
+		return r.accouncementRepo.ListAnnouncements(dbRef, courseID, userID, &modifier, full, searchParams)
+	default:
+		return nil, 0, &common.ErrorResponse{
+			Code:    403,
+			Message: "Not enough permissions",
+		}
+	}
+}

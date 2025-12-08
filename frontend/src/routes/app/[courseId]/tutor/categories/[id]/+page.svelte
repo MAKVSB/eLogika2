@@ -116,90 +116,88 @@
 	}
 </script>
 
-<div class="m-8">
-	{#await data.category}
-		<Pageloader></Pageloader>
-	{:then staticResourceData}
-		<div class="flex flex-row justify-between">
-			<h1 class="mb-8 text-2xl">
-				Category management:
-				<b>
-					{staticResourceData?.data.name ?? 'New category'}
-				</b>
-			</h1>
-		</div>
-		<Form.Root bind:form onsubmit={handleSubmit} isCreating={data.creating}>
-			<div class="flex flex-col gap-4 p-2">
-				<div class="grid grid-cols-12 gap-2">
-					<Form.TextInput
-						title={m.category_name()}
-						name="name"
-						id="name"
-						type="text"
-						class="col-span-12 sm:col-span-6"
-						bind:value={form.fields.name}
-						error={form.errors.name}
-					></Form.TextInput>
-					<Form.SingleSelect
-						title={m.category_chapter()}
-						name="chapter"
-						id="chapter"
-						class="col-span-12 sm:col-span-6"
-						bind:options={chapters}
-						bind:value={form.fields.chapterId}
-						error={form.errors.chapter}
-					></Form.SingleSelect>
+{#await data.category}
+	<Pageloader></Pageloader>
+{:then staticResourceData}
+	<div class="flex flex-row justify-between">
+		<h1 class="mb-8 text-2xl">
+			Category management:
+			<b>
+				{staticResourceData?.data.name ?? 'New category'}
+			</b>
+		</h1>
+	</div>
+	<Form.Root bind:form onsubmit={handleSubmit} isCreating={data.creating}>
+		<div class="flex flex-col gap-4 p-2">
+			<div class="grid grid-cols-12 gap-2">
+				<Form.TextInput
+					title={m.category_name()}
+					name="name"
+					id="name"
+					type="text"
+					class="col-span-12 sm:col-span-6"
+					bind:value={form.fields.name}
+					error={form.errors.name}
+				></Form.TextInput>
+				<Form.SingleSelect
+					title={m.category_chapter()}
+					name="chapter"
+					id="chapter"
+					class="col-span-12 sm:col-span-6"
+					bind:options={chapters}
+					bind:value={form.fields.chapterId}
+					error={form.errors.chapter}
+				></Form.SingleSelect>
+			</div>
+			<div class="flex flex-col gap-2">
+				<div class="flex items-center justify-between">
+					<h1 class="text-xl">{m.category_steps()}:</h1>
+					<Button variant="outline" onclick={addAnswer}>{m.step_add()}</Button>
 				</div>
-				<div class="flex flex-col gap-2">
-					<div class="flex items-center justify-between">
-						<h1 class="text-xl">{m.category_steps()}:</h1>
-						<Button variant="outline" onclick={addAnswer}>{m.step_add()}</Button>
-					</div>
 
-					<div class="relative flex flex-col gap-4 p-4 border rounded-md">
-						{#key changeCounter}
-							{#each form.fields.steps.filter((ans) => !ans.deleted) as answer, index}
-								{@const stepsErrors = (form.errors.steps as ErrorObject) ?? {}}
-								{@const stepErrors = (stepsErrors[String(index)] as ErrorObject) ?? ''}
+				<div class="relative flex flex-col gap-4 p-4 border rounded-md">
+					{#key changeCounter}
+						{#each form.fields.steps.filter((ans) => !ans.deleted) as answer, index}
+							{@const stepsErrors = (form.errors.steps as ErrorObject) ?? {}}
+							{@const stepErrors = (stepsErrors[String(index)] as ErrorObject) ?? ''}
 
-								<div class="grid grid-cols-12 gap-4">
-									<Form.TextInput
-										title="Name"
-										name="name"
-										id="name"
-										type="text"
-										class="col-span-12 sm:col-span-5"
-										bind:value={answer.name}
-										error={stepErrors.name}
-									></Form.TextInput>
-									<Form.TextInput
-										title="Difficulty"
-										name="difficulty"
-										id="difficulty"
-										type="number"
-										class="col-span-6 sm:col-span-5"
-										bind:value={answer.difficulty}
-										error={stepErrors.difficulty}
-									></Form.TextInput>
-									<div class="flex flex-col col-span-6 gap-2 sm:col-span-2">
-										<Label>&nbsp;</Label>
-										<Button
-											variant="destructive"
-											onclick={() => {
-												if (answer.id !== 0) {
-													answer.deleted = true;
-												} else {
-													deleteAnswerAtIndex(index);
-												}
-											}}>{m.delete()}</Button
-										>
-									</div>
+							<div class="grid grid-cols-12 gap-4">
+								<Form.TextInput
+									title="Name"
+									name="name"
+									id="name"
+									type="text"
+									class="col-span-12 sm:col-span-5"
+									bind:value={answer.name}
+									error={stepErrors.name}
+								></Form.TextInput>
+								<Form.TextInput
+									title="Difficulty"
+									name="difficulty"
+									id="difficulty"
+									type="number"
+									class="col-span-6 sm:col-span-5"
+									bind:value={answer.difficulty}
+									error={stepErrors.difficulty}
+								></Form.TextInput>
+								<div class="flex flex-col col-span-6 gap-2 sm:col-span-2">
+									<Label>&nbsp;</Label>
+									<Button
+										variant="destructive"
+										onclick={() => {
+											if (answer.id !== 0) {
+												answer.deleted = true;
+											} else {
+												deleteAnswerAtIndex(index);
+											}
+										}}>{m.delete()}</Button
+									>
 								</div>
-							{/each}
-						{/key}
-					</div>
+							</div>
+						{/each}
+					{/key}
 				</div>
 			</div>
-		</Form.Root>
-	{/await}
-</div>
+		</div>
+	</Form.Root>
+{/await}

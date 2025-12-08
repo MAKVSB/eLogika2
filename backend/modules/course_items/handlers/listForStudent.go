@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"fmt"
 	"time"
 
 	"elogika.vsb.cz/backend/auth"
@@ -11,7 +10,8 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_items/dtos"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -138,12 +138,14 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		}
 	}
 
+	courseService := services.NewCourseService(repositories.NewCourseRepository())
+
 	// Convert to DTOs
 	totalPoints := float64(0)
 	totalPassed := true
 	dtoList := make([]dtos.StudentCourseItemDTO, len(rootCourseItems))
 	for i, ci := range rootCourseItems {
-		innerDto, innerPoints, innerPassed, innerMandatory, _ := CalculateItemResult(&ci, userData.ID, &results, false, false)
+		innerDto, innerPoints, innerPassed, innerMandatory, _ := courseService.CalculateItemResult(&ci, userData.ID, &results, false, false)
 		dtoList[i] = innerDto
 		totalPoints += innerPoints
 
@@ -172,100 +174,4 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 	})
 
 	return nil
-}
-
-// Returns dto, points to count to parent, passed, optional
-func CalculateItemResult(ci *models.CourseItem, studentId uint, allResults *[]*models.CourseItemResult, returnResults bool, forceInclude bool) (dtos.StudentCourseItemDTO, float64, bool, bool, []*dtos.CourseItemResultDTO) {
-	dto := dtos.StudentCourseItemDTO{}.From(ci)
-	passed := true
-	points := float64(0)
-	passedOptionalCount := 0
-	var resultDtos []*dtos.CourseItemResultDTO
-
-	switch ci.Type {
-	case enums.CourseItemTypeActivity, enums.CourseItemTypeTest:
-
-		var selectedResult *models.CourseItemResult
-		if returnResults {
-			itemResults := services_course_item.FindInResults(allResults, ci.ID, studentId, nil, false)
-
-			dto.Results = make([]*dtos.CourseItemResultDTO, len(itemResults))
-			for _, itemResult := range itemResults {
-				irDto := dtos.CourseItemResultDTO{}.From(itemResult)
-				resultDtos = append(resultDtos, &irDto)
-			}
-
-			selectedResults := services_course_item.FindInResults(&itemResults, ci.ID, studentId, nil, true)
-			if len(selectedResults) != 0 {
-				selectedResult = selectedResults[0]
-			}
-		} else {
-			selectedResults := services_course_item.FindInResults(allResults, ci.ID, studentId, nil, true)
-			if len(selectedResults) != 0 {
-				selectedResult = selectedResults[0]
-			}
-		}
-
-		if selectedResult == nil {
-			if ci.Mandatory {
-				passed = false
-			}
-		} else {
-			points = selectedResult.Points
-			if ci.Mandatory {
-				if points < float64(ci.PointsMin) {
-					passed = false
-				}
-			}
-		}
-	case enums.CourseItemTypeGroup:
-		for _, ciChildren := range ci.Children {
-			innerDto, innerPoints, innerPassed, innerMandatory, innerResults := CalculateItemResult(ciChildren, studentId, allResults, returnResults, forceInclude)
-
-			if returnResults && innerResults != nil {
-				resultDtos = append(resultDtos, innerResults...)
-			}
-
-			if innerMandatory {
-				if !innerPassed {
-					passed = false
-				}
-			} else {
-				if innerPassed {
-					passedOptionalCount += 1
-				}
-			}
-
-			points += innerPoints
-			dto.Childs = append(dto.Childs, &innerDto)
-		}
-
-		if ci.GroupDetail.Choice {
-			if passedOptionalCount < int(ci.GroupDetail.ChooseMin) {
-				passed = false
-			}
-		}
-
-		if ci.Mandatory {
-			if points < float64(ci.PointsMin) {
-				passed = false
-			}
-		}
-	default:
-		panic(fmt.Sprintf("unexpected enums.CourseItemTypeEnum: %#v", ci.Type))
-	}
-
-	points = utils.RoundToEven(points, 2)
-	dto.Passed = passed
-	dto.Points = points
-	dto.Results = resultDtos
-
-	if !ci.AllowNegative {
-		points = max(points, 0)
-	}
-	if !ci.IncludeInResults && !forceInclude {
-		points = 0
-	}
-
-	return dto, points, passed, ci.Mandatory, resultDtos
 }

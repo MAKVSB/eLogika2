@@ -18,11 +18,9 @@
 	});
 </script>
 
-<div class="m-8">
-	<div class="flex flex-row justify-between">
-		<h1 class="mb-8 text-2xl">Test instance edit</h1>
-	</div>
-	{#if !loading && instanceData}
-		<InstanceEditor {instanceData} editable={false}></InstanceEditor>
-	{/if}
+<div class="flex flex-row justify-between">
+	<h1 class="mb-8 text-2xl">Test instance edit</h1>
 </div>
+{#if !loading && instanceData}
+	<InstanceEditor {instanceData} editable={false}></InstanceEditor>
+{/if}

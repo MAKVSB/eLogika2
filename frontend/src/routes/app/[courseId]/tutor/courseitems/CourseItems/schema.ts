@@ -1,4 +1,8 @@
-import { renderComponent, type ColDef } from '$lib/components/ui/data-table/index.js';
+import {
+	renderComponent,
+	type ColDef,
+	type TableConfig
+} from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import { type CourseItemDTO } from '$lib/api_types';
 import { type Filter } from '$lib/components/ui/data-table/filter';
@@ -97,7 +101,7 @@ export const columns: ColDef<CourseItemDTO>[] = [
 	}
 ];
 
-export const tableConfig = {
+export const tableConfig: TableConfig = {
 	columns,
 	filters,
 	paginationMode: DataTableActionMode.DISABLED,

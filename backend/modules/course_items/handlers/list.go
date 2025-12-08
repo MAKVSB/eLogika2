@@ -46,6 +46,11 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 		return err
 	}
 
+	parentQuery := c.Query("parentId")
+	studyFormQuery := c.Query("studyForm")
+	recusrsiveQuery := c.Query("recursive")
+	recursive := recusrsiveQuery != "" && recusrsiveQuery != "false"
+
 	// TODO validate from here
 
 	// Check role validity
@@ -53,7 +58,18 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 		return err
 	}
 	courseItemServ := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	courseItems, courseItemCount, err := courseItemServ.ListCourseItems(initializers.DB, params.CourseID, userData.ID, userRole, nil, false, searchParams)
+	courseItems, courseItemCount, err := courseItemServ.ListCourseItems(
+		initializers.DB,
+		params.CourseID,
+		userData.ID,
+		userRole,
+		nil,
+		false,
+		searchParams,
+		recursive,
+		parentQuery,
+		studyFormQuery,
+	)
 	if err != nil {
 		return err
 	}

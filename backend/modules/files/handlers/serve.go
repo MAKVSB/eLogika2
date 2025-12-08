@@ -14,7 +14,6 @@ import (
 // @Tags Files
 // @Security ApiKeyAuth
 // @Param fileId path int true "ID of the requested file"
-// @Success 200 {object} FileUploadResponse "Successful operation"
 // @Failure 400 {object} common.ErrorResponse "Invalid resource or patch"
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"

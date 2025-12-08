@@ -20,3 +20,19 @@ export type FilterSelect = {
 };
 
 export type Filter = FilterString | FilterSelect;
+
+export type InlineFilterString = {
+	type: FilterTypeEnum.STRING;
+	placeholder: string;
+	isOpen?: boolean;
+};
+
+export type InlineFilterSelect = {
+	type: FilterTypeEnum.SELECT;
+	values: SelectOptions;
+	placeholder?: string;
+	emptyValue: string;
+	isOpen?: boolean;
+};
+
+export type InlineFilter = InlineFilterString | InlineFilterSelect;

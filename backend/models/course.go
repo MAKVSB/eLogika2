@@ -32,5 +32,6 @@ type Course struct {
 	PointsMax     float64             ``
 	ImportOptions CourseImportOptions `gorm:"serializer:json"`
 
-	Terms []Term ``
+	Terms         []Term          ``
+	Announcements []*Announcement ``
 }

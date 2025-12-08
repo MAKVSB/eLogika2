@@ -1,4 +1,9 @@
-import { renderComponent, SortButton, type ColDef } from '$lib/components/ui/data-table/index.js';
+import {
+	renderComponent,
+	SortButton,
+	type ColDef,
+	type TableConfig
+} from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import { type Filter } from '$lib/components/ui/data-table/filter';
 import type { CategoryListItemDTO } from '$lib/api_types';
@@ -75,7 +80,7 @@ export const columns: ColDef<CategoryListItemDTO>[] = [
 	}
 ];
 
-export const tableConfig = {
+export const tableConfig: TableConfig = {
 	columns,
 	filters,
 	initialState,

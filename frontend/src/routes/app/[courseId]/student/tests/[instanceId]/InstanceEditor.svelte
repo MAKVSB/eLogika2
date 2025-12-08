@@ -170,6 +170,7 @@
 				id="bonusPoints"
 				name="bonusPoints"
 				type="number"
+				step="0.001"
 				innerClass="text-4xl sm:text-4xl md:text-4xl lg:text-4xl xl:text-4xl {instanceData.points +
 					instanceData.bonusPoints >=
 				instanceData.pointsMin

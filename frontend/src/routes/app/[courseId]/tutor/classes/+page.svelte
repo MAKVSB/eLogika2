@@ -84,20 +84,18 @@
 	};
 </script>
 
-<div class="m-8">
-	<div class="flex flex-row justify-between">
-		<h1 class="mb-8 text-2xl">Class management</h1>
-		<div class="flex gap-2">
-			{#if GlobalState.activeRole && [CourseUserRoleEnum.ADMIN, CourseUserRoleEnum.GARANT].includes(GlobalState.activeRole)}
-				<Button onclick={() => importClasses()} disabled={importRunning}>
-					{#if importRunning}
-						<Loader></Loader>
-					{/if}
-					Import classes
-				</Button>
-				<Button href="{base}/app/{page.params.courseId}/tutor/classes/0">{m.class_add()}</Button>
-			{/if}
-		</div>
+<div class="flex flex-row justify-between">
+	<h1 class="mb-8 text-2xl">Class management</h1>
+	<div class="flex gap-2">
+		{#if GlobalState.activeRole && [CourseUserRoleEnum.ADMIN, CourseUserRoleEnum.GARANT].includes(GlobalState.activeRole)}
+			<Button onclick={() => importClasses()} disabled={importRunning}>
+				{#if importRunning}
+					<Loader></Loader>
+				{/if}
+				Import classes
+			</Button>
+			<Button href="{base}/app/{page.params.courseId}/tutor/classes/0">{m.class_add()}</Button>
+		{/if}
 	</div>
-	<DataTable data={rowItems} {rowCount} {...tableConfig} />
 </div>
+<DataTable data={rowItems} {rowCount} {...tableConfig} />

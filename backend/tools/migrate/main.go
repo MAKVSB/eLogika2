@@ -60,6 +60,7 @@ func main() {
 
 		&models.SupportTicket{},
 		&models.SupportTicketComment{},
+		&models.Announcement{},
 	)
 	fmt.Println(err)
 }

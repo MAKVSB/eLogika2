@@ -16,13 +16,13 @@
 	} = $props();
 </script>
 
+{name}
 <Button {variant} {...restProps}>
-	{name}
 	{#if sorted === 'desc'}
-		<ArrowUpIcon class="ml-2" />
+		<ArrowUpIcon />
 	{:else if sorted === 'asc'}
-		<ArrowDownIcon class="ml-2" />
+		<ArrowDownIcon />
 	{:else}
-		<ArrowUpDownIcon class="ml-2" />
+		<ArrowUpDownIcon />
 	{/if}
 </Button>

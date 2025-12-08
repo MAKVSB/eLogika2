@@ -55,7 +55,7 @@ func AccessLogMiddleware() gin.HandlerFunc {
 		logEntry.Duration = float64(time.Since(start).Milliseconds())
 
 		go func() {
-			if logEntry.Method == "OPTION" {
+			if logEntry.Method == "OPTIONS" {
 				return
 			}
 			// Place regexes of routes where i want to preserve body in logs here

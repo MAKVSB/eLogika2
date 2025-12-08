@@ -1,4 +1,8 @@
-import { renderComponent, type ColDef } from '$lib/components/ui/data-table/index.js';
+import {
+	renderComponent,
+	type ColDef,
+	type TableConfig
+} from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import DataTableOrder from './data-table-order.svelte';
 import DataTableCheck from '$lib/components/ui/data-table/data-table-check.svelte';
@@ -75,7 +79,7 @@ export const columns: ColDef<ChapterListItemDTO>[] = [
 	}
 ];
 
-export const tableConfig = {
+export const tableConfig: TableConfig = {
 	columns,
 	filters,
 	initialState,

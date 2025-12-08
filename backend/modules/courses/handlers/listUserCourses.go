@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
@@ -39,7 +40,7 @@ func ListUserCourses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 	// TODO validate from here
 
 	courseService := services.NewCourseService(&repositories.CourseRepository{})
-	courses, err := courseService.GetUserCourses(userData.ID, &userData.Type)
+	courses, err := courseService.GetUserCourses(initializers.DB, userData.ID, &userData.Type, true)
 	if err != nil {
 		return &common.ErrorResponse{
 			Code:    403,

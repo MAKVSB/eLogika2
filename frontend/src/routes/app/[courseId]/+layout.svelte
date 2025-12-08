@@ -4,6 +4,8 @@
 	import GlobalState from '$lib/shared.svelte';
 	import { toast } from 'svelte-sonner';
 	import { base } from '$app/paths';
+	import {Announcements} from '$lib/components/ui/announcements';
+	import GlobalConfig from '$lib/shared.svelte';
 
 	let { children } = $props();
 
@@ -23,5 +25,8 @@
 </script>
 
 {#if valid}
+	{#if GlobalConfig.activeCourse}
+		<Announcements courseId={Number(page.params.courseId ?? 0)} announcements={GlobalConfig.activeCourse.announcements} userId={GlobalConfig.loggedUser?.id ?? 0}></Announcements>
+	{/if}
 	{@render children()}
 {/if}

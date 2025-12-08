@@ -1,5 +1,10 @@
 import type { InitialTableState } from '@tanstack/table-core';
-import { renderComponent, SortButton, type ColDef } from '$lib/components/ui/data-table/index.js';
+import {
+	renderComponent,
+	SortButton,
+	type ColDef,
+	type TableConfig
+} from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import DataTableCheckedBy from './data-table-checked-by.svelte';
 import DataTableByUser from '$lib/components/ui/data-table/data-table-by-user.svelte';
@@ -202,7 +207,7 @@ export const columns: ColDef<QuestionListItemDTO>[] = [
 	}
 ];
 
-export const tableConfig = $state({
+export const tableConfig: TableConfig = $state({
 	columns,
 	filters,
 	initialState,

@@ -26,7 +26,12 @@
 						title: m.menu_administrator_users(),
 						url: base+`/app/admin/users`,
 						icon: UsersIcon
-					}
+					},
+					{
+						title: m.menu_tutor_announcements(),
+						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/announcements`,
+						icon: GalleryVerticalEndIcon
+					},
 				],
 				requiredRoles: [CourseUserRoleEnum.ADMIN],
 				noCourse: true
@@ -74,6 +79,15 @@
 						title: m.menu_tutor_templates(),
 						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/templates`,
 						icon: AudioWaveformIcon //TODO
+					},
+					{
+						title: m.menu_tutor_announcements(),
+						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/announcements`,
+						icon: GalleryVerticalEndIcon,
+						requiredRoles: [
+							CourseUserRoleEnum.GARANT,
+							CourseUserRoleEnum.TUTOR
+						]
 					},
 					// {
 					// 	title: m.menu_tutor_consultation(),

@@ -5,7 +5,7 @@
 	import { m } from '$lib/paraglide/messages';
 </script>
 
-<div class="flex flex-col gap-4 m-8">
+<div class="flex flex-col gap-4">
 	<h1 class="text-2xl">eLogika 2.0 {m.recognizer()}:</h1>
 
 	<div class="flex flex-col w-full gap-6 md:flex-row">

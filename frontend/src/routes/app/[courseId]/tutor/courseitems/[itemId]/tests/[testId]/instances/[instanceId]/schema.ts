@@ -1,4 +1,4 @@
-import { renderComponent, SortButton, type ColDef } from '$lib/components/ui/data-table/index.js';
+import { type ColDef, type TableConfig } from '$lib/components/ui/data-table/index.js';
 import type { TestInstanceEventDTO } from '$lib/api_types';
 import { getLocale } from '$lib/paraglide/runtime';
 import type { Filter } from '$lib/components/ui/data-table/filter';
@@ -105,7 +105,7 @@ export const columns: ColDef<TestInstanceEventDTO>[] = [
 	}
 ];
 
-export const tableConfig = {
+export const tableConfig: TableConfig = {
 	columns,
 	filters,
 	initialState,

@@ -156,7 +156,7 @@ func UserLeave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.C
 	if err := initializers.DB.
 		Where("course_id = ?", params.CourseID).
 		Where("user_id = ?", userId).
-		Where("roles like '%?%'", enums.CourseUserRoleStudent).
+		Where("roles like ?", "%"+enums.CourseUserRoleStudent+"%").
 		Find(&courseUser, params.CourseItemID).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    403,

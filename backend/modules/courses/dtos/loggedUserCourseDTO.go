@@ -8,31 +8,37 @@ import (
 type LoggedUserCourseDTO2 struct {
 	ID uint `json:"id"`
 
-	Name      string                     `json:"name"`
-	Shortname string                     `json:"shortName"`
-	Public    bool                       `json:"public"`
-	Roles     []enums.CourseUserRoleEnum `json:"roles"`
-	Year      uint                       `json:"year"`
-	Semester  enums.SemesterEnum         `json:"semester"`
-	ChapterID uint                       `json:"chapterId"`
+	Name          string                     `json:"name"`
+	Shortname     string                     `json:"shortName"`
+	Public        bool                       `json:"public"`
+	Roles         []enums.CourseUserRoleEnum `json:"roles"`
+	Year          uint                       `json:"year"`
+	Semester      enums.SemesterEnum         `json:"semester"`
+	ChapterID     uint                       `json:"chapterId"`
+	Announcements []CourseAnnouncementDTO    `json:"announcements"`
 }
 
 func (m LoggedUserCourseDTO2) From(d *models.CourseUser) LoggedUserCourseDTO2 {
-	adminCourseDTO := LoggedUserCourseDTO2{
-		ID:        d.Course.ID,
-		Name:      d.Course.Name,
-		Shortname: d.Course.Shortname,
-		Public:    d.Course.Public,
-		Roles:     d.Roles,
-		Year:      d.Course.Year,
-		Semester:  d.Course.Semester,
+	dto := LoggedUserCourseDTO2{
+		ID:            d.Course.ID,
+		Name:          d.Course.Name,
+		Shortname:     d.Course.Shortname,
+		Public:        d.Course.Public,
+		Roles:         d.Roles,
+		Year:          d.Course.Year,
+		Semester:      d.Course.Semester,
+		Announcements: make([]CourseAnnouncementDTO, len(d.Course.Announcements)),
 	}
 
 	if d.Course.ChapterID != nil {
-		adminCourseDTO.ChapterID = *d.Course.ChapterID
+		dto.ChapterID = *d.Course.ChapterID
 	}
 
-	return adminCourseDTO
+	for a_i, ann := range d.Course.Announcements {
+		dto.Announcements[a_i] = CourseAnnouncementDTO{}.From(ann)
+	}
+
+	return dto
 }
 
 func (m LoggedUserCourseDTO2) IsStudent() bool {

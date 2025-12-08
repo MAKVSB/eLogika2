@@ -119,10 +119,6 @@ func ImportClasses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 			Code: concreteActivity.ImportCode(),
 		}
 
-		// TODO import students/tutors
-		// foundClass.Students []ClassStudent ``
-		// foundClass.Tutors   []ClassTutor   ``
-
 		if foundClass.ID == 0 {
 			existingClasses = append(existingClasses, foundClass)
 		}

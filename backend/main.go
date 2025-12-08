@@ -11,6 +11,7 @@ import (
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/middlewares"
 	"elogika.vsb.cz/backend/modules/activities"
+	"elogika.vsb.cz/backend/modules/announcements"
 	"elogika.vsb.cz/backend/modules/auth"
 	authCrons "elogika.vsb.cz/backend/modules/auth/crons"
 	"elogika.vsb.cz/backend/modules/auth/helpers"
@@ -133,6 +134,7 @@ func main() {
 			activities.RegisterRoutes(private)
 			recognizer.RegisterRoutes(private)
 			support.RegisterRoutes(private)
+			announcements.RegisterRoutes(private)
 		}
 	}
 

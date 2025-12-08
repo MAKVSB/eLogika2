@@ -20,12 +20,10 @@
 	let rowCount: number = $state(0);
 </script>
 
-<div class="m-8">
-	<div class="flex flex-row justify-between">
-		<h1 class="mb-8 text-2xl">Admin user management</h1>
-		<div class="flex gap-2">
-			<Button href="{base}/app/admin/users/0">Add user</Button>
-		</div>
+<div class="flex flex-row justify-between">
+	<h1 class="mb-8 text-2xl">Admin user management</h1>
+	<div class="flex gap-2">
+		<Button href="{base}/app/admin/users/0">Add user</Button>
 	</div>
-	<DataTable data={rowItems} {rowCount} {...tableConfig} />
 </div>
+<DataTable data={rowItems} {rowCount} {...tableConfig} />

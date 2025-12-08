@@ -3,6 +3,7 @@ package repositories
 import (
 	"strconv"
 
+	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
@@ -55,15 +56,46 @@ func (r *CourseRepository) GetCourseByID(
 	return course, nil
 }
 
+func (r *CourseRepository) GetStudentTutorIds(
+	dbRef *gorm.DB,
+	courseId uint,
+	studentID uint,
+) ([]uint, *common.ErrorResponse) {
+	var tutors []uint
+	if err := dbRef.
+		Model(&models.ClassTutor{}).
+		Select("class_tutors.user_id").
+		InnerJoins("Class", initializers.DB.Select("class.id").Where("Class.type != ?", enums.ClassTypeP).Where("Class.course_id = ?", courseId)).
+		InnerJoins("Class.Students", initializers.DB.Select("class.id").Where("Class__Students.user_id = ?", studentID)).
+		Pluck("class_tutors.user_id", &tutors).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    401,
+			Message: "Failed to load student tutors",
+		}
+	}
+
+	return tutors, nil
+}
+
 func (r *CourseRepository) GetUserCoursesByUserID(
 	dbRef *gorm.DB,
 	userID uint,
 	userType *enums.UserTypeEnum,
+	includeAnnouncements bool,
 ) ([]*models.CourseUser, *common.ErrorResponse) {
 	if userType != nil && *userType == enums.UserTypeAdmin {
 		var courses []models.Course
-		if err := dbRef.
-			Find(&courses).Error; err != nil {
+		query := dbRef
+
+		if includeAnnouncements {
+			query.Preload("Announcements", func(db *gorm.DB) *gorm.DB {
+				return db.
+					Where("created_by_role = ?", enums.CourseUserRoleAdmin).
+					Joins("UpdatedBy")
+			})
+		}
+
+		if err := query.Find(&courses).Error; err != nil {
 			return nil, &common.ErrorResponse{
 				Code:    401,
 				Message: "Failed to load courses",
@@ -91,6 +123,31 @@ func (r *CourseRepository) GetUserCoursesByUserID(
 				Message: "Failed to load courses",
 			}
 		}
+
+		if includeAnnouncements {
+			for _, userCourse := range userCourses {
+				tutorIds, err := r.GetStudentTutorIds(dbRef, 1, 1)
+				if err != nil {
+					return nil, err
+				}
+				if err := dbRef.
+					Joins("UpdatedBy").
+					Where(
+						"(created_by_role = ? and created_by_id in ?) or created_by_role = ? or created_by_role = ?",
+						enums.CourseUserRoleTutor,
+						tutorIds,
+						enums.CourseUserRoleGarant,
+						enums.CourseUserRoleAdmin,
+					).
+					Find(&userCourse.Course.Announcements).Error; err != nil {
+					return nil, &common.ErrorResponse{
+						Code:    401,
+						Message: "Failed to load courses",
+					}
+				}
+			}
+		}
+
 		return userCourses, nil
 	}
 }
@@ -105,7 +162,7 @@ func (r *CourseRepository) GetCourseGarantsIds(
 	if err := dbRef.
 		Model(&models.CourseUser{}).
 		Preload("Course").
-		Where("roles like '%GARANT%'").
+		Where("roles like GARANT", "%"+enums.CourseUserRoleGarant+"%").
 		Pluck("user_id", &garantIDs).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    401,

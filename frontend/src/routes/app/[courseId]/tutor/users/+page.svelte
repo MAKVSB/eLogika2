@@ -102,23 +102,21 @@
 	}
 </script>
 
-<div class="m-8">
-	<div class="flex flex-row justify-between">
-		<h1 class="mb-8 text-2xl">Course users</h1>
-		<div>
-			{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN}
-				<Dialog.Root bind:open={dialogOpen}>
-					<Dialog.Trigger class={buttonVariants({ variant: 'outline' })}>
-						{m.course_user_add()}
-					</Dialog.Trigger>
-					{#if dialogOpen}
-						<UserAddDialog
-							endpoint={`api/v2/courses/${page.params.courseId}/users`}
-						></UserAddDialog>
-					{/if}
-				</Dialog.Root>
-			{/if}
-		</div>
+<div class="flex flex-row justify-between">
+	<h1 class="mb-8 text-2xl">Course users</h1>
+	<div>
+		{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN}
+			<Dialog.Root bind:open={dialogOpen}>
+				<Dialog.Trigger class={buttonVariants({ variant: 'outline' })}>
+					{m.course_user_add()}
+				</Dialog.Trigger>
+				{#if dialogOpen}
+					<UserAddDialog
+						endpoint={`api/v2/courses/${page.params.courseId}/users`}
+					></UserAddDialog>
+				{/if}
+			</Dialog.Root>
+		{/if}
 	</div>
-	<DataTable data={rowItems} {rowCount} {...tableConfig} />
 </div>
+<DataTable data={rowItems} {rowCount} {...tableConfig} />

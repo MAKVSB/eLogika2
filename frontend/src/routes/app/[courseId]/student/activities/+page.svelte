@@ -74,7 +74,7 @@
 		<Table.Head>{m.actions()}</Table.Head>
 	</Table.Row>
 {/snippet}
-<div class="flex flex-col gap-8 m-8">
+<div class="flex flex-col gap-8">
 	{#if isLoading}
 		<Pageloader></Pageloader>
 	{:else}

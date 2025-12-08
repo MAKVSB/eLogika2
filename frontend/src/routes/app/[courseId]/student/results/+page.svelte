@@ -37,7 +37,7 @@
 	</Table.Row>
 {/snippet}
 
-<div class="flex flex-col gap-8 m-8">
+<div class="flex flex-col gap-8">
 	{#await data.courseItems}
 		<Pageloader></Pageloader>
 	{:then staticResourceData}

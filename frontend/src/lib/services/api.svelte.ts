@@ -143,7 +143,11 @@ class Api {
 			return res.json() as unknown as U;
 		}
 
-		if (contentType.startsWith('image/') || contentType.includes('application/')) {
+		if (
+			contentType.startsWith('image/') ||
+			contentType.includes('application/') ||
+			contentType == 'text/csv'
+		) {
 			return (await res.blob()) as unknown as U;
 		}
 		return res.text() as unknown as U;

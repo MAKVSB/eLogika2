@@ -123,80 +123,78 @@
 	}
 </script>
 
-<div class="m-8">
-	{#await data.course}
-		<Pageloader></Pageloader>
-	{:then staticResourceData}
-		<div class="flex flex-row justify-between">
-			<h1 class="mb-8 text-2xl">
-				Chapter management:
-				<b>
-					{staticResourceData?.data?.name ?? 'New subchapter'}
-				</b>
-			</h1>
+{#await data.course}
+	<Pageloader></Pageloader>
+{:then staticResourceData}
+	<div class="flex flex-row justify-between">
+		<h1 class="mb-8 text-2xl">
+			Chapter management:
+			<b>
+				{staticResourceData?.data?.name ?? 'New subchapter'}
+			</b>
+		</h1>
+	</div>
+	{#if !data.creating}
+		<div class="flex justify-between gap-2">
+			<Button
+				disabled={!staticResourceData?.data?.parentId}
+				href={String(staticResourceData?.data?.parentId)}
+			>
+				{m.chapter_parent()}
+			</Button>
+			<Button href="{base}/app/{courseId}/tutor/chapters/0?parentId={form.fields.id}"
+				>{m.chapter_subchapter_add()}</Button
+			>
 		</div>
-		{#if !data.creating}
-			<div class="flex justify-between gap-2">
-				<Button
-					disabled={!staticResourceData?.data?.parentId}
-					href={String(staticResourceData?.data?.parentId)}
-				>
-					{m.chapter_parent()}
-				</Button>
-				<Button href="{base}/app/{courseId}/tutor/chapters/0?parentId={form.fields.id}"
-					>{m.chapter_subchapter_add()}</Button
-				>
+		<div class="flex flex-col gap-2 p-2">
+			<Label class="flex justify-between">
+				{m.chapter_subchapters()}
+				<p class="text-xs">({m.table_changes_instant()})</p>
+			</Label>
+			<DataTable
+				data={form.fields.childs ?? []}
+				rowCount={(form.fields.childs ?? []).length}
+				{...tableConfig}
+			/>
+		</div>
+	{/if}
+	<Form.Root bind:form onsubmit={handleSubmit} isCreating={data.creating}>
+		<div class="flex flex-col gap-4 p-2">
+			<div class="grid grid-cols-4 gap-4">
+				<Form.TextInput
+					title={m.chapter_name()}
+					name="name"
+					id="name"
+					type="text"
+					class="col-span-4 sm:col-span-3"
+					bind:value={form.fields.name}
+					error={form.errors.name}
+				></Form.TextInput>
+				<Form.Checkbox
+					title={m.chapter_visible()}
+					name="visible"
+					id="visible"
+					wide={true}
+					class="col-span-4 sm:col-span-1"
+					bind:value={form.fields.visible}
+					error={form.errors.visible}
+				></Form.Checkbox>
+				{#key form.fields}
+					<Form.Tiptap
+						title={m.chapter_content()}
+						name="content"
+						id="content"
+						class="col-span-4"
+						bind:value={form.fields.content}
+						error={form.errors.content}
+						enableFileUpload
+						enableFileLink
+					></Form.Tiptap>
+				{/key}
 			</div>
-			<div class="flex flex-col gap-2 p-2">
-				<Label class="flex justify-between">
-					{m.chapter_subchapters()}
-					<p class="text-xs">({m.table_changes_instant()})</p>
-				</Label>
-				<DataTable
-					data={form.fields.childs ?? []}
-					rowCount={(form.fields.childs ?? []).length}
-					{...tableConfig}
-				/>
-			</div>
-		{/if}
-		<Form.Root bind:form onsubmit={handleSubmit} isCreating={data.creating}>
-			<div class="flex flex-col gap-4 p-2">
-				<div class="grid grid-cols-4 gap-4">
-					<Form.TextInput
-						title={m.chapter_name()}
-						name="name"
-						id="name"
-						type="text"
-						class="col-span-4 sm:col-span-3"
-						bind:value={form.fields.name}
-						error={form.errors.name}
-					></Form.TextInput>
-					<Form.Checkbox
-						title={m.chapter_visible()}
-						name="visible"
-						id="visible"
-						wide={true}
-						class="col-span-4 sm:col-span-1"
-						bind:value={form.fields.visible}
-						error={form.errors.visible}
-					></Form.Checkbox>
-					{#key form.fields}
-						<Form.Tiptap
-							title={m.chapter_content()}
-							name="content"
-							id="content"
-							class="col-span-4"
-							bind:value={form.fields.content}
-							error={form.errors.content}
-							enableFileUpload
-							enableFileLink
-						></Form.Tiptap>
-					{/key}
-				</div>
-			</div>
-		</Form.Root>
-		{#if !data.creating}
-			<CategoryList></CategoryList>
-		{/if}
-	{/await}
-</div>
+		</div>
+	</Form.Root>
+	{#if !data.creating}
+		<CategoryList></CategoryList>
+	{/if}
+{/await}

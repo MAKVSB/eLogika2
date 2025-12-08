@@ -1,4 +1,8 @@
-import { renderComponent, type ColDef } from '$lib/components/ui/data-table/index.js';
+import {
+	renderComponent,
+	type ColDef,
+	type TableConfig
+} from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import { type Filter } from '$lib/components/ui/data-table/filter';
 import type { UserAPiTokenDTO } from '$lib/api_types';
@@ -60,7 +64,7 @@ export const columns: ColDef<UserAPiTokenDTO>[] = [
 	}
 ];
 
-export const tableConfig = {
+export const tableConfig: TableConfig = {
 	columns,
 	filters,
 	initialState,

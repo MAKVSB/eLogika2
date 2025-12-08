@@ -276,9 +276,9 @@ func UpsertUser(dbRef *gorm.DB, activityStudent *inbus.StudyRelation) (*models.U
 		user.Notification = models.UserNotification{
 			Discord: models.NotificationDiscord{
 				Level: models.NotificationLevel{
-					Results:  true,
-					Messages: true,
-					Terms:    true,
+					Results:  false,
+					Messages: false,
+					Terms:    false,
 				},
 				UserID: "",
 			},

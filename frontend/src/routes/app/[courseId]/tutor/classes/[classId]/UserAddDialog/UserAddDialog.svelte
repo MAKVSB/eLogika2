@@ -12,6 +12,7 @@
 	import { DataTable } from '$lib/components/ui/data-table';
 	import { invalidateAll } from '$app/navigation';
 	import { DataTableSearchParams } from '$lib/api_types_static';
+	import { toast } from 'svelte-sonner';
 
 	let {
 		defaultRole,
@@ -39,6 +40,7 @@
 				})
 					.then((res) => {
 						invalidateAll();
+						toast.success("Student successfully added")
 					})
 					.catch(() => {});
 

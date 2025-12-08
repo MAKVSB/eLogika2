@@ -8,6 +8,8 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_items/dtos"
+	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
@@ -61,30 +63,10 @@ func ListResults(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		courseItemIDs = append(courseItemIDs, courseItemChildren.ID)
 	}
 
-	var participatingUsers []uint
-	if err := initializers.DB.
-		Model(&models.CourseItemResult{}).
-		Select("Distinct student_id").
-		Where("course_item_id in ?", courseItemIDs).
-		Pluck("student_id", &participatingUsers).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch course items",
-			Details: err.Error(),
-		}
-	}
-
-	var users []models.User
-	if err := initializers.DB.
-		Select("users.id, username, first_name, family_name, email").
-		Where("users.id in ?", participatingUsers).
-		Order("family_name").
-		Find(&users).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch course items",
-			Details: err.Error(),
-		}
+	courseService := services.NewCourseService(repositories.NewCourseRepository())
+	users, err := courseService.GetTeachedStudents(initializers.DB, params.CourseID, userData.ID, userRole, nil)
+	if err != nil {
+		return err
 	}
 
 	var results []*models.CourseItemResult
@@ -107,9 +89,9 @@ func ListResults(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 	// Convert to DTOs
 	dtoList := make([]dtos.CourseItemResultsDTO, len(users))
 	for i, u := range users {
-		dtoList[i] = dtos.CourseItemResultsDTO{}.From(&u)
+		dtoList[i] = dtos.CourseItemResultsDTO{}.From(u)
 
-		_, innerPoints, innerPassed, _, innerResults := CalculateItemResult(courseItem, u.ID, &results, true, courseItem.Type != enums.CourseItemTypeGroup)
+		_, innerPoints, innerPassed, _, innerResults := courseService.CalculateItemResult(courseItem, u.ID, &results, true, courseItem.Type != enums.CourseItemTypeGroup)
 		dtoList[i].Points = innerPoints
 		dtoList[i].Passed = innerPassed
 		dtoList[i].Results = innerResults

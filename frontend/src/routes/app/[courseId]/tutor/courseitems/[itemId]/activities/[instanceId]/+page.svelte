@@ -70,61 +70,59 @@
 	}
 </script>
 
-<div class="m-8">
-	{#await data.activityInstance}
-		<Pageloader></Pageloader>
-	{:then staticResourceData}
-		<div class="flex flex-row justify-between">
-			<h1 class="mb-8 text-2xl">
-				Activity:
-				<b>
-					{staticResourceData?.instanceData?.assignmentName}
-				</b>
-			</h1>
-		</div>
-		<Form.Root bind:form onsubmit={handleSubmit}>
-			{#key form.fields}
-				<div class="flex flex-col gap-4 p-2">
-					<div class="grid grid-cols-4 gap-4">
-						<Form.Tiptap
-							title="Assignment"
-							name="content"
-							id="content"
-							class="col-span-4"
-							bind:value={form.fields.assignmentDescription}
-							error={form.errors.assignmentDescription}
-							disabled
-						></Form.Tiptap>
-						<Form.Tiptap
-							title="Expected result"
-							name="content"
-							id="content"
-							class="col-span-4"
-							bind:value={form.fields.assignmentExpectedResult}
-							error={form.errors.assignmentExpectedResult}
-							disabled
-						></Form.Tiptap>
-						<Form.Tiptap
-							title="Submission"
-							name="content"
-							id="content"
-							class="col-span-4"
-							bind:value={form.fields.content}
-							error={form.errors.content}
-							disabled
-						></Form.Tiptap>
-						<Form.TextInput
-							title="Points (Min: {form.fields.pointsMin ?? 0}, Max: {form.fields.pointsMax ?? 0})"
-							name="points"
-							id="points"
-							class="col-span-4"
-							type="number"
-							bind:value={form.fields.points as number}
-							error={form.errors.points}
-						></Form.TextInput>
-					</div>
+{#await data.activityInstance}
+	<Pageloader></Pageloader>
+{:then staticResourceData}
+	<div class="flex flex-row justify-between">
+		<h1 class="mb-8 text-2xl">
+			Activity:
+			<b>
+				{staticResourceData?.instanceData?.assignmentName}
+			</b>
+		</h1>
+	</div>
+	<Form.Root bind:form onsubmit={handleSubmit}>
+		{#key form.fields}
+			<div class="flex flex-col gap-4 p-2">
+				<div class="grid grid-cols-4 gap-4">
+					<Form.Tiptap
+						title="Assignment"
+						name="content"
+						id="content"
+						class="col-span-4"
+						bind:value={form.fields.assignmentDescription}
+						error={form.errors.assignmentDescription}
+						disabled
+					></Form.Tiptap>
+					<Form.Tiptap
+						title="Expected result"
+						name="content"
+						id="content"
+						class="col-span-4"
+						bind:value={form.fields.assignmentExpectedResult}
+						error={form.errors.assignmentExpectedResult}
+						disabled
+					></Form.Tiptap>
+					<Form.Tiptap
+						title="Submission"
+						name="content"
+						id="content"
+						class="col-span-4"
+						bind:value={form.fields.content}
+						error={form.errors.content}
+						disabled
+					></Form.Tiptap>
+					<Form.TextInput
+						title="Points (Min: {form.fields.pointsMin ?? 0}, Max: {form.fields.pointsMax ?? 0})"
+						name="points"
+						id="points"
+						class="col-span-4"
+						type="number"
+						bind:value={form.fields.points as number}
+						error={form.errors.points}
+					></Form.TextInput>
 				</div>
-			{/key}
-		</Form.Root>
-	{/await}
-</div>
+			</div>
+		{/key}
+	</Form.Root>
+{/await}

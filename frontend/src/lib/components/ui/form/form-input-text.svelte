@@ -30,6 +30,7 @@
 		error: string | ErrorObject;
 		disabled?: boolean;
 		innerClass?: string;
+		step?: string;
 	} & WithElementRef<HTMLAttributes<HTMLElement>> = $props();
 </script>
 

@@ -50,7 +50,7 @@
 	}
 </script>
 
-<div class="flex flex-col gap-8 m-8">
+<div class="flex flex-col gap-8">
 		<div class="flex flex-row justify-between">
 			<h1 class="text-2xl">
 				Course management:

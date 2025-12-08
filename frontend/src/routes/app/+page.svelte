@@ -19,7 +19,7 @@
 {#if !loaded}
 	<Pageloader></Pageloader>
 {:else}
-	<div class="flex flex-col gap-4 m-8">
+	<div class="flex flex-col gap-4">
 		<h1 class="text-2xl">
 			There is no course available for you now.
 		</h1>

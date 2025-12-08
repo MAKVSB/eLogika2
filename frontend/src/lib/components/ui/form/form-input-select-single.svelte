@@ -1,25 +1,9 @@
-<script lang="ts" module>
-	export type SelectValue = {
-		value: string | undefined;
-		display: string | undefined;
-	};
-
-	export type SelectOption = {
-		value: string | number;
-		display: string;
-		enabled?: boolean;
-		tooltip?: string
-	};
-
-	export type SelectOptions = SelectOption[];
-</script>
-
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Label } from '../label';
 	import type { WithElementRef } from 'bits-ui';
 	import * as Select from '../select';
-	import type { ErrorObject } from './types';
+	import type { ErrorObject, SelectOption, SelectOptions } from './types';
 	import Loader from '../loader/loader.svelte';
 
 	let {
@@ -43,7 +27,7 @@
 		title?: string;
 		name: string;
 		id: string;
-		value: string | number | undefined | null;
+		value: string | undefined | null;
 		placeholder?: string;
 		required?: boolean;
 		options: SelectOptions;
@@ -54,11 +38,23 @@
 		disabled?: boolean;
 	} & WithElementRef<HTMLAttributes<HTMLElement>> = $props();
 
+	function findRecursive(options: SelectOptions, searchedValue: string): SelectOption | undefined {
+		for (const option of options) {
+			if (option.value == searchedValue) {
+				return option
+			}
+			if (option.childs) {
+				const res = findRecursive(option.childs, searchedValue)
+				if (res) {
+					return res
+				}
+			}
+		}
+	}
+
 	let triggerDisplay: string | undefined = $derived.by(() => {
 		if (value) {
-			const found = options.find((v) => {
-				return value === v.value;
-			});
+			const found = findRecursive(options, value);
 			if (found) {
 				return found.display;
 			} else {
@@ -69,6 +65,31 @@
 		}
 	});
 </script>
+
+{#snippet renderOptions(options: SelectOptions, indent: number)}
+	{#each options as option}
+		<Select.Item
+			value={option.value}
+			onclick={(e) => {
+				value = option.value
+				onchange?.(e);
+			}}
+			disabled={option.enabled == false}
+		>
+			{#each {length: indent} as _, i}
+				&nbsp;&nbsp;
+			{/each}
+			{#if option.tooltip}
+				{option.display} ({option.tooltip})
+			{:else}
+				{option.display}
+			{/if}
+		</Select.Item>
+		{#if option.childs}
+			{@render renderOptions(option.childs, indent+1)}
+		{/if}
+	{/each}
+{/snippet}
 
 <div class="flex flex-col gap-2 {className}">
 	{#if title}
@@ -94,22 +115,7 @@
 					<span class="text-gray-500">{nullableText}</span>
 				</Select.Item>
 			{/if}
-			{#each options as option}
-				<Select.Item
-					value={option.display}
-					onclick={(e) => {
-						value = option.value;
-						onchange?.(e);
-					}}
-					disabled={option.enabled == false}
-				>
-					{#if option.tooltip}
-					{option.display} ({option.tooltip})
-					{:else}
-						{option.display}
-					{/if}
-				</Select.Item>
-			{/each}
+			{@render renderOptions(options, 0)}
 		</Select.Content>
 	</Select.Root>
 	{#if error}

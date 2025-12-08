@@ -28,12 +28,12 @@ func (m CourseItemResultsDTO) From(d *models.User) CourseItemResultsDTO {
 		Username:     d.Username,
 		Email:        d.Email,
 
-		Results: make([]*CourseItemResultDTO, len(d.Results)),
+		Results: []*CourseItemResultDTO{},
 	}
 
-	for i, res := range d.Results {
+	for _, res := range d.Results {
 		resDto := CourseItemResultDTO{}.From(res)
-		dto.Results[i] = &resDto
+		dto.Results = append(dto.Results, &resDto)
 	}
 
 	return dto

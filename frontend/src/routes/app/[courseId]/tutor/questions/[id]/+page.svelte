@@ -140,14 +140,14 @@
 
 {#snippet additionalButtons()}
 	<Form.Button
-		text={data.creating ? m.create() : 'Save as new version'}
+		text={data.creating ? m.create() : m.question_btn_save_newversion()}
 		textSubmiting={data.creating ? m.create_progress() : m.save_progress()}
 		data-new-version
 	></Form.Button>
 	{#if !data.creating}
 		<Form.Button
 			isSubmitting={form.isSubmitting}
-			text="Save without creating version"
+			text={m.question_btn_save()}
 			textSubmiting={m.save_progress()}
 		></Form.Button>
 		{#if form.fields.checkedBy.find((usr) => usr.id == GlobalState.loggedUser?.id)}
@@ -162,59 +162,57 @@
 	{/if}
 {/snippet}
 
-<div class="m-8">
-	{#await data.question}
-		<Pageloader></Pageloader>
-	{:then staticResourceData}
-		{#if isLoaded}
-			<div class="flex flex-row justify-between">
-				<h1 class="mb-8 text-2xl">
-					Question management:
-					<b>
-						{staticResourceData?.data?.title ?? 'New question'}
-					</b>
-				</h1>
-			</div>
-			<Form.Root
-				bind:form
-				onsubmit={handleSubmit}
-				isCreating={data.creating}
-				{additionalButtons}
-				hideDefaultbutton
-			>
-				<Tabs.Root value="question" class="mb-8">
-					<Tabs.List>
-						<Tabs.Trigger value="question">{m.question_tab_main()}</Tabs.Trigger>
-						<Tabs.Trigger value="answers">{m.question_tab_answers()}</Tabs.Trigger>
-						<Tabs.Trigger value="steps">{m.question_tab_steps()}</Tabs.Trigger>
-					</Tabs.List>
-					<Tabs.Content value="question">
-						<TabQuestion bind:form></TabQuestion>
-					</Tabs.Content>
-					<Tabs.Content value="answers">
-						<TabAnswer bind:form></TabAnswer>
-					</Tabs.Content>
-					<Tabs.Content value="steps">
-						<TabSteps bind:form {courseId}></TabSteps>
-					</Tabs.Content>
-					<Tabs.List direction="up">
-						<Tabs.Trigger direction="up" value="question">{m.question_tab_main()}</Tabs.Trigger>
-						<Tabs.Trigger direction="up" value="answers">{m.question_tab_answers()}</Tabs.Trigger>
-						<Tabs.Trigger direction="up" value="steps">{m.question_tab_steps()}</Tabs.Trigger>
-					</Tabs.List>
-				</Tabs.Root>
-			</Form.Root>
+{#await data.question}
+	<Pageloader></Pageloader>
+{:then staticResourceData}
+	{#if isLoaded}
+		<div class="flex flex-row justify-between">
+			<h1 class="mb-8 text-2xl">
+				Question management:
+				<b>
+					{staticResourceData?.data?.title ?? 'New question'}
+				</b>
+			</h1>
+		</div>
+		<Form.Root
+			bind:form
+			onsubmit={handleSubmit}
+			isCreating={data.creating}
+			{additionalButtons}
+			hideDefaultbutton
+		>
+			<Tabs.Root value="question" class="mb-8">
+				<Tabs.List>
+					<Tabs.Trigger value="question">{m.question_tab_main()}</Tabs.Trigger>
+					<Tabs.Trigger value="answers">{m.question_tab_answers()}</Tabs.Trigger>
+					<Tabs.Trigger value="steps">{m.question_tab_steps()}</Tabs.Trigger>
+				</Tabs.List>
+				<Tabs.Content value="question">
+					<TabQuestion bind:form></TabQuestion>
+				</Tabs.Content>
+				<Tabs.Content value="answers">
+					<TabAnswer bind:form></TabAnswer>
+				</Tabs.Content>
+				<Tabs.Content value="steps">
+					<TabSteps bind:form {courseId}></TabSteps>
+				</Tabs.Content>
+				<Tabs.List direction="up">
+					<Tabs.Trigger direction="up" value="question">{m.question_tab_main()}</Tabs.Trigger>
+					<Tabs.Trigger direction="up" value="answers">{m.question_tab_answers()}</Tabs.Trigger>
+					<Tabs.Trigger direction="up" value="steps">{m.question_tab_steps()}</Tabs.Trigger>
+				</Tabs.List>
+			</Tabs.Root>
+		</Form.Root>
 
-			<div class="flex flex-col gap-8 p-2">
-				{#if staticResourceData?.data.id}
-					<div class="flex gap-4 p-4 my-4 border rounded-md grow">
-						{m.question_check_checkedby()}:
-						{#each form.fields.checkedBy as user, index}
-							{printUserName(user, staticResourceData?.data.checkedBy.length - 1 == index)}
-						{/each}
-					</div>
-				{/if}
-			</div>
-		{/if}
-	{/await}
-</div>
+		<div class="flex flex-col gap-8 p-2">
+			{#if staticResourceData?.data.id}
+				<div class="flex gap-4 p-4 my-4 border rounded-md grow">
+					{m.question_check_checkedby()}:
+					{#each form.fields.checkedBy as user, index}
+						{printUserName(user, staticResourceData?.data.checkedBy.length - 1 == index)}
+					{/each}
+				</div>
+			{/if}
+		</div>
+	{/if}
+{/await}

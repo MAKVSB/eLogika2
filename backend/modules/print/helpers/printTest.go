@@ -143,8 +143,6 @@ func MergeFiles(filesToJoin []string, tmpPath string) string {
 		tempFiles = append(tempFiles, tempFile)
 	}
 
-	utils.DebugPrintJSON(tempFiles)
-
 	if len(tempFiles) == 1 {
 		return tempFiles[0]
 	} else {

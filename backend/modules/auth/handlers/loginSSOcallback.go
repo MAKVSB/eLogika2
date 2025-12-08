@@ -104,7 +104,7 @@ func SSOLoginCallback(c *gin.Context) {
 		}
 
 		courseService := services.NewCourseService(&repositories.CourseRepository{})
-		courses, err2 := courseService.GetUserCourses(user.ID, &user.Type)
+		courses, err2 := courseService.GetUserCourses(initializers.DB, user.ID, &user.Type, false)
 		if err2 != nil {
 			c.JSON(403, common.ErrorResponse{
 				Message: "Not enough permissions",

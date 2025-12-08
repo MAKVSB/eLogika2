@@ -64,7 +64,7 @@ func Login(c *gin.Context) {
 	}
 
 	courseService := services.NewCourseService(&repositories.CourseRepository{})
-	courses, err := courseService.GetUserCourses(user.ID, &user.Type)
+	courses, err := courseService.GetUserCourses(initializers.DB, user.ID, &user.Type, false)
 	if err != nil {
 		c.JSON(403, common.ErrorResponse{
 			Message: "Not enough permissions",

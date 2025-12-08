@@ -6,7 +6,7 @@
 	}
 </script>
 
-<script lang="ts" generics="TData, TValue">
+<script lang="ts" generics="TData extends Record<string, any>, TValue">
 	import {
 		type PaginationState,
 		type RowSelectionState,
@@ -20,17 +20,21 @@
 		getPaginationRowModel,
 		getSortedRowModel,
 		type TableOptions,
-		type VisibilityState
+		type VisibilityState,
+		getExpandedRowModel,
+		type ExpandedState
 	} from '@tanstack/table-core';
 	import {
 		createSvelteTable,
+		DataTable,
 		FlexRender,
-		type ColDef
+		type ColDef,
+		type ExpandableRowConfig
 	} from '$lib/components/ui/data-table/index.js';
 	import * as Table from '$lib/components/ui/table/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import * as Select from '$lib/components/ui/select';
-	import { type Filter, type FilterSelect, FilterTypeEnum } from './filter';
+	import { type Filter, type FilterSelect, FilterTypeEnum, type InlineFilterSelect } from './filter';
 	import { m } from '$lib/paraglide/messages';
 	import { page } from '$app/state';
 	import { decodeBase64UrlToJson } from '$lib/services/api.svelte';
@@ -42,6 +46,8 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import Loader from '../loader/loader.svelte';
+	import FunnelIcon from '@lucide/svelte/icons/funnel';
+	import type { SelectOption, SelectOptions } from '../form/types';
 
 	type DataTableProps<TData, TValue> = {
 		data: TData[];
@@ -54,6 +60,7 @@
 		paginationMode?: DataTableActionMode;
 		sortingMode?: DataTableActionMode;
 		filterMode?: DataTableActionMode;
+		columnHiding?: boolean;
 		searchParam?: string;
 		replaceState?: boolean;
 	};
@@ -69,6 +76,7 @@
 		paginationMode = DataTableActionMode.BACKEND,
 		sortingMode = DataTableActionMode.BACKEND,
 		filterMode = DataTableActionMode.BACKEND,
+		columnHiding = true,
 		searchParam,
 		replaceState = false
 	}: DataTableProps<TData, TValue> = $props();
@@ -82,7 +90,9 @@
 	let sortingState = $state<SortingState>([]);
 	let sizingState = $state<ColumnSizingState>({});
 	let visibilityState = $state<VisibilityState>({});
+	let expandedState = $state<ExpandedState>({});
 
+	let expandable = $state<ExpandableRowConfig>();
 	let reloading = $state(true);
 	let queryStringCache = $state<string | null>(null);
 
@@ -193,10 +203,30 @@
 				},
 				get columnVisibility() {
 					return visibilityState;
+				},
+				get expanded() {
+					return expandedState;
 				}
 			}
 		};
 
+		for (const column of columns) {
+			if (column.expandable) {
+				tableOptions.onExpandedChange = (updater) => {
+					if (typeof updater === 'function') {
+						expandedState = updater(expandedState);
+					} else {
+						expandedState = updater;
+					}
+				};
+				tableOptions.getExpandedRowModel = getExpandedRowModel();
+				if (column.expandable.expandIfEmpty) {
+					tableOptions.getRowCanExpand = () => true;
+				}
+				expandable = column.expandable;
+				break;
+			}
+		}
 		switch (paginationMode) {
 			case DataTableActionMode.BACKEND:
 				tableOptions.rowCount = rc;
@@ -232,6 +262,13 @@
 			case DataTableActionMode.FRONTEND:
 				tableOptions.maxMultiSortColCount = 1;
 				tableOptions.getSortedRowModel = getSortedRowModel();
+				tableOptions.onSortingChange = (updater) => {
+					if (typeof updater === 'function') {
+						sortingState = updater(sortingState);
+					} else {
+						sortingState = updater;
+					}
+				};
 				break;
 		}
 
@@ -249,6 +286,13 @@
 				break;
 			case DataTableActionMode.FRONTEND:
 				tableOptions.getFilteredRowModel = getFilteredRowModel();
+				tableOptions.onColumnFiltersChange = (updater) => {
+					if (typeof updater === 'function') {
+						filtersState = updater(filtersState);
+					} else {
+						filtersState = updater;
+					}
+				};
 				break;
 		}
 
@@ -266,32 +310,34 @@
 		table = createSvelteTable(tableOptions as TableOptions<TData>);
 	});
 
-	let filterStrings = $derived.by(() => {
-		const res: { [key: string]: string } = {};
-
-		for (const filter of filters ?? []) {
-			switch (filter.type) {
-				case FilterTypeEnum.SELECT:
-					res[filter.accessorKey] = getFilterValue(filter);
+	function findRecursive(options: SelectOptions, searchedValue: string): SelectOption | undefined {
+		for (const option of options) {
+			if (option.value == searchedValue) {
+				return option;
 			}
+			if (option.childs) {
+				const res = findRecursive(option.childs, searchedValue);
+				if (res) {
+					return res;
+				}
+			}
+			return;
 		}
+	}
 
-		return res;
-	});
-
-	const getFilterValue = (filter: FilterSelect) => {
+	function getFilterValue(filter: FilterSelect | InlineFilterSelect, accessorKey: string) {
 		if (!table) return '';
-		const value = table.getColumn(filter.accessorKey)?.getFilterValue() as string;
+		const value = table.getColumn(accessorKey)?.getFilterValue() as string;
 		if (value) {
-			const valueItem = filter.values.find((v) => v.value == value);
+			const valueItem = findRecursive(filter.values, value);
 			if (valueItem) {
 				return valueItem.display;
 			}
 			return value;
 		} else {
-			return filter.placeholder;
+			return filter.placeholder ?? filter.emptyValue ?? "";
 		}
-	};
+	}
 </script>
 
 {#if table}
@@ -305,7 +351,7 @@
 							value={table.getColumn(filter.accessorKey)?.getFilterValue() as string}
 						>
 							<Select.Trigger>
-								{filterStrings[filter.accessorKey]}
+								{getFilterValue(filter, filter.accessorKey)}
 							</Select.Trigger>
 							<Select.Content>
 								<Select.Item
@@ -353,24 +399,88 @@
 					{#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
 						<Table.Row>
 							{#each headerGroup.headers as header (header.id)}
-								<Table.Head style={`width: ${header.getSize()}px`} class="relative">
-									{#if !header.isPlaceholder}
-										<FlexRender
-											content={header.column.columnDef.header}
-											context={header.getContext()}
-										/>
-									{/if}
-									<!-- {#if header.column.getCanResize()}
-								<div
-									aria-label="resize"
-									onmousedown={header.getResizeHandler()}
-									ontouchstart={header.getResizeHandler()}
-									ondblclick={() => header.column.resetSize()}
-									class="absolute top-0 right-0 h-full"
+								<Table.Head
+									style={`width: ${header.getSize()}px`}
+									class="relative border-r border-accent"
 								>
-									&nbsp;
-								</div>
-							{/if} -->
+									{@const filter = (header.column.columnDef as ColDef<TData>).filter}
+									{@const accessorKey = (header.column.columnDef as ColDef<TData>).accessorKey!}
+									{#if !header.isPlaceholder}
+										{@const filterValue = table.getColumn(accessorKey)?.getFilterValue()}
+										<div class="flex flex-col py-2">
+											<div class="flex flex-row items-center gap-4">
+												<FlexRender
+													content={header.column.columnDef.header}
+													context={header.getContext()}
+												/>
+												{#if filter}
+													<Button
+														variant={filterValue
+															? 'default'
+															: 'ghost'}
+														onclick={() => {
+															if (filter.isOpen == undefined && filterValue) {
+																filter.isOpen = false
+																return
+															}
+															filter.isOpen = !filter.isOpen;
+														}}
+													>
+														<FunnelIcon size={5}></FunnelIcon>
+													</Button>
+												{/if}
+											</div>
+											{#if filter && (filter.isOpen || filter.isOpen == undefined && filterValue)}
+												{#if filter.type === FilterTypeEnum.SELECT}
+													<Select.Root
+														type="single"
+														value={filterValue as string}
+													>
+														<Select.Trigger
+															class="w-full"
+														>
+															{getFilterValue(filter, accessorKey)}
+														</Select.Trigger>
+														<Select.Content>
+															<Select.Item
+																value=""
+																onclick={() => {
+																	table && table.getColumn(accessorKey)?.setFilterValue(null);
+																}}>{filter.emptyValue}</Select.Item
+															>
+															{#each filter.values as value}
+																<Select.Item
+																	value={value.value as string}
+																	onclick={() => {
+																		if (table) {
+																			const column = table.getColumn(accessorKey);
+																			if (column) {
+																				column.setFilterValue(String(value.value));
+																			} else {
+																				console.error('COLUMN NOT FOUND', accessorKey);
+																			}
+																		} else {
+																			console.error('TABLE NOT INITIATED');
+																		}
+																	}}>{value.display}</Select.Item
+																>
+															{/each}
+														</Select.Content>
+													</Select.Root>
+												{:else if filter.type === FilterTypeEnum.STRING}
+													<Input
+														placeholder={filter.placeholder}
+														value={(table.getColumn(accessorKey)?.getFilterValue() as string) ?? ''}
+														onchange={(e) => {
+															table &&
+																table.getColumn(accessorKey)?.setFilterValue(e.currentTarget.value);
+														}}
+														class="w-full"
+													/>
+												{/if}
+											{/if}
+										</div>
+									{/if}
 								</Table.Head>
 							{/each}
 						</Table.Row>
@@ -388,12 +498,25 @@
 					{:else}
 						{#each table.getRowModel().rows as row (row.id)}
 							<Table.Row data-state={row.getIsSelected() && 'selected'}>
-								{#each row.getVisibleCells() as cell (cell.id)}
+								{#each row.getVisibleCells() as cell}
 									<Table.Cell>
 										<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
 									</Table.Cell>
 								{/each}
 							</Table.Row>
+							{#if expandable && row.getIsExpanded()}
+								<tr>
+									<td colSpan={row.getAllCells().length} class="p-4">
+										{#if expandable.customComponent}{:else if expandable.innerTableConfig}
+											<DataTable
+												data={row.original[expandable.dataAccessorKey]}
+												rowCount={row.original[expandable.dataAccessorKey].length}
+												{...expandable.innerTableConfig}
+											></DataTable>
+										{/if}
+									</td>
+								</tr>
+							{/if}
 						{:else}
 							<Table.Row>
 								<Table.Cell colspan={columns.length} class="h-24 text-center"
@@ -404,7 +527,7 @@
 					{/if}
 				</Table.Body>
 			</Table.Root>
-			{#key rc}
+			{#if paginationMode != DataTableActionMode.DISABLED || columnHiding}
 				<div class="flex w-full p-4 space-x-4 overflow-scroll justify-evenly">
 					{#if paginationMode != DataTableActionMode.DISABLED}
 						<p class="w-full">
@@ -414,29 +537,31 @@
 							})}
 						</p>
 					{/if}
-					<DropdownMenu.Root>
-						<DropdownMenu.Trigger>
-							{#snippet child({ props })}
-								<Button {...props} variant="outline">{m.column_visibility()}</Button>
-							{/snippet}
-						</DropdownMenu.Trigger>
-						<DropdownMenu.Content class="w-56">
-							<DropdownMenu.Group>
-								{#each table.getAllColumns().filter((v) => v.getCanHide()) as column}
-									<DropdownMenu.CheckboxItem
-										bind:checked={
-											() => column.getIsVisible(),
-											(v) => {
-												column.toggleVisibility(!!v);
+					{#if columnHiding}
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<Button {...props} variant="outline">{m.column_visibility()}</Button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content class="w-56">
+								<DropdownMenu.Group>
+									{#each table.getAllColumns().filter((v) => v.getCanHide()) as column}
+										<DropdownMenu.CheckboxItem
+											bind:checked={
+												() => column.getIsVisible(),
+												(v) => {
+													column.toggleVisibility(!!v);
+												}
 											}
-										}
-									>
-										{(column.columnDef as ColDef<TData>).columnName}
-									</DropdownMenu.CheckboxItem>
-								{/each}
-							</DropdownMenu.Group>
-						</DropdownMenu.Content>
-					</DropdownMenu.Root>
+										>
+											{(column.columnDef as ColDef<TData>).columnName}
+										</DropdownMenu.CheckboxItem>
+									{/each}
+								</DropdownMenu.Group>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+					{/if}
 					{#if paginationMode != DataTableActionMode.DISABLED}
 						<Pagination.Root
 							class="justify-end"
@@ -473,7 +598,7 @@
 						</Pagination.Root>
 					{/if}
 				</div>
-			{/key}
+			{/if}
 		</div>
 	</div>
 {/if}

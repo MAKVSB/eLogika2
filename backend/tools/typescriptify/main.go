@@ -40,6 +40,7 @@ import (
 
 	fileHandlers "elogika.vsb.cz/backend/modules/files/handlers"
 
+	announcementHandlers "elogika.vsb.cz/backend/modules/announcements/handlers"
 	supportHandlers "elogika.vsb.cz/backend/modules/support/handlers"
 
 	"github.com/hypersequent/zen"
@@ -199,7 +200,15 @@ func main() {
 		Add(supportHandlers.SupportTicketListResponse{}).
 		Add(supportHandlers.SupportTicketGetByIdResponse{}).
 		Add(supportHandlers.SupportTicketCommentInsertRequest{}).
-		Add(supportHandlers.SupportTicketCommentInsertResponse{})
+		Add(supportHandlers.SupportTicketCommentInsertResponse{}).
+		Add(announcementHandlers.AnnouncementDeleteResponse{}).
+		Add(announcementHandlers.AnnouncementGetByIdResponse{}).
+		Add(announcementHandlers.AnnouncementInsertRequest{}).
+		Add(announcementHandlers.AnnouncementInsertResponse{}).
+		Add(announcementHandlers.AnnouncementUpdateRequest{}).
+		Add(announcementHandlers.AnnouncementUpdateResponse{}).
+		Add(announcementHandlers.AnnouncementListRequest{}).
+		Add(announcementHandlers.AnnouncementListResponse{})
 
 	// TODO: maybe remove once handlers exists
 	converter.Add(dtos.CourseItemDTO{})
@@ -289,6 +298,8 @@ func main() {
 	c.AddType(supportHandlers.SupportTicketInsertRequest{})
 	c.AddType(supportHandlers.SupportTicketUpdateRequest{})
 	c.AddType(supportHandlers.SupportTicketCommentInsertRequest{})
+
+	c.AddType(announcementHandlers.AnnouncementInsertRequest{})
 
 	print := "import z from \"zod/v4\"; \n"
 	print += "import { en, cs } from \"zod/v4/locales\"; \n"

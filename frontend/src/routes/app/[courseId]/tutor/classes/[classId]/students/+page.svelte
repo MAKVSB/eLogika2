@@ -75,24 +75,22 @@
 	}
 </script>
 
-<div class="m-8">
-	<div class="flex flex-row justify-between">
-		<h1 class="mb-8 text-2xl">Class students</h1>
-		<div class="flex gap-2">
-			<Button variant="outline" onclick={() => importStudents()}>{m.class_students_import()}</Button
+<div class="flex flex-row justify-between">
+	<h1 class="mb-8 text-2xl">Class students</h1>
+	<div class="flex gap-2">
+		<Button variant="outline" onclick={() => importStudents()}>{m.class_students_import()}</Button
+		>
+		<Dialog.Root bind:open={dialogOpen}>
+			<Dialog.Trigger class={buttonVariants({ variant: 'outline' })}
+				>{m.class_student_add()}</Dialog.Trigger
 			>
-			<Dialog.Root bind:open={dialogOpen}>
-				<Dialog.Trigger class={buttonVariants({ variant: 'outline' })}
-					>{m.class_student_add()}</Dialog.Trigger
-				>
-				{#if dialogOpen}
-					<UserAddDialog
-						defaultRole="STUDENT"
-						endpoint={`api/v2/courses/${page.params.courseId}/classes/${page.params.classId}/students`}
-					></UserAddDialog>
-				{/if}
-			</Dialog.Root>
-		</div>
+			{#if dialogOpen}
+				<UserAddDialog
+					defaultRole="STUDENT"
+					endpoint={`api/v2/courses/${page.params.courseId}/classes/${page.params.classId}/students`}
+				></UserAddDialog>
+			{/if}
+		</Dialog.Root>
 	</div>
-	<DataTable data={rowItems} {rowCount} {...tableConfig} />
 </div>
+<DataTable data={rowItems} {rowCount} {...tableConfig} />

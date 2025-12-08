@@ -18,5 +18,5 @@
 </script>
 
 <div class="flex justify-between gap-2">
-	<Button variant="outline" onclick={() => add()}>Add to class</Button>
+	<Button variant="outline" onclick={() => add()}>{m.class_student_add()}</Button>
 </div>

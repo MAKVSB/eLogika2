@@ -69,11 +69,26 @@ func (r *CourseItemRepository) ListCourseItems(
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
 	searchParams *common.SearchRequest,
+	recursive bool,
+	parentSearch string,
+	studyForm string,
 ) ([]*models.CourseItem, int64, *common.ErrorResponse) {
 	var err *common.ErrorResponse
 	query := dbRef.
 		Model(&models.CourseItem{}).
 		Where("course_id = ?", courseID)
+
+	if parentSearch != "" {
+		if parentSearch != "NULL" {
+			query = query.Where("parent_id = ?", parentSearch)
+		} else {
+			query = query.Where("parent_id IS NULL")
+		}
+	}
+
+	if studyForm != "" {
+		query = query.Where("study_form = ?", studyForm)
+	}
 
 	if filters != nil {
 		query = (*filters)(query)
@@ -83,10 +98,18 @@ func (r *CourseItemRepository) ListCourseItems(
 		query = query.Preload("ActivityDetail").
 			Preload("TestDetail").
 			Preload("GroupDetail").
-			Preload("Children").
 			Preload("Terms").
 			Preload("Parent").
 			Preload("Results")
+		if recursive {
+			query = query.Preload("Children").Preload("Children.Children").Preload("Children.Children.Children")
+		} else {
+			query = query.Preload("Children")
+		}
+	} else {
+		if recursive {
+			query = query.Preload("Children").Preload("Children.Children").Preload("Children.Children.Children")
+		}
 	}
 
 	// Apply filters, sorting, pagination
