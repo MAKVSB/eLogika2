@@ -31,17 +31,11 @@
 
 	function print() {
 		printRunning = true;
-		const search =
-			page.url.searchParams.get(tableConfig.searchParam) ??
-			DataTableSearchParams.fromDataTable(tableConfig.initialState).toURL();
 
 		API.request<any, Blob>(
 			`/api/v2/courses/${page.params.courseId}/print/term/${page.params.termId}`,
 			{
 				method: 'POST',
-				searchParams: {
-					search
-				}
 			},
 			fetch
 		)

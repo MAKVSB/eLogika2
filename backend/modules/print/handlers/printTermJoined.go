@@ -31,13 +31,13 @@ import (
 // @Router /api/v2/courses/{courseId}/print/term/{termId} [post]
 func PrintTermJoined(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
-	err, params, _, searchParams := utils.GetRequestDataWithSearch[
+	err, params, _ := utils.GetRequestData[
 		struct {
 			CourseID uint `uri:"courseId" binding:"required"`
 			TermID   uint `uri:"termId"`
 		},
 		any,
-	](c, "search")
+	](c)
 	if err != nil {
 		return err
 	}
@@ -62,7 +62,7 @@ func PrintTermJoined(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 		userRole,
 		&modifier,
 		false,
-		searchParams,
+		nil,
 		false,
 		false,
 	)
