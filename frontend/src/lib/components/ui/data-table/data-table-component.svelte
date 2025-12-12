@@ -387,6 +387,7 @@
 							onchange={(e) => {
 								table && table.getColumn(filter.accessorKey)?.setFilterValue(e.currentTarget.value);
 							}}
+							onfocus={(e) => (e.target as HTMLInputElement)?.select()}
 							class="max-w-sm"
 						/>
 					{/if}
@@ -476,6 +477,7 @@
 															table &&
 																table.getColumn(accessorKey)?.setFilterValue(e.currentTarget.value);
 														}}
+														onfocus={(e) => (e.target as HTMLInputElement)?.select()}
 														class="w-full"
 													/>
 												{/if}

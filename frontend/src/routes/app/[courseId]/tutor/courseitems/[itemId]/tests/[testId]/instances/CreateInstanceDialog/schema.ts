@@ -5,7 +5,7 @@ import {
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import { type CourseUserDTO } from '$lib/api_types';
-import { type Filter } from '$lib/components/ui/data-table/filter';
+import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import DataTableActions from './data-table-actions.svelte';
 import type { InitialTableState } from '@tanstack/table-core';
@@ -19,7 +19,23 @@ export const initialState: InitialTableState = {
 	}
 };
 
-export const filters: Filter[] = [];
+export const filters: Filter[] = [
+	{
+		type: FilterTypeEnum.STRING,
+		accessorKey: 'username',
+		placeholder: m.filter_username()
+	},
+	{
+		type: FilterTypeEnum.STRING,
+		accessorKey: 'firstName',
+		placeholder: m.filter_firstname()
+	},
+	{
+		type: FilterTypeEnum.STRING,
+		accessorKey: 'familyName',
+		placeholder: m.filter_lastname()
+	}
+];
 
 export const columns: ColDef<CourseUserDTO>[] = [
 	{

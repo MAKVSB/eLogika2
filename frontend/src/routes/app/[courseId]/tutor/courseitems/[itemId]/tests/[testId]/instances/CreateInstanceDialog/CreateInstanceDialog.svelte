@@ -67,10 +67,14 @@
 					.then((res: TestInstanceCreateResponse) => {
 						invalidateAll();
 						console.log('Transfering 28');
-						goto(
-							base +
-								`/app/${page.params.courseId}/tutor/courseitems/${page.params.itemId}/tests/${page.params.testId}/instances/${res.instanceId}`
-						);
+
+						const url = `${base}/app/${page.params.courseId}/tutor/courseitems/${page.params.itemId}/tests/${page.params.testId}/instances/${res.instanceId}`;
+						// Try opening a popup window
+						if (!window.open(url, '_blank', 'width=800,height=600')) {
+							if (!window.open(url, '_blank')) {
+								window.location.href = url;
+							}
+						}
 					})
 					.catch(() => {});
 				return true;
