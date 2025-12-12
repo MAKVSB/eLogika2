@@ -260,9 +260,11 @@ func EvaluateTestInstance(dbRef *gorm.DB, instanceID uint, userData *authdtos.Lo
 			if !block.TextAnswerReviewed {
 				final = false
 			}
-			textAnswerPercentage := block.TextAnswerPercentageSum / 100 * block.TotalQuestions
+			textAnswerPercentage := block.TextAnswerPercentageSum / 100
 
-			points += textAnswerPercentage * (testPointsMax * blockWeight)
+			questionWeight := 1 / block.TotalQuestions
+
+			points += textAnswerPercentage * (testPointsMax * blockWeight * questionWeight)
 		case enums.QuestionFormatTest:
 			wrongAnswerPercentage := utils.ToPercentage(block.WrongAnswerPercentage)
 

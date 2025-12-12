@@ -24,63 +24,60 @@ type TestInstanceQuestion struct {
 }
 
 func UpdateOpenQuestion(ti_q *models.TestInstanceQuestion, rd_q *TestInstanceQuestion, transaction *gorm.DB, userId uint, isTutor bool, events *[]*models.TestInstanceEvent) *common.ErrorResponse {
-	if rd_q.TextAnswer != nil {
-		if ti_q.TextAnswer == nil {
-			ti_q.TextAnswer = rd_q.TextAnswer
-		} else {
-			reqAnswer, err := rd_q.TextAnswer.Hash()
-			if err != nil {
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to calculate hash",
-					Details: err.Error(),
-				}
-			}
-
-			tiAnswer, err := ti_q.TextAnswer.Hash()
-			if err != nil {
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to calculate hash",
-					Details: err.Error(),
-				}
-			}
-
-			if tiAnswer != reqAnswer {
-				ti_q.TextAnswer = rd_q.TextAnswer
-			}
-		}
-
-		if rd_q.TextAnswerReviewed != nil {
-			ti_q.TextAnswerReviewedByID = &userId
-			ti_q.TextAnswerPercentage = *rd_q.TextAnswerPercentage
-		}
-
-		// TODO check why is it not saving objects inside objects
-		if err := transaction.Save(&ti_q).Error; err != nil {
+	if ti_q.TextAnswer == nil {
+		ti_q.TextAnswer = rd_q.TextAnswer
+	} else {
+		reqAnswer, err := rd_q.TextAnswer.Hash()
+		if err != nil {
 			return &common.ErrorResponse{
 				Code:    500,
-				Message: "Failed to save text answer for question",
+				Message: "Failed to calculate hash",
 				Details: err.Error(),
 			}
 		}
 
-		eventData, _ := json.Marshal(map[string]interface{}{
-			"QuestionOrder": ti_q.TestQuestion.Order,
-			"AnswerData":    rd_q.TextAnswer,
-		})
+		tiAnswer, err := ti_q.TextAnswer.Hash()
+		if err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to calculate hash",
+				Details: err.Error(),
+			}
+		}
 
-		*events = append(*events, &models.TestInstanceEvent{
-			TestInstanceID: ti_q.TestInstanceID,
-			UserID:         userId,
-			OccuredAt:      time.Now(),
-			ReceivedAt:     time.Now(),
-			EventSource:    enums.TestInstanceEventSourceServer,
-			EventType:      enums.TestInstanceEventTypeQuestionUpdate,
-			EventData:      eventData,
-			PageID:         "",
-		})
+		if tiAnswer != reqAnswer {
+			ti_q.TextAnswer = rd_q.TextAnswer
+		}
 	}
+
+	if rd_q.TextAnswerReviewed != nil {
+		ti_q.TextAnswerReviewedByID = &userId
+		ti_q.TextAnswerPercentage = *rd_q.TextAnswerPercentage
+	}
+
+	if err := transaction.Save(&ti_q).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to save text answer for question",
+			Details: err.Error(),
+		}
+	}
+
+	eventData, _ := json.Marshal(map[string]interface{}{
+		"QuestionOrder": ti_q.TestQuestion.Order,
+		"AnswerData":    rd_q.TextAnswer,
+	})
+
+	*events = append(*events, &models.TestInstanceEvent{
+		TestInstanceID: ti_q.TestInstanceID,
+		UserID:         userId,
+		OccuredAt:      time.Now(),
+		ReceivedAt:     time.Now(),
+		EventSource:    enums.TestInstanceEventSourceServer,
+		EventType:      enums.TestInstanceEventTypeQuestionUpdate,
+		EventData:      eventData,
+		PageID:         "",
+	})
 	return nil
 }
 
