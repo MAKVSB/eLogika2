@@ -302,6 +302,9 @@
 			</Table.Body>
 		</Table.Root>
 	{/if}
+	{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN || GlobalState.activeRole == CourseUserRoleEnum.TUTOR || GlobalState.activeRole == CourseUserRoleEnum.GARANT}
+		<Form.Button text={m.save()} textSubmiting={m.save_progress()}></Form.Button>
+	{/if}
 	{#if instanceData.showContent}
 		<div>
 			{#each instanceData.questions ?? [] as question}
