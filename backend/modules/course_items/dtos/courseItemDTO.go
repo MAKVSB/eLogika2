@@ -25,6 +25,7 @@ type CourseItemDTO struct {
 	ActivityDetail *CourseItemActivityDTO `json:"activityDetail,omitempty"`
 	TestDetail     *CourseItemTestDTO     `json:"testDetail,omitempty"`
 	GroupDetail    *CourseItemGroupDTO    `json:"groupDetail,omitempty"`
+	Children       []*CourseItemDTO       `json:"children"`
 }
 
 func (m CourseItemDTO) From(d *models.CourseItem) CourseItemDTO {
@@ -44,7 +45,14 @@ func (m CourseItemDTO) From(d *models.CourseItem) CourseItemDTO {
 		ManagedBy:         d.ManagedBy,
 		EvaluateByAttempt: d.EvaluateByAttempt,
 		IncludeInResults:  d.IncludeInResults,
+		Children:          make([]*CourseItemDTO, len(d.Children)),
 	}
+
+	for v_i, v := range d.Children {
+		a := CourseItemDTO{}.From(v)
+		dto.Children[v_i] = &a
+	}
+
 	if d.ActivityDetail != nil {
 		a := CourseItemActivityDTO{}.From(d.ActivityDetail)
 		dto.ActivityDetail = &a

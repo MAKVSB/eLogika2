@@ -36,7 +36,7 @@
 	$effect(() => {
 		data.chapterData
 			.then((res) => {
-				const filter = tableConfig.filters.find((f) => f.accessorKey == 'chapterId');
+				const filter = tableConfig.columns.find((f) => f.accessorKey == 'chapterId')?.filter;
 				if (filter && filter.type == FilterTypeEnum.SELECT) {
 					filter.values = res.items.map((chapter) => {
 						return {
@@ -52,12 +52,12 @@
 	$effect(() => {
 		data.categoryData
 			.then((res) => {
-				const filter = tableConfig.filters.find((f) => f.accessorKey == 'categoryId');
+				const filter = tableConfig.columns.find((f) => f.accessorKey == 'categoryId')?.filter;
 				if (filter && filter.type == FilterTypeEnum.SELECT) {
-					filter.values = res.items.map((chapter) => {
+					filter.values = res.items.map((category) => {
 						return {
-							value: chapter.id,
-							display: chapter.name
+							value: category.id,
+							display: category.name
 						};
 					});
 				}

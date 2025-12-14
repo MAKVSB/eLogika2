@@ -84,7 +84,6 @@
 					</Table.Row>
 				</Table.Footer>
 			</Table.Root>
-			<p>* : Result is not labeled as final. Waiting for teacher to assign points</p>
 		</div>
 
 		<div class="flex flex-col gap-4">
@@ -165,7 +164,10 @@
 					{/if}
 				</Table.Footer>
 			</Table.Root>
-			<p>* : Result is not labeled as final. Waiting for teacher to assign points</p>
+		</div>
+		<div>
+			<hr />
+			<p>* : {m.result_not_final()}</p>
 		</div>
 	{/await}
 </div>

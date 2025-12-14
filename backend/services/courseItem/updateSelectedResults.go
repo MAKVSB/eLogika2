@@ -8,6 +8,8 @@ import (
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
+	"elogika.vsb.cz/backend/repositories"
+	services_autobonus "elogika.vsb.cz/backend/services/autobonusService"
 	"gorm.io/gorm"
 )
 
@@ -23,7 +25,7 @@ type TempTerm struct {
 	Results       map[uint]TempTermResult //courseItemID
 }
 
-func UpdateSelectedResultsRoot(dbRef *gorm.DB, courseId uint, studentId uint, studyForm enums.StudyFormEnum) *common.ErrorResponse {
+func (r *CourseItemService) UpdateSelectedResultsRoot(dbRef *gorm.DB, courseId uint, studentId uint, studyForm enums.StudyFormEnum) *common.ErrorResponse {
 	var results []*models.CourseItemResult
 	if err := dbRef.
 		Where("student_id = ?", studentId).
@@ -69,7 +71,7 @@ func UpdateSelectedResultsRoot(dbRef *gorm.DB, courseId uint, studentId uint, st
 	}
 
 	for _, rootCourseItem := range rootCourseItems {
-		err := UpdateCourseItemSelectedResult(dbRef, &rootCourseItem, &results, studentId)
+		err := r.UpdateCourseItemSelectedResult(dbRef, &rootCourseItem, &results, studentId)
 		if err != nil {
 			return &common.ErrorResponse{
 				Code:    500,
@@ -81,7 +83,12 @@ func UpdateSelectedResultsRoot(dbRef *gorm.DB, courseId uint, studentId uint, st
 	return nil
 }
 
-func UpdateSelectedResults(dbRef *gorm.DB, courseId uint, rootCourseItemId uint, studentId uint) *common.ErrorResponse {
+func (r *CourseItemService) UpdateSelectedResults(dbRef *gorm.DB, courseId uint, courseItemId uint, studentId uint) *common.ErrorResponse {
+	rootCourseItemId, err := r.courseItemRepo.FindRootItemID(dbRef, courseId, courseItemId)
+	if err != nil {
+		return err
+	}
+
 	var courseUser *models.CourseUser
 	if err := dbRef.
 		Where("user_id = ?", studentId).
@@ -105,53 +112,50 @@ func UpdateSelectedResults(dbRef *gorm.DB, courseId uint, rootCourseItemId uint,
 		}
 	}
 
-	var rootCourseItems []models.CourseItem
-	if err := dbRef.
-		Where("course_id = ?", courseId).
-		Where("parent_id is NULL").
-		Where("study_form = ?", courseUser.StudyForm).
-		Joins("ActivityDetail").
-		Joins("GroupDetail").
-		Joins("TestDetail").
-		Preload("Terms", func(db *gorm.DB) *gorm.DB {
-			return db.
-				InnerJoins("INNER JOIN user_terms on user_terms.term_id = Terms.id AND user_terms.user_id = ?", studentId).
-				Order("user_terms.created_at DESC")
-		}).
-		Preload("Children", func(db *gorm.DB) *gorm.DB {
-			return db.
-				Joins("ActivityDetail").
-				Joins("GroupDetail").
-				Joins("TestDetail").
-				Preload("Terms", func(db *gorm.DB) *gorm.DB {
-					return db.
-						InnerJoins("INNER JOIN user_terms on user_terms.term_id = Terms.id AND user_terms.user_id = ?", studentId).
-						Order("user_terms.created_at DESC")
-				})
-		}).
-		First(&rootCourseItems, rootCourseItemId).Error; err != nil {
+	rootFilters := func(db *gorm.DB) *gorm.DB {
+		return db.
+			Where("study_form = ?", courseUser.StudyForm)
+	}
+
+	childFilters := func(db *gorm.DB) *gorm.DB {
+		return db.
+			Joins("ActivityDetail").
+			Joins("GroupDetail").
+			Joins("TestDetail").
+			Preload("Terms", func(db *gorm.DB) *gorm.DB {
+				return db.
+					InnerJoins("INNER JOIN user_terms on user_terms.term_id = Terms.id AND user_terms.user_id = ?", studentId).
+					Order("user_terms.created_at DESC")
+			})
+	}
+
+	rootCourseItem, err := r.courseItemRepo.LoadTree(dbRef, courseId, rootCourseItemId, &rootFilters, &childFilters)
+	if err != nil {
+		return err
+	}
+
+	err = r.UpdateCourseItemSelectedResult(dbRef, rootCourseItem, &results, studentId)
+	if err != nil {
 		return &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to fetch course items",
-			Details: err.Error(),
+			Message: "Failed to update active results",
 		}
 	}
 
-	for _, rootCourseItem := range rootCourseItems {
-		err := UpdateCourseItemSelectedResult(dbRef, &rootCourseItem, &results, studentId)
-		if err != nil {
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to update active results",
-			}
+	autobonusService := services_autobonus.NewAutobonusService(repositories.NewAutobonusRepository())
+	err = autobonusService.SplitBonusPointsAllStudents(dbRef, courseId)
+	if err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to count bonus points",
+			Details: "Answers have been correctly saved",
 		}
 	}
 
 	return nil
 }
 
-func UpdateCourseItemSelectedResult(dbRef *gorm.DB, courseItem *models.CourseItem, results *[]*models.CourseItemResult, studentId uint) *common.ErrorResponse {
-
+func (r *CourseItemService) UpdateCourseItemSelectedResult(dbRef *gorm.DB, courseItem *models.CourseItem, results *[]*models.CourseItemResult, studentId uint) *common.ErrorResponse {
 	courseItemIDs := []uint{}
 
 	courseItemIDs = append(courseItemIDs, courseItem.ID)
@@ -173,7 +177,7 @@ func UpdateCourseItemSelectedResult(dbRef *gorm.DB, courseItem *models.CourseIte
 
 	switch courseItem.Type {
 	case enums.CourseItemTypeActivity, enums.CourseItemTypeTest:
-		tempResult := EvaluateByAttempt(results, courseItem, studentId, nil)
+		tempResult := r.EvaluateByAttempt(results, courseItem, studentId, nil)
 		if tempResult != nil {
 			if err := dbRef.
 				Model(&models.CourseItemResult{}).
@@ -195,7 +199,7 @@ func UpdateCourseItemSelectedResult(dbRef *gorm.DB, courseItem *models.CourseIte
 		if !mustBeInSameTerm {
 			// Group is not set up in a way that requires selected items to be in the same term
 			for _, courseItemChildren := range courseItem.Children {
-				tempResult := EvaluateByAttempt(results, courseItemChildren, studentId, nil)
+				tempResult := r.EvaluateByAttempt(results, courseItemChildren, studentId, nil)
 				if tempResult != nil {
 					if err := dbRef.
 						Model(&models.CourseItemResult{}).
@@ -225,7 +229,7 @@ func UpdateCourseItemSelectedResult(dbRef *gorm.DB, courseItem *models.CourseIte
 					}
 
 					for _, courseItemChildren := range courseItem.Children {
-						tempResult := EvaluateByAttempt(results, courseItemChildren, studentId, &courseItemTerm.ID)
+						tempResult := r.EvaluateByAttempt(results, courseItemChildren, studentId, &courseItemTerm.ID)
 						if tempResult != nil {
 							tempTerm.Results[courseItemChildren.ID] = *tempResult
 						}
@@ -243,7 +247,7 @@ func UpdateCourseItemSelectedResult(dbRef *gorm.DB, courseItem *models.CourseIte
 				}
 
 				for _, courseItemChildren := range courseItem.Children {
-					tempResult := EvaluateByAttempt(results, courseItemChildren, studentId, &courseItemTerm.ID)
+					tempResult := r.EvaluateByAttempt(results, courseItemChildren, studentId, &courseItemTerm.ID)
 					if tempResult != nil {
 						tempTerm.Results[courseItemChildren.ID] = *tempResult
 					}
@@ -267,7 +271,7 @@ func UpdateCourseItemSelectedResult(dbRef *gorm.DB, courseItem *models.CourseIte
 							Results:       map[uint]TempTermResult{},
 						}
 
-						tempResult := EvaluateByAttempt(results, courseItemChildren, studentId, &courseItemChildrenTerm.ID)
+						tempResult := r.EvaluateByAttempt(results, courseItemChildren, studentId, &courseItemChildrenTerm.ID)
 						if tempResult != nil {
 							tempTerm.Results[courseItemChildren.ID] = *tempResult
 						}
@@ -282,7 +286,7 @@ func UpdateCourseItemSelectedResult(dbRef *gorm.DB, courseItem *models.CourseIte
 							Results:       map[uint]TempTermResult{},
 						}
 
-						tempResult := EvaluateByAttempt(results, courseItemChildren, studentId, &courseItemChildrenTerm.ID)
+						tempResult := r.EvaluateByAttempt(results, courseItemChildren, studentId, &courseItemChildrenTerm.ID)
 						if tempResult != nil {
 							tempTerm.Results[courseItemChildren.ID] = *tempResult
 						}
@@ -414,7 +418,7 @@ func EvaluateByAttemptBest(results *[]*models.CourseItemResult, courseItemID uin
 	return bestResID, bestResPoints
 }
 
-func EvaluateByAttempt(results *[]*models.CourseItemResult, courseItem *models.CourseItem, studentId uint, termId *uint) *TempTermResult {
+func (r *CourseItemService) EvaluateByAttempt(results *[]*models.CourseItemResult, courseItem *models.CourseItem, studentId uint, termId *uint) *TempTermResult {
 	switch courseItem.EvaluateByAttempt {
 	case enums.EvaluateByAttemptBest:
 		bestResID, bestResPoints := EvaluateByAttemptBest(results, courseItem.ID, studentId, termId)

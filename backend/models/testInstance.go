@@ -29,11 +29,9 @@ type TestInstance struct {
 	Term        *Term       ``
 	CourseItem  *CourseItem ``
 
-	Questions         []*TestInstanceQuestion ``
-	Result            *CourseItemResult       ``
-	BonusPoints       float64                 ``
-	BonusPointsReason string                  ``
-	RecognizerFiles   []*RecognizerFile       ``
+	Questions       []*TestInstanceQuestion ``
+	Result          *CourseItemResult       ``
+	RecognizerFiles []*RecognizerFile       ``
 }
 
 func (ti TestInstance) IsExpired(timeNow time.Time) bool {

@@ -8,7 +8,7 @@ import {
 import DataTableActions from './data-table-actions.svelte';
 import DataTableCheckedBy from './data-table-checked-by.svelte';
 import DataTableByUser from '$lib/components/ui/data-table/data-table-by-user.svelte';
-import { QuestionCheckedByFilterEnum, QuestionTypeEnum } from '$lib/api_types';
+import { QuestionCheckedByFilterEnum, QuestionFormatEnum, QuestionTypeEnum } from '$lib/api_types';
 import type { QuestionListItemDTO } from '$lib/api_types';
 import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
 import DataTableCheck from '$lib/components/ui/data-table/data-table-check.svelte';
@@ -20,63 +20,13 @@ export const searchParam = 'search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 25
+		pageSize: 30
 	}
 };
 
-export const filters: Filter[] = $state([
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'title',
-		placeholder: m.filter_title()
-	},
-	{
-		type: FilterTypeEnum.SELECT,
-		accessorKey: 'chapterId',
-		values: [],
-		emptyValue: m.no_filter(),
-		placeholder: m.filter_chapter()
-	},
-	{
-		type: FilterTypeEnum.SELECT,
-		accessorKey: 'categoryId',
-		values: [],
-		emptyValue: m.no_filter(),
-		placeholder: m.filter_category()
-	},
-	{
-		type: FilterTypeEnum.SELECT,
-		accessorKey: 'questionType',
-		values: enumToOptions(QuestionTypeEnum, m.question_type_enum),
-		emptyValue: m.no_filter(),
-		placeholder: m.filter_questiontype()
-	},
-	{
-		type: FilterTypeEnum.SELECT,
-		accessorKey: 'active',
-		values: [
-			{
-				value: '1',
-				display: m.yes_no({ value: 'true' })
-			},
-			{
-				value: '0',
-				display: m.yes_no({ value: 'false' })
-			}
-		],
-		emptyValue: m.no_filter(),
-		placeholder: m.filter_active()
-	},
-	{
-		type: FilterTypeEnum.SELECT,
-		accessorKey: 'checkedBy',
-		values: enumToOptions(QuestionCheckedByFilterEnum),
-		emptyValue: m.no_filter(),
-		placeholder: m.filter_checkedstate()
-	}
-]);
+export const filters: Filter[] = $state([]);
 
-export const columns: ColDef<QuestionListItemDTO>[] = [
+export const columns: ColDef<QuestionListItemDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -115,7 +65,10 @@ export const columns: ColDef<QuestionListItemDTO>[] = [
 				name: m.question_title(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
 		accessorKey: 'chapterId',
@@ -123,6 +76,11 @@ export const columns: ColDef<QuestionListItemDTO>[] = [
 		header: m.question_chapter(),
 		cell: ({ row }) => {
 			return row.original.chapterName;
+		},
+		filter: {
+			type: FilterTypeEnum.SELECT,
+			values: [],
+			emptyValue: m.no_filter()
 		}
 	},
 	{
@@ -131,6 +89,11 @@ export const columns: ColDef<QuestionListItemDTO>[] = [
 		header: m.question_category(),
 		cell: ({ row }) => {
 			return row.original.categoryName;
+		},
+		filter: {
+			type: FilterTypeEnum.SELECT,
+			values: [],
+			emptyValue: m.no_filter()
 		}
 	},
 	{
@@ -139,6 +102,11 @@ export const columns: ColDef<QuestionListItemDTO>[] = [
 		header: m.question_type(),
 		cell: ({ row }) => {
 			return m.question_type_enum({ value: row.original.questionType });
+		},
+		filter: {
+			type: FilterTypeEnum.SELECT,
+			values: enumToOptions(QuestionTypeEnum, m.question_type_enum),
+			emptyValue: m.no_filter()
 		}
 	},
 	{
@@ -147,6 +115,11 @@ export const columns: ColDef<QuestionListItemDTO>[] = [
 		header: m.question_format(),
 		cell: ({ row }) => {
 			return m.question_format_enum({ value: row.original.questionFormat });
+		},
+		filter: {
+			type: FilterTypeEnum.SELECT,
+			values: enumToOptions(QuestionFormatEnum, m.question_format_enum),
+			emptyValue: m.no_filter()
 		}
 	},
 	{
@@ -160,7 +133,21 @@ export const columns: ColDef<QuestionListItemDTO>[] = [
 				id: row.original.id
 			});
 		},
-		id: 'active'
+		id: 'active',
+		filter: {
+			type: FilterTypeEnum.SELECT,
+			values: [
+				{
+					value: '1',
+					display: m.yes_no({ value: 'true' })
+				},
+				{
+					value: '0',
+					display: m.yes_no({ value: 'false' })
+				}
+			],
+			emptyValue: m.no_filter()
+		}
 	},
 	{
 		accessorKey: 'checkedBy',
@@ -168,6 +155,11 @@ export const columns: ColDef<QuestionListItemDTO>[] = [
 		header: m.question_checked_by(),
 		cell: ({ row }) => {
 			return renderComponent(DataTableCheckedBy, { users: row.original.checkedBy });
+		},
+		filter: {
+			type: FilterTypeEnum.SELECT,
+			values: enumToOptions(QuestionCheckedByFilterEnum),
+			emptyValue: m.no_filter()
 		}
 	},
 	{
@@ -205,7 +197,7 @@ export const columns: ColDef<QuestionListItemDTO>[] = [
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
 export const tableConfig: TableConfig = $state({
 	columns,

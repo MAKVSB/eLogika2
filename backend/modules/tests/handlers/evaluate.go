@@ -61,7 +61,7 @@ func TestEvaluate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enum
 	}
 
 	// Check if tutor/garant can view/modify courseItem
-	courseItemService := services_course_item.CourseItemService{}
+	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
 	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, reqData.CourseItemID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
@@ -84,18 +84,16 @@ func TestEvaluate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enum
 			}
 		}
 
-		rootCoureItem := courseItem.ID
+		rootCourseItem := courseItem.ID
 		if courseItem.ParentID != nil {
-			rootCoureItem = *courseItem.ParentID
+			rootCourseItem = *courseItem.ParentID
 		}
 
-		services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		err = services_course_item.UpdateSelectedResults(transaction, params.CourseID, rootCoureItem, instanceData.ParticipantID)
+		err = courseItemService.UpdateSelectedResults(transaction, params.CourseID, rootCourseItem, instanceData.ParticipantID)
 		if err != nil {
 			transaction.Rollback()
 			return err
 		}
-
 	} else {
 		var instanceIDs []uint
 		query := transaction.
@@ -134,13 +132,12 @@ func TestEvaluate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enum
 				return err
 			}
 
-			rootCoureItem := courseItem.ID
+			rootCourseItem := courseItem.ID
 			if courseItem.ParentID != nil {
-				rootCoureItem = *courseItem.ParentID
+				rootCourseItem = *courseItem.ParentID
 			}
 
-			services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-			err = services_course_item.UpdateSelectedResults(transaction, params.CourseID, rootCoureItem, instanceData.ParticipantID)
+			err = courseItemService.UpdateSelectedResults(transaction, params.CourseID, rootCourseItem, instanceData.ParticipantID)
 			if err != nil {
 				transaction.Rollback()
 				return err
@@ -274,7 +271,7 @@ func EvaluateTestInstance(dbRef *gorm.DB, instanceID uint, userData *authdtos.Lo
 		}
 	}
 
-	points += testInstance.BonusPoints
+	points += testInstance.Result.BonusPoints
 
 	if points > float64(testInstance.CourseItem.PointsMax) {
 		return &common.ErrorResponse{

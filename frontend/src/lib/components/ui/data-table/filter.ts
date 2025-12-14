@@ -23,7 +23,7 @@ export type Filter = FilterString | FilterSelect;
 
 export type InlineFilterString = {
 	type: FilterTypeEnum.STRING;
-	placeholder: string;
+	placeholder?: string;
 	isOpen?: boolean;
 };
 

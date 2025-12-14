@@ -85,7 +85,7 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 
 	events := make([]*models.TestInstanceEvent, 0)
 
-	if testInstance.BonusPoints != reqData.BonusPoints || testInstance.BonusPointsReason != reqData.BonusPointsReason {
+	if testInstance.Result.BonusPoints != reqData.BonusPoints || testInstance.Result.BonusPointsReason != reqData.BonusPointsReason {
 
 		data := map[string]interface{}{
 			"points": reqData.BonusPoints,
@@ -103,8 +103,8 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 			EventData:      rawData,
 		})
 	}
-	testInstance.BonusPoints = reqData.BonusPoints
-	testInstance.BonusPointsReason = reqData.BonusPointsReason
+	testInstance.Result.BonusPoints = reqData.BonusPoints
+	testInstance.Result.BonusPointsReason = reqData.BonusPointsReason
 	switch testInstance.State {
 	case enums.TestInstanceStateReady:
 		testInstance.StartedAt = time.Now()
@@ -177,13 +177,12 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 		return err
 	}
 
-	rootCoureItem := courseItem.ID
+	rootCourseItem := courseItem.ID
 	if courseItem.ParentID != nil {
-		rootCoureItem = *courseItem.ParentID
+		rootCourseItem = *courseItem.ParentID
 	}
 
-	services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	err = services_course_item.UpdateSelectedResults(transaction, params.CourseID, rootCoureItem, testInstance.ParticipantID)
+	err = courseItemService.UpdateSelectedResults(transaction, params.CourseID, rootCourseItem, testInstance.ParticipantID)
 	if err != nil {
 		transaction.Rollback()
 		return err

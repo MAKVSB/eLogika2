@@ -116,26 +116,22 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		}
 	}
 
-	var rootCourseItems []models.CourseItem
-	if err := initializers.DB.
-		Where("course_id = ?", params.CourseID).
-		Where("parent_id is NULL").
-		Where("study_form = ?", courseUser.StudyForm).
-		Joins("ActivityDetail").
-		Joins("GroupDetail").
-		Joins("TestDetail").
-		Preload("Children", func(db *gorm.DB) *gorm.DB {
-			return db.
-				Joins("ActivityDetail").
-				Joins("GroupDetail").
-				Joins("TestDetail")
-		}).
-		Find(&rootCourseItems).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch course items",
-			Details: err.Error(),
-		}
+	rootFilters := func(db *gorm.DB) *gorm.DB {
+		return db.
+			Where("study_form = ?", courseUser.StudyForm)
+	}
+
+	childFilters := func(db *gorm.DB) *gorm.DB {
+		return db.
+			Joins("ActivityDetail").
+			Joins("GroupDetail").
+			Joins("TestDetail")
+	}
+
+	courseItemRepo := repositories.NewCourseItemRepository()
+	rootCourseItems, err := courseItemRepo.LoadTreeCourse(initializers.DB, params.CourseID, &rootFilters, &childFilters)
+	if err != nil {
+		return err
 	}
 
 	courseService := services.NewCourseService(repositories.NewCourseRepository())
@@ -145,7 +141,7 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 	totalPassed := true
 	dtoList := make([]dtos.StudentCourseItemDTO, len(rootCourseItems))
 	for i, ci := range rootCourseItems {
-		innerDto, innerPoints, innerPassed, innerMandatory, _ := courseService.CalculateItemResult(&ci, userData.ID, &results, false, false)
+		innerDto, innerPoints, innerPassed, innerMandatory, _ := courseService.CalculateItemResult(ci, userData.ID, &results, false, false)
 		dtoList[i] = innerDto
 		totalPoints += innerPoints
 

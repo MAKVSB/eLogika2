@@ -272,13 +272,8 @@ func RecognizerTestSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 			}
 		}
 
-		rootCoureItem := testData.CourseItem.ID
-		if testData.CourseItem.ParentID != nil {
-			rootCoureItem = *testData.CourseItem.ParentID
-		}
-
-		services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		err = services_course_item.UpdateSelectedResults(transaction, testIdentifierData.CourseID, rootCoureItem, instanceData.ParticipantID)
+		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+		err = courseItemService.UpdateSelectedResults(transaction, testIdentifierData.CourseID, testData.CourseItemID, instanceData.ParticipantID)
 		if err != nil {
 			transaction.Rollback()
 			return err

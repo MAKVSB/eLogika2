@@ -33,7 +33,7 @@ func PrintQuestions(
 
 	latexCode := `
 	\documentclass{article}
-	\usepackage[a4paper, margin=15mm]{geometry}
+	\usepackage[a4paper, left=15mm, right=15mm, top=15mm, bottom=25mm]{geometry}
 	\usepackage[utf8]{inputenc}
 	\usepackage{amsmath, amssymb}
 	\usepackage{ulem}

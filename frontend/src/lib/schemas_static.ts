@@ -47,3 +47,15 @@ export const TermsInsertRequestSchema = z.object({
 	tries: z.number()
 });
 export type TermsInsertRequest = z.infer<typeof TermsInsertRequestSchema>;
+
+export const GradeExportRequestSchema = z.object({
+	courseItems: z.string().array().nullable(),
+	sumUp: z.boolean(),
+	roundMode: z.string()
+});
+export type GradeExportRequest = z.infer<typeof GradeExportRequestSchema>;
+
+export const AutoBonusSetCourseItemsRequestSchema = z.object({
+	courseItemIds: z.string().array().nullable()
+});
+export type AutoBonusSetCourseItemsRequest = z.infer<typeof AutoBonusSetCourseItemsRequestSchema>;

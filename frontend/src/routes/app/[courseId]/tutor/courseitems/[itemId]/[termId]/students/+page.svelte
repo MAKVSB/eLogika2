@@ -6,7 +6,6 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { API } from '$lib/services/api.svelte';
-	import { DataTableSearchParams } from '$lib/api_types_static';
 	import { Button } from '$lib/components/ui/button';
 	import Loader from '$lib/components/ui/loader/loader.svelte';
 	import { m } from '$lib/paraglide/messages';

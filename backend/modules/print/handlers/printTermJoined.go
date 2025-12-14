@@ -52,7 +52,7 @@ func PrintTermJoined(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 	termService := services.TermService{}
 
 	modifier := func(db *gorm.DB) *gorm.DB {
-		return db.Preload("Term").Preload("Term.CourseItem").Order("\"User\".\"family_name\"")
+		return db.Preload("Term").Preload("Term.Course").Preload("Term.CourseItem").Order("\"User\".\"family_name\"")
 	}
 
 	joinedStudents, _, err := termService.ListJoinedStudents(

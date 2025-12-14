@@ -29,13 +29,13 @@ func FinishActiveTests() {
 			continue
 		}
 
-		rootCoureItem := testInstance.CourseItem.ID
+		rootCourseItem := testInstance.CourseItem.ID
 		if testInstance.CourseItem.ParentID != nil {
-			rootCoureItem = *testInstance.CourseItem.ParentID
+			rootCourseItem = *testInstance.CourseItem.ParentID
 		}
 
-		services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		err = services_course_item.UpdateSelectedResults(transaction, testInstance.CourseItem.CourseID, rootCoureItem, testInstance.ParticipantID)
+		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+		err = courseItemService.UpdateSelectedResults(transaction, testInstance.CourseItem.CourseID, rootCourseItem, testInstance.ParticipantID)
 		if err != nil {
 			transaction.Rollback()
 			continue

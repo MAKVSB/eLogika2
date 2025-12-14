@@ -28,6 +28,8 @@ type TestInstanceDTO struct {
 	PointsMax         float64            `json:"pointsMax"`
 	BonusPoints       float64            `json:"bonusPoints"`
 	BonusPointsReason string             `json:"bonusPointsReason"`
+	AutoBonusPoints   float64            `json:"autoBonusPoints"`
+	PointsTotal       float64            `json:"pointsTotal"`
 
 	ShowContent     bool `json:"showContent"`
 	ShowCorrectness bool `json:"showCorrectness"`
@@ -91,8 +93,10 @@ func (m TestInstanceDTO) From(
 		dto.PointsMax = float64(d.CourseItem.PointsMax)
 		dto.PointsMin = float64(d.CourseItem.PointsMin)
 		dto.PointsFinal = d.Result.Final
-		dto.BonusPoints = d.BonusPoints
-		dto.BonusPointsReason = d.BonusPointsReason
+		dto.BonusPoints = d.Result.BonusPoints
+		dto.BonusPointsReason = d.Result.BonusPointsReason
+		dto.AutoBonusPoints = d.Result.AutoBonusPoints
+		dto.PointsTotal = d.Result.PointsTotal
 		dto.RecognizerFiles = make([]FileDTO, len(d.RecognizerFiles))
 
 		for i_i, image := range d.RecognizerFiles {

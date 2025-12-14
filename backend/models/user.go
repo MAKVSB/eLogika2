@@ -56,8 +56,9 @@ type User struct {
 	UserCourses []*CourseUser ``
 
 	// Temp helper data
-	Results   []*CourseItemResult `gorm:"foreignKey:StudentID"`
-	ApiTokens []*AuthToken        `gorm:"foreignKey:UserID"`
+	Results             []*CourseItemResult  `gorm:"foreignKey:StudentID"`
+	ApiTokens           []*AuthToken         `gorm:"foreignKey:UserID"`
+	AutoBonusAssignment *AutoBonusAssignment `gorm:"foreignKey:StudentID"`
 }
 
 func (user User) FullName() string {
