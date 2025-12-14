@@ -15,7 +15,7 @@ export const searchParam = 'search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 25
+		pageSize: 30
 	}
 };
 

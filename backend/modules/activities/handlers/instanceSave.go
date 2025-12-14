@@ -100,6 +100,12 @@ func ActivityInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userR
 		}
 	}
 
+	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+	err = courseItemService.UpdateSelectedResults(transaction, params.CourseID, activityInstance.CourseItemID, activityInstance.ParticipantID)
+	if err != nil {
+		return err
+	}
+
 	if err := transaction.Commit().Error; err != nil {
 		transaction.Rollback()
 		return &common.ErrorResponse{

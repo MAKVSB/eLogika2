@@ -24,12 +24,10 @@ func PrintTermJoined(
 \geometry{margin=2cm}
 
 \begin{document}
-{
-    \large 
+{`
 
-	\fontsize{14pt}{20pt}\selectfont`
-
-	latexCode += "\\noindent \\textbf{Výpis přihlášených studentů} \\\\"
+	latexCode += "{\\Large \\noindent \\textbf{Výpis přihlášených studentů} \\\\}"
+	latexCode += "\\textbf{Předmět: } " + joinedStudents[0].Term.Course.Name + "\\\\"
 	latexCode += "\\textbf{Název a typ aktivity: } " + joinedStudents[0].Term.CourseItem.Name
 	switch joinedStudents[0].Term.CourseItem.Type {
 	case enums.CourseItemTypeActivity:
@@ -50,19 +48,20 @@ func PrintTermJoined(
     \renewcommand{\arraystretch}{1.5} 
 
     \begin{xltabular}{\textwidth}{ 
-            | >{\hsize=1.2\hsize}X 
-            | >{\hsize=1.2\hsize}X 
-            | >{\hsize=1.2\hsize}X 
+            | >{\hsize=0.2\hsize}X 
+			| >{\hsize=1.0\hsize}X 
+            | >{\hsize=1.3\hsize}X 
+            | >{\hsize=1.3\hsize}X 
             | >{\hsize=0.4\hsize}X | }
 
         \hline
-        \textbf{Login} & \textbf{Příjmení} & \textbf{Jméno} & \textbf{} \\
+        & \textbf{Login} & \textbf{Příjmení} & \textbf{Jméno} & \textbf{} \\
         \hline
         \endfirsthead
 
         % --- DEFINICE HLAVIČKY PRO DALŠÍ STRÁNKY (opakování) ---
         \hline
-        \textbf{Login} & \textbf{Příjmení} & \textbf{Jméno} & \textbf{} \\
+        & \textbf{Login} & \textbf{Příjmení} & \textbf{Jméno} & \textbf{} \\
         \hline
         \endhead
 
@@ -70,9 +69,10 @@ func PrintTermJoined(
         % Generuji hodně řádků, aby bylo vidět zalomení stránky
 	`
 
-	for _, joinedStudent := range joinedStudents {
+	for i, joinedStudent := range joinedStudents {
 		latexCode += fmt.Sprintf(
-			"%s & %s & %s & \\\\ \\hline \n", // Note the extra backslashes for LaTeX
+			"%d & %s & %s & %s & \\\\ \\hline \n", // Note the extra backslashes for LaTeX
+			i,
 			joinedStudent.User.Username,
 			joinedStudent.User.FamilyName,
 			joinedStudent.User.FirstName,

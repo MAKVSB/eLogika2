@@ -41,7 +41,10 @@ import (
 
 	fileHandlers "elogika.vsb.cz/backend/modules/files/handlers"
 
+	exportHandlers "elogika.vsb.cz/backend/modules/export/handlers"
+
 	announcementHandlers "elogika.vsb.cz/backend/modules/announcements/handlers"
+	autobonusHandlers "elogika.vsb.cz/backend/modules/autobonus/handlers"
 	supportHandlers "elogika.vsb.cz/backend/modules/support/handlers"
 
 	"github.com/hypersequent/zen"
@@ -210,6 +213,13 @@ func main() {
 		Add(announcementHandlers.AnnouncementUpdateResponse{}).
 		Add(announcementHandlers.AnnouncementListRequest{}).
 		Add(announcementHandlers.AnnouncementListResponse{}).
+		Add(autobonusHandlers.AutoBonusAsssignmentUpdateRequest{}).
+		Add(autobonusHandlers.AutoBonusAsssignmentUpdateResponse{}).
+		Add(autobonusHandlers.AutoBonusAssignmentListsResponse{}).
+		Add(autobonusHandlers.AutoBonusGetCourseItemsResponse{}).
+		Add(autobonusHandlers.AutoBonusSetCourseItemsRequest{}).
+		Add(autobonusHandlers.AutoBonusSetCourseItemsResponse{}).
+		Add(exportHandlers.GradeExportRequest{}).
 		Add(common.ErrorResponse{})
 
 	// TODO: maybe remove once handlers exists
@@ -234,7 +244,8 @@ func main() {
 		AddEnum(enums.WeekDayEnumAll).
 		AddEnum(enums.WeekParityEnumAll).
 		AddEnum(enums.TestInstanceFormEnumAll).
-		AddEnum(enums.EvaluateByAttemptEnumAll)
+		AddEnum(enums.EvaluateByAttemptEnumAll).
+		AddEnum(enums.RoundingModeEnumAll)
 
 	err := converter.ConvertToFile(frontendPath + "/src/lib/api_types.ts")
 	if err != nil {
@@ -302,6 +313,9 @@ func main() {
 	c.AddType(supportHandlers.SupportTicketCommentInsertRequest{})
 
 	c.AddType(announcementHandlers.AnnouncementInsertRequest{})
+
+	c.AddType(autobonusHandlers.AutoBonusAsssignmentUpdateRequest{})
+	c.AddType(autobonusHandlers.AutoBonusSetCourseItemsRequest{})
 
 	print := "import z from \"zod/v4\"; \n"
 	print += "import { en, cs } from \"zod/v4/locales\"; \n"

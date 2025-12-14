@@ -26,7 +26,7 @@ func (m ActivityInstanceDTO) From(d *models.ActivityInstance, editable bool) Act
 		AssignmentName:           d.CourseItem.Name,
 		AssignmentDescription:    d.CourseItem.ActivityDetail.Description,
 		AssignmentExpectedResult: d.CourseItem.ActivityDetail.ExpectedResult,
-		Points:                   d.Result.Points,
+		Points:                   d.Result.PointsTotal,
 		PointsMin:                d.CourseItem.PointsMin,
 		PointsMax:                d.CourseItem.PointsMax,
 		Editable:                 editable,

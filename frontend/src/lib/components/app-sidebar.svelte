@@ -81,6 +81,11 @@
 						icon: AudioWaveformIcon //TODO
 					},
 					{
+						title: m.menu_tutor_bonus(),
+						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/bonus`,
+						icon: AudioWaveformIcon //TODO
+					},
+					{
 						title: m.menu_tutor_announcements(),
 						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/announcements`,
 						icon: GalleryVerticalEndIcon,

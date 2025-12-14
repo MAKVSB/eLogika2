@@ -17,33 +17,11 @@ export const searchParam = 'search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 25
+		pageSize: 30
 	}
 };
 
-export const filters: Filter[] = [
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'name',
-		placeholder: m.filter_title()
-	},
-	{
-		type: FilterTypeEnum.SELECT,
-		accessorKey: 'solved',
-		values: [
-			{
-				value: '1',
-				display: m.yes_no({ value: 'true' })
-			},
-			{
-				value: '0',
-				display: m.yes_no({ value: 'false' })
-			}
-		],
-		emptyValue: m.no_filter(),
-		placeholder: m.filter_checkedstate()
-	}
-];
+export const filters: Filter[] = [];
 
 export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 	{
@@ -84,7 +62,11 @@ export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 				name: m.ticket_title(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING,
+			placeholder: m.filter_title()
+		}
 	},
 	{
 		accessorKey: 'createdBy',
@@ -105,6 +87,20 @@ export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 			return renderComponent(DataTableCheck, {
 				checked: row.original.solved
 			});
+		},
+		filter: {
+			type: FilterTypeEnum.SELECT,
+			values: [
+				{
+					value: '1',
+					display: m.yes_no({ value: 'true' })
+				},
+				{
+					value: '0',
+					display: m.yes_no({ value: 'false' })
+				}
+			],
+			emptyValue: m.no_filter()
 		}
 	},
 	{

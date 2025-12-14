@@ -83,7 +83,7 @@
 
 	let paginationState = $state<PaginationState>({
 		pageIndex: 0,
-		pageSize: 25
+		pageSize: 30
 	});
 	let rowSelectionState = $state<RowSelectionState>({});
 	let filtersState = $state<ColumnFiltersState>([]);
@@ -244,6 +244,13 @@
 			case DataTableActionMode.FRONTEND:
 				tableOptions.rowCount = rc;
 				tableOptions.getPaginationRowModel = getPaginationRowModel();
+				tableOptions.onPaginationChange = (updater) => {
+					if (typeof updater === 'function') {
+						paginationState = updater(paginationState);
+					} else {
+						paginationState = updater;
+					}
+				};
 				break;
 		}
 
@@ -322,7 +329,6 @@
 					return res;
 				}
 			}
-			return;
 		}
 	}
 

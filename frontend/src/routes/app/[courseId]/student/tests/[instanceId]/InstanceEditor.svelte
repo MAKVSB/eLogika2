@@ -78,7 +78,7 @@
 		)
 			.then(() => {
 				invalidateAll();
-				toast.success("Instance saved, test re-evaluated")
+				toast.success('Instance saved, test re-evaluated');
 			})
 			.catch(() => {});
 	}
@@ -89,6 +89,15 @@
 	let timeRange = $derived({
 		start: parseAbsoluteToLocal(instanceData.startedAt),
 		end: parseAbsoluteToLocal(instanceData.endedAt ?? instanceData.endsAt)
+	});
+
+	let isPercentagePresent = $derived.by(() => {
+		for (const question of instanceData.questions ?? []) {
+			if (question.questionFormat == QuestionFormatEnum.OPEN) {
+				return true;
+			}
+		}
+		return false;
 	});
 
 	let maxAnswerCount = $derived.by(() => {
@@ -150,41 +159,81 @@
 			disabled
 			error=""
 		></Form.TextInput>
-		<div class="grid gap-4 sm:grid-cols-2">
+		<div class="grid items-end gap-4 {editable ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}">
 			<Form.TextInput
 				title={m.testinstance_points()}
-				id="points"
-				name="points"
+				id="pointsTotal"
+				name="pointsTotal"
 				type="number"
-				innerClass="text-4xl sm:text-4xl md:text-4xl lg:text-4xl xl:text-4xl {instanceData.points +
-					instanceData.bonusPoints >=
+				step="0.01"
+				innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl {instanceData.pointsTotal >=
 				instanceData.pointsMin
-					? 'text-green-500 disabled:opacity-100'
-					: 'text-red-500 disabled:opacity-100'}"
-				value={instanceData.points + instanceData.bonusPoints}
+					? 'text-green-500'
+					: 'text-red-500'}"
+				value={instanceData.pointsTotal}
 				disabled
 				error={!instanceData.pointsFinal ? m.testinstance_points_not_final() : ''}
 			></Form.TextInput>
 			<Form.TextInput
-				title={m.testinstance_bonuspoints()}
-				id="bonusPoints"
-				name="bonusPoints"
+				title={m.testinstance_testpoints()}
+				id="testPoints"
+				name="testPoints"
 				type="number"
-				step="0.001"
-				innerClass="text-4xl sm:text-4xl md:text-4xl lg:text-4xl xl:text-4xl {instanceData.points +
-					instanceData.bonusPoints >=
+				step="0.01"
+				innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl {instanceData.points +
+					instanceData.points >=
 				instanceData.pointsMin
-					? 'text-green-500 disabled:opacity-100'
-					: 'text-red-500 disabled:opacity-100'}"
-				bind:value={instanceData.bonusPoints}
-				disabled={!editable}
+					? 'text-green-500'
+					: 'text-red-500'}"
+				bind:value={instanceData.points}
+				disabled
 				error=""
 			></Form.TextInput>
+			{#if editable}
+				<Form.TextInput
+					title={m.testinstance_bonuspoints()}
+					id="bonusPoints"
+					name="bonusPoints"
+					type="number"
+					step="0.01"
+					innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl"
+					bind:value={instanceData.bonusPoints}
+					disabled={!editable}
+					error=""
+				></Form.TextInput>
+				<Form.TextInput
+					title={m.testinstance_autobonuspoints()}
+					id="autoBonusPoints"
+					name="autoBonusPoints"
+					type="number"
+					step="0.01"
+					innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl"
+					bind:value={instanceData.autoBonusPoints}
+					disabled
+					error=""
+				></Form.TextInput>
+			{:else}
+				<Form.TextInput
+					title={m.testinstance_bonuspoints()}
+					id="bonusPoints"
+					name="bonusPoints"
+					type="number"
+					step="0.01"
+					innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl {instanceData.points +
+						instanceData.bonusPoints >=
+					instanceData.pointsMin
+						? 'text-green-500'
+						: ''}"
+					value={instanceData.bonusPoints + instanceData.autoBonusPoints}
+					disabled={!editable}
+					error=""
+				></Form.TextInput>
+			{/if}
 			<Form.TextArea
 				title={m.testinstance_bonuspoints_reason()}
 				id="bonusPointsReason"
 				name="bonusPointsReason"
-				class="sm:col-span-2"
+				class="sm:col-span-4"
 				bind:value={instanceData.bonusPointsReason}
 				disabled={!editable}
 				error=""
@@ -210,11 +259,17 @@
 							{m.question_title()}
 						</Table.Cell>
 					{/if}
-					{#each { length: maxAnswerCount } as _, i}
+					{#if isPercentagePresent && maxAnswerCount == 1}
 						<Table.Cell>
-							{intToLabel(i)}
+							{m.instanceeditor_percentage()}
 						</Table.Cell>
-					{/each}
+					{:else}
+						{#each { length: maxAnswerCount } as _, i}
+							<Table.Cell>
+								{intToLabel(i)}
+							</Table.Cell>
+						{/each}
+					{/if}
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
@@ -225,9 +280,7 @@
 						</Table.Cell>
 						{#if hasTitle}
 							<Table.Cell onclick={() => scrollToQuestion(question.id)}>
-								<a href="{base}/app/{page.params.courseId}/tutor/questions/{question.questionId}" class="underline">
-									{question.title}
-								</a>
+								{question.title}
 							</Table.Cell>
 						{/if}
 						{#if question.questionFormat == QuestionFormatEnum.OPEN}
@@ -244,24 +297,20 @@
 								></Form.TextInput>
 							</Table.Cell>
 						{:else if question.questionFormat == QuestionFormatEnum.ABCD}
-							{#each question.answers as answer}
+							{#each { length: maxAnswerCount } as _, i}
 								<Table.Cell>
 									<Form.Checkbox
-										innerClass={showCorrect && answer.correct
-												? 'bg-green-500 data-[state=checked]:bg-green-500 dark:bg-green-500 dark:data-[state=checked]:bg-green-500'
-												: ''}
-										name="q{question.id}-a{answer.id}"
-										id="q{question.id}-a{answer.id}"
-										bind:value={answer.selected}
+										innerClass={showCorrect && question.answers[i].correct
+											? 'bg-green-500 data-[state=checked]:bg-green-500 dark:bg-green-500 dark:data-[state=checked]:bg-green-500'
+											: ''}
+										name="q{question.id}-a{question.answers[i].id}"
+										id="q{question.id}-a{question.answers[i].id}"
+										bind:value={question.answers[i].selected}
 										disabled={!editable}
 										error=""
 									></Form.Checkbox>
 								</Table.Cell>
 							{/each}
-						{:else}
-							<Table.Cell>
-								{m.testinstance_editor_question_type_invalid()}
-							</Table.Cell>
 						{/if}
 					</Table.Row>
 				{:else}
@@ -287,7 +336,9 @@
 									<div class="flex gap-4 overflow-x-scroll">
 										{#each instanceData.recognizerFiles as recognizerFile}
 											<img
-												src={import.meta.env.VITE_API_URL + '/api/v2/files/' + recognizerFile.storedName}
+												src={import.meta.env.VITE_API_URL +
+													'/api/v2/files/' +
+													recognizerFile.storedName}
 												alt="Test answer sheet"
 												style="height: 40rem"
 												class="my-4 max-h-[40rem]"
@@ -311,7 +362,10 @@
 				<div class="flex flex-col gap-4 p-4 border" id={'q' + question.id}>
 					<div>
 						<h2 class="text-xl">
-							<a href="{base}/app/{page.params.courseId}/tutor/questions/{question.questionId}" class="underline">
+							<a
+								href="{base}/app/{page.params.courseId}/tutor/questions/{question.questionId}"
+								class="underline"
+							>
 								{m.question()}
 								{question.order + 1}
 							</a>
@@ -330,8 +384,8 @@
 											<Table.Cell style="width: 60px;">
 												<Form.Checkbox
 													innerClass={showCorrect && answer.correct
-															? 'bg-green-500 data-[state=checked]:bg-green-500 dark:bg-green-500 dark:data-[state=checked]:bg-green-500'
-															: ''}
+														? 'bg-green-500 data-[state=checked]:bg-green-500 dark:bg-green-500 dark:data-[state=checked]:bg-green-500'
+														: ''}
 													name="q{question.id}-a{answer.id}"
 													id="q{question.id}-a{answer.id}"
 													bind:value={answer.selected}
@@ -368,17 +422,29 @@
 							></Form.TextInput>
 						</div>
 						{#if showCorrect}
-							<div>
+							<div class="relative">
 								<h2 class="text-xl">{m.testinstance_editor_answers_correct()}</h2>
-								{#each question.openAnswers?.filter((a) => a.correct) ?? [] as correctAnswer}
-									<Tiptap value={correctAnswer.content} disabled></Tiptap>
-								{/each}
+								<ol class="ml-8 list-decimal">
+									{#each question.openAnswers?.filter((a) => a.correct) ?? [] as correctAnswer}
+										{#if correctAnswer.content}
+											<li>
+												<TiptapRenderer jsonContent={correctAnswer.content}></TiptapRenderer>
+											</li>
+										{/if}
+									{/each}
+								</ol>
 							</div>
 							<div>
 								<h2 class="text-xl">{m.testinstance_editor_answers_incorrect()}</h2>
-								{#each question.openAnswers?.filter((a) => !a.correct) ?? [] as correctAnswer}
-									<Tiptap value={correctAnswer.content} disabled></Tiptap>
-								{/each}
+								<ol class="ml-8 list-decimal">
+									{#each question.openAnswers?.filter((a) => a.correct) ?? [] as correctAnswer}
+										{#if correctAnswer.content}
+											<li>
+												<TiptapRenderer jsonContent={correctAnswer.content}></TiptapRenderer>
+											</li>
+										{/if}
+									{/each}
+								</ol>
 							</div>
 						{/if}
 					{/if}

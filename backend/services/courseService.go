@@ -234,7 +234,6 @@ func (s *CourseService) CalculateItemResult(ci *models.CourseItem, studentId uin
 
 	switch ci.Type {
 	case enums.CourseItemTypeActivity, enums.CourseItemTypeTest:
-
 		var selectedResult *models.CourseItemResult
 		if returnResults {
 			itemResults := services_course_item.FindInResults(allResults, ci.ID, studentId, nil, false)
@@ -261,7 +260,7 @@ func (s *CourseService) CalculateItemResult(ci *models.CourseItem, studentId uin
 				passed = false
 			}
 		} else {
-			points = selectedResult.Points
+			points = selectedResult.PointsTotal
 			if ci.Mandatory {
 				if points < float64(ci.PointsMin) {
 					passed = false

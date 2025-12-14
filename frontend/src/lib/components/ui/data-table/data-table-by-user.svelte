@@ -8,21 +8,23 @@
 		user,
 		time
 	}: {
-		user: QuestionCreatedByDTO;
-		time: StringDate;
+		user?: QuestionCreatedByDTO;
+		time?: StringDate;
 	} = $props();
 </script>
 
-<Tooltip.Provider>
-	<Tooltip.Root>
-		<Tooltip.Trigger>
-			{displayUserName(user)}
-		</Tooltip.Trigger>
-		<Tooltip.Content class="grid grid-cols-2">
-			<p>
+{#if user && time}
+	<Tooltip.Provider>
+		<Tooltip.Root>
+			<Tooltip.Trigger>
 				{displayUserName(user)}
-			</p>
-			({new Date(time).toLocaleString(getLocale())})
-		</Tooltip.Content>
-	</Tooltip.Root>
-</Tooltip.Provider>
+			</Tooltip.Trigger>
+			<Tooltip.Content class="grid grid-cols-2">
+				<p>
+					{displayUserName(user)}
+				</p>
+				({new Date(time).toLocaleString(getLocale())})
+			</Tooltip.Content>
+		</Tooltip.Root>
+	</Tooltip.Provider>
+{/if}

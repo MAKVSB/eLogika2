@@ -1,7 +1,5 @@
 import GlobalState from '$lib/shared.svelte';
 import { toast } from 'svelte-sonner';
-import CustomErrorSonner from '$lib/components/ui/sonner/CustomErrorSonner.svelte';
-import type { ErrorResponse } from '$lib/api_types';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
@@ -16,7 +14,7 @@ interface RequestOptions<T> {
 }
 
 export class ApiError extends Error {
-	public data: ErrorResponse;
+	public data: any;
 
 	constructor(message: string, data: any) {
 		super(message);
@@ -131,8 +129,8 @@ class Api {
 		if (!res.ok) {
 			const errResBody = await res.json();
 			if ('message' in errResBody) {
-				toast.error(CustomErrorSonner, {
-					componentProps: errResBody
+				toast.error(errResBody.message, {
+					description: errResBody.details
 				});
 				throw new ApiError(`API error`, errResBody);
 			} else {

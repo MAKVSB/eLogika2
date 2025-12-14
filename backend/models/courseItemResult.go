@@ -22,9 +22,13 @@ type CourseItemResult struct {
 	TestInstanceID     *uint `` // If is a result of test. Will contain test reference
 	ActivityInstanceID *uint `` // If is a result of activity. Will contain test reference
 
-	Points   float64 ``
-	Final    bool    `` // Result is not waiting for manual intervention
-	Selected bool    `` // Result is selected as active
+	PointsTotal       float64 ``
+	Points            float64 ``
+	BonusPoints       float64 ``
+	BonusPointsReason string  ``
+	AutoBonusPoints   float64 ``
+	Final             bool    `` // Result is not waiting for manual intervention
+	Selected          bool    `` // Result is selected as active
 
 	CourseItem *CourseItem ``
 	Term       *Term       ``

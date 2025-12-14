@@ -25,7 +25,7 @@ type TestInstanceFinishRequest struct {
 type TestInstanceFinishResponse struct {
 }
 
-// @Summary Starts test instance for user
+// @Summary Finishes test instance for user
 // @Tags Tests
 // @Security ApiKeyAuth
 // @Accept  json
@@ -192,17 +192,17 @@ func TestInstanceFinish(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		return &common.ErrorResponse{
 			Code:    500,
 			Message: "Failed to evaluate test",
-			Details: "At least the answers have been correctly saved",
+			Details: "Answers have been correctly saved",
 		}
 	}
 
-	rootCoureItem := courseItem.ID
+	rootCourseItem := courseItem.ID
 	if courseItem.ParentID != nil {
-		rootCoureItem = *courseItem.ParentID
+		rootCourseItem = *courseItem.ParentID
 	}
 
-	services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	err = services_course_item.UpdateSelectedResults(initializers.DB, courseItem.CourseID, rootCoureItem, testInstance.ParticipantID)
+	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+	err = courseItemService.UpdateSelectedResults(initializers.DB, courseItem.CourseID, rootCourseItem, testInstance.ParticipantID)
 	if err != nil {
 		return err
 	}

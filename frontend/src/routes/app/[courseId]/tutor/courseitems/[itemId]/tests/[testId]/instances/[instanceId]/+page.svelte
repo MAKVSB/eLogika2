@@ -3,6 +3,7 @@
 		type TestInstanceDTO
 	} from '$lib/api_types.js';
 	import * as Tabs from '$lib/components/ui/tabs';
+	import { m } from '$lib/paraglide/messages';
 	import InstanceEditor from './InstanceEditor.svelte';
 	import InstanceEvents from './InstanceEvents.svelte';
 
@@ -28,8 +29,8 @@
 {#if !loading && instanceData}
 	<Tabs.Root value="instanceEditor">
 		<Tabs.List>
-			<Tabs.Trigger value="instanceEditor">Test editor</Tabs.Trigger>
-			<Tabs.Trigger value="events">Events</Tabs.Trigger>
+			<Tabs.Trigger value="instanceEditor">{m.testinstance_tabs_text()}</Tabs.Trigger>
+			<Tabs.Trigger value="events">{m.testinstance_tabs_events()}</Tabs.Trigger>
 		</Tabs.List>
 		<Tabs.Content value="instanceEditor" class="p-4">
 			<InstanceEditor {instanceData} editable={true}></InstanceEditor>
@@ -38,8 +39,8 @@
 			<InstanceEvents></InstanceEvents>
 		</Tabs.Content>
 		<Tabs.List direction="up">
-			<Tabs.Trigger value="instanceEditor" direction="up">Test editor</Tabs.Trigger>
-			<Tabs.Trigger value="events" direction="up">Events</Tabs.Trigger>
+			<Tabs.Trigger value="instanceEditor" direction="up">{m.testinstance_tabs_text()}</Tabs.Trigger>
+			<Tabs.Trigger value="events" direction="up">{m.testinstance_tabs_events()}</Tabs.Trigger>
 		</Tabs.List>
 	</Tabs.Root>
 {/if}

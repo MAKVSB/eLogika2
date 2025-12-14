@@ -8,11 +8,6 @@ export type ValidatedForm = {
 	isSubmitting: boolean;
 };
 
-export type SelectValue = {
-	value: string | undefined;
-	display: string | undefined;
-};
-
 export type SelectOption = {
 	value: string;
 	display: string;

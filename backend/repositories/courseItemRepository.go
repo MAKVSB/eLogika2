@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"strconv"
+	"strings"
 
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
@@ -136,4 +137,121 @@ func (r *CourseItemRepository) ListCourseItems(
 	}
 
 	return courseItems, totalCount, nil
+}
+
+func (r *CourseItemRepository) FindRootItemID(
+	dbRef *gorm.DB,
+	courseID uint,
+	courseItemID uint,
+) (uint, *common.ErrorResponse) {
+	parentCourseItemID := courseItemID
+
+	for {
+		var courseItem models.CourseItem
+		if err := dbRef.
+			Where("course_id = ?", courseID).
+			First(courseItem, parentCourseItemID).Error; err != nil {
+			return 0, &common.ErrorResponse{
+				Code:    404,
+				Message: "Failed to fetch root courseItem",
+				Details: err.Error(),
+			}
+		}
+
+		if courseItem.ParentID == nil {
+			return courseItem.ID, nil
+		} else {
+			parentCourseItemID = *courseItem.ParentID
+		}
+	}
+}
+
+func (r *CourseItemRepository) LoadTree(
+	dbRef *gorm.DB,
+	courseID uint,
+	rootCourseItemID uint,
+	rootFilters *(func(*gorm.DB) *gorm.DB),
+	childFilters *(func(*gorm.DB) *gorm.DB),
+) (*models.CourseItem, *common.ErrorResponse) {
+	query := dbRef.
+		Where("course_id = ?", courseID)
+
+	if rootFilters != nil {
+		query = (*rootFilters)(query)
+	}
+
+	if childFilters != nil {
+		query = (*childFilters)(query)
+	}
+
+	for i := range 5 {
+		path := strings.Repeat("Children.", i)
+
+		query = query.Preload(path[:len(path)-1], func(db *gorm.DB) *gorm.DB {
+			if childFilters != nil {
+				db = (*childFilters)(db)
+			}
+			return db.
+				Joins("ActivityDetail").
+				Joins("GroupDetail").
+				Joins("TestDetail")
+		})
+	}
+
+	var courseItem *models.CourseItem
+	if err := query.
+		First(&courseItem, rootCourseItemID).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    404,
+			Message: "Failed to fetch courseItem",
+			Details: err.Error(),
+		}
+	}
+
+	return courseItem, nil
+}
+
+func (r *CourseItemRepository) LoadTreeCourse(
+	dbRef *gorm.DB,
+	courseID uint,
+	rootFilters *(func(*gorm.DB) *gorm.DB),
+	childFilters *(func(*gorm.DB) *gorm.DB),
+) ([]*models.CourseItem, *common.ErrorResponse) {
+	query := dbRef.
+		Where("course_id = ?", courseID).
+		Where("parent_id IS NULL")
+
+	if rootFilters != nil {
+		query = (*rootFilters)(query)
+	}
+
+	if childFilters != nil {
+		query = (*childFilters)(query)
+	}
+
+	for i := range 5 {
+		path := strings.Repeat("Children.", i+1)
+
+		query = query.Preload(path[:len(path)-1], func(db *gorm.DB) *gorm.DB {
+			if childFilters != nil {
+				db = (*childFilters)(db)
+			}
+			return db.
+				Joins("ActivityDetail").
+				Joins("GroupDetail").
+				Joins("TestDetail")
+		})
+	}
+
+	var courseItem []*models.CourseItem
+	if err := query.
+		Find(&courseItem).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    404,
+			Message: "Failed to fetch courseItem",
+			Details: err.Error(),
+		}
+	}
+
+	return courseItem, nil
 }

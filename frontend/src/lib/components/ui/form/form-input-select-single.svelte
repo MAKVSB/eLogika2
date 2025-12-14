@@ -27,7 +27,7 @@
 		title?: string;
 		name: string;
 		id: string;
-		value: string | undefined | null;
+		value: string | undefined;
 		placeholder?: string;
 		required?: boolean;
 		options: SelectOptions;
@@ -69,9 +69,8 @@
 {#snippet renderOptions(options: SelectOptions, indent: number)}
 	{#each options as option}
 		<Select.Item
-			value={option.value}
+			value={String(option.value)}
 			onclick={(e) => {
-				value = option.value
 				onchange?.(e);
 			}}
 			disabled={option.enabled == false}
@@ -95,7 +94,7 @@
 	{#if title}
 		<Label for={id}>{title} {required ? '*' : ''}</Label>
 	{/if}
-	<Select.Root type="single" bind:value={triggerDisplay} {required} {...restProps} {disabled}>
+	<Select.Root type="single" bind:value {required} {...restProps} {disabled}>
 		<Select.Trigger {id} class="w-full overflow-hidden">
 			{#if loading}
 				<Loader class="mx-auto"></Loader>
@@ -108,7 +107,7 @@
 				<Select.Item
 					value="none"
 					onclick={(e) => {
-						value = null;
+						value = undefined;
 						onchange?.(e);
 					}}
 				>

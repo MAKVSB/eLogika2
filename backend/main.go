@@ -16,6 +16,7 @@ import (
 	authCrons "elogika.vsb.cz/backend/modules/auth/crons"
 	"elogika.vsb.cz/backend/modules/auth/helpers"
 	authMiddlewares "elogika.vsb.cz/backend/modules/auth/middlewares"
+	"elogika.vsb.cz/backend/modules/autobonus"
 	"elogika.vsb.cz/backend/modules/categories"
 	"elogika.vsb.cz/backend/modules/chapters"
 	"elogika.vsb.cz/backend/modules/classes"
@@ -23,6 +24,7 @@ import (
 	"elogika.vsb.cz/backend/modules/course_item_terms"
 	"elogika.vsb.cz/backend/modules/course_items"
 	"elogika.vsb.cz/backend/modules/courses"
+	"elogika.vsb.cz/backend/modules/export"
 	"elogika.vsb.cz/backend/modules/files"
 	"elogika.vsb.cz/backend/modules/print"
 	printCrons "elogika.vsb.cz/backend/modules/print/crons"
@@ -135,6 +137,8 @@ func main() {
 			recognizer.RegisterRoutes(private)
 			support.RegisterRoutes(private)
 			announcements.RegisterRoutes(private)
+			autobonus.RegisterRoutes(private)
+			export.RegisterRoutes(private)
 		}
 	}
 

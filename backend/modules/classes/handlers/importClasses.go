@@ -105,6 +105,7 @@ func ImportClasses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 				CourseID:     params.CourseID,
 				StudentLimit: 40,
 			}
+			existingClasses = append(existingClasses, foundClass)
 		}
 
 		foundClass.Name = concreteActivity.ClassName()
@@ -131,9 +132,94 @@ func ImportClasses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 			}
 		}
 
-		if concreteActivity.ConcreteActivityId == 312275 {
-			utils.DebugPrintJSON(concreteActivity)
-			utils.DebugPrintJSON(foundClass)
+		// Sync tutors
+		for _, teacherId := range concreteActivity.TeacherIds {
+			var user models.User
+			if err := transaction.
+				Where("identity_provider_id = ?", teacherId).
+				Find(&user).Error; err != nil {
+				transaction.Rollback()
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to load tutor user profile",
+				}
+			}
+			if user.ID == 0 {
+				// user.Version = user.Version + 1
+				// user.Username = activityStudent.Login
+				// user.DegreeBefore = activityStudent.DegreeBefore
+				// user.FirstName = activityStudent.FirstName
+				// user.FamilyName = activityStudent.SecondName
+				// user.DegreeAfter = activityStudent.DegreeAfter
+				// user.Email = activityStudent.Login + "@vsb.cz"
+				// user.IdentityProvider = enums.IdentityProviderVSB
+				// user.IdentityProviderID = strconv.Itoa(int(activityStudent.PersonId))
+				// if user.ID == 0 {
+				// 	user.Notification = models.UserNotification{
+				// 		Discord: models.NotificationDiscord{
+				// 			Level: models.NotificationLevel{
+				// 				Results:  false,
+				// 				Messages: false,
+				// 				Terms:    false,
+				// 			},
+				// 			UserID: "",
+				// 		},
+				// 		Email: models.NotificationEmail{
+				// 			Level: models.NotificationLevel{
+				// 				Results:  true,
+				// 				Messages: true,
+				// 				Terms:    true,
+				// 			},
+				// 		},
+				// 		Push: models.NotificationPush{
+				// 			Level: models.NotificationLevel{
+				// 				Results:  true,
+				// 				Messages: true,
+				// 				Terms:    true,
+				// 			},
+				// 			Token: "",
+				// 		},
+				// 	}
+				// 	user.Type = enums.UserTypeNormal
+				// }
+
+				// if err := dbRef.
+				// 	Save(&user).Error; err != nil {
+				// 	return nil, &common.ErrorResponse{
+				// 		Code:    500,
+				// 		Message: "Failed to save new user",
+				// 	}
+				// }
+
+				// return user, nil
+
+				continue
+			}
+			var classTutor models.ClassTutor
+			if err := transaction.
+				Where("class_id = ?", foundClass.ID).
+				Where("user_id = ?", user.ID).
+				Find(&classTutor).Error; err != nil {
+				transaction.Rollback()
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to load tutor from class",
+				}
+			}
+
+			if classTutor.ID == 0 {
+				classTutor = models.ClassTutor{
+					UserID:  user.ID,
+					ClassID: foundClass.ID,
+				}
+				if err := transaction.Save(&classTutor).Error; err != nil {
+					transaction.Rollback()
+					return &common.ErrorResponse{
+						Code:    500,
+						Message: "Failed to save tutor to class",
+					}
+				}
+			}
 		}
 	}
 

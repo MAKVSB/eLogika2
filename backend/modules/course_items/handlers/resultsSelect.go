@@ -7,6 +7,8 @@ import (
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
+	"elogika.vsb.cz/backend/repositories"
+	services_autobonus "elogika.vsb.cz/backend/services/autobonusService"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
@@ -96,6 +98,12 @@ func SelectResult(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enum
 			Message: "Failed to select result",
 			Details: err.Error(),
 		}
+	}
+
+	autobonusService := services_autobonus.NewAutobonusService(repositories.NewAutobonusRepository())
+	err = autobonusService.SplitBonusPointsAllStudents(transaction, params.CourseID)
+	if err != nil {
+		return err
 	}
 
 	if err := transaction.
