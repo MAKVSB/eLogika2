@@ -29,9 +29,9 @@ type GradeExportRequest struct {
 // @Summary Export student grades
 // @Tags Export
 // @Security ApiKeyAuth
-// @Produce  json
+// @Produce text/csv
 // @Param courseId path int true "ID of the corresponding course"
-// @Success 200 file "Successful operation"
+// @Success 200 {string} string "CSV file"
 // @Failure 400 {object} common.ErrorResponse "Invalid resource or patch"
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
