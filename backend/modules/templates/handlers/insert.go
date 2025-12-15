@@ -172,7 +172,7 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 			template.Blocks[i].Segments[j] = models.TemplateBlockSegment{
 				ID:              0,
 				TemplateBlockID: template.Blocks[i].ID,
-				QuestionCount:   b.QuestionCount,
+				QuestionCount:   seg.QuestionCount,
 				ChapterID:       seg.ChapterID,
 				CategoryID:      seg.CategoryID,
 				StepsMode:       seg.StepsMode,
