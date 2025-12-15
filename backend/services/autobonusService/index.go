@@ -4,6 +4,7 @@ import (
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/utils"
 	"gorm.io/gorm"
 )
 
@@ -97,11 +98,11 @@ func (r *AutobonusService) SplitBonusPoints(
 					if result.PointsTotal > float64(result.CourseItem.PointsMin) {
 						// Minimumm is acquired so we can start splitting of points
 						missingPoints := float64(result.CourseItem.PointsMax) - result.PointsTotal
-						addingPoints := min(missingPoints, pointsLeftToSplit)
+						addingPoints := utils.Round(min(missingPoints, pointsLeftToSplit), 2)
 
-						pointsLeftToSplit -= addingPoints
+						pointsLeftToSplit = utils.Round(pointsLeftToSplit-addingPoints, 2)
 						result.AutoBonusPoints = addingPoints
-						result.PointsTotal = result.Points + result.BonusPoints + result.AutoBonusPoints
+						result.PointsTotal = utils.Round(result.Points+result.BonusPoints+result.AutoBonusPoints, 2)
 					}
 					break
 				}
