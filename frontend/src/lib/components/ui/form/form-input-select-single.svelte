@@ -27,7 +27,7 @@
 		title?: string;
 		name: string;
 		id: string;
-		value: string | undefined;
+		value: string | number | undefined;
 		placeholder?: string;
 		required?: boolean;
 		options: SelectOptions;
@@ -38,7 +38,7 @@
 		disabled?: boolean;
 	} & WithElementRef<HTMLAttributes<HTMLElement>> = $props();
 
-	function findRecursive(options: SelectOptions, searchedValue: string): SelectOption | undefined {
+	function findRecursive(options: SelectOptions, searchedValue: string | number): SelectOption | undefined {
 		for (const option of options) {
 			if (option.value == searchedValue) {
 				return option
@@ -52,7 +52,7 @@
 		}
 	}
 
-	let triggerDisplay: string | undefined = $derived.by(() => {
+	let triggerDisplay: string | number | undefined = $derived.by(() => {
 		if (value) {
 			const found = findRecursive(options, value);
 			if (found) {
@@ -69,8 +69,9 @@
 {#snippet renderOptions(options: SelectOptions, indent: number)}
 	{#each options as option}
 		<Select.Item
-			value={String(option.value)}
+			value={option.value}
 			onclick={(e) => {
+				value = option.value
 				onchange?.(e);
 			}}
 			disabled={option.enabled == false}
@@ -94,7 +95,7 @@
 	{#if title}
 		<Label for={id}>{title} {required ? '*' : ''}</Label>
 	{/if}
-	<Select.Root type="single" bind:value {required} {...restProps} {disabled}>
+	<Select.Root type="single" value={String(value)} {required} {...restProps} {disabled}>
 		<Select.Trigger {id} class="w-full overflow-hidden">
 			{#if loading}
 				<Loader class="mx-auto"></Loader>

@@ -637,7 +637,7 @@
 	"course_user_add": "Add user",
 	"toast_course_user_added": "User added with role {role}",
 	"toast_course_user_deleted": "User successfully removed from course",
-	"toast_course_user_role_removed": "Role \\\"{role}\\\" successfully removed",
+	"toast_course_user_role_removed": "Role \"{role}\" successfully removed",
 	"result_unselect": "Unselect",
 	"result_select": "Select",
 	"test_instance_start": "Start test",
