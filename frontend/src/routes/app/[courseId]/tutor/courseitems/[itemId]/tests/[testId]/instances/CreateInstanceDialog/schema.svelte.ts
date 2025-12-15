@@ -19,25 +19,9 @@ export const initialState: InitialTableState = {
 	}
 };
 
-export const filters: Filter[] = [
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'username',
-		placeholder: m.filter_username()
-	},
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'firstName',
-		placeholder: m.filter_firstname()
-	},
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'familyName',
-		placeholder: m.filter_lastname()
-	}
-];
+export const filters: Filter[] = [];
 
-export const columns: ColDef<CourseUserDTO>[] = [
+export const columns: ColDef<CourseUserDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -58,7 +42,10 @@ export const columns: ColDef<CourseUserDTO>[] = [
 				name: m.user_username(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
 		accessorKey: 'familyName',
@@ -68,12 +55,18 @@ export const columns: ColDef<CourseUserDTO>[] = [
 				name: m.user_family_name(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
 		accessorKey: 'firstName',
 		columnName: m.user_first_name(),
-		header: m.user_first_name()
+		header: m.user_first_name(),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
 		accessorKey: 'degreeBefore',
@@ -102,7 +95,7 @@ export const columns: ColDef<CourseUserDTO>[] = [
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
 export const tableConfig: TableConfig = {
 	columns,

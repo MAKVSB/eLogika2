@@ -124,7 +124,7 @@
 				newUrl.searchParams.set(searchParam, queryString);
 				goto(newUrl, { replaceState });
 			}
-		}, 0);
+		}, 500);
 	};
 
 	let selection_timer: number;
@@ -433,6 +433,7 @@
 															}
 															filter.isOpen = !filter.isOpen;
 														}}
+														tabindex={-1}
 													>
 														<FunnelIcon size={5}></FunnelIcon>
 													</Button>
@@ -479,11 +480,10 @@
 													<Input
 														placeholder={filter.placeholder}
 														value={(table.getColumn(accessorKey)?.getFilterValue() as string) ?? ''}
-														onchange={(e) => {
+														oninput={(e) => {
 															table &&
 																table.getColumn(accessorKey)?.setFilterValue(e.currentTarget.value);
 														}}
-														onfocus={(e) => (e.target as HTMLInputElement)?.select()}
 														class="w-full"
 													/>
 												{/if}
@@ -550,7 +550,13 @@
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
-									<Button {...props} variant="outline">{m.column_visibility()}</Button>
+									<Button 
+										variant="outline"
+										tabindex={-1}
+										{...props}
+									>
+										{m.column_visibility()}
+									</Button>
 								{/snippet}
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content class="w-56">

@@ -125,6 +125,7 @@ func (r *TestRepository) GetTestInstanceByID(
 
 	if full {
 		query = query.
+			InnerJoins("Test").
 			InnerJoins("Participant").
 			InnerJoins("Term").
 			InnerJoins("Result").

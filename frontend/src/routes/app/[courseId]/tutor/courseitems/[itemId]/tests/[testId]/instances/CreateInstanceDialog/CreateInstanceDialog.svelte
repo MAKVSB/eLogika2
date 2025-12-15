@@ -9,10 +9,10 @@
 	} from '$lib/api_types';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { API } from '$lib/services/api.svelte';
-	import { tableConfig } from './schema';
+	import { tableConfig } from './schema.svelte';
 	import { DataTable } from '$lib/components/ui/data-table';
 	import * as Form from '$lib/components/ui/form';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { invalidateAll } from '$app/navigation';
 	import { enumToOptions } from '$lib/utils';
 	import { base } from '$app/paths';
 	import { DataTableSearchParams } from '$lib/api_types_static';

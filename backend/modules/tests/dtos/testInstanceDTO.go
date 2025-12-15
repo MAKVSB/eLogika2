@@ -79,6 +79,7 @@ func (m TestInstanceDTO) From(
 		QuestionCount: uint(len(d.Questions)),
 		TimeLimit:     d.CourseItem.TestDetail.TimeLimit,
 		Participant:   TestParticipantDTO{}.From(d.Participant),
+		Group:         d.Test.Group,
 	}
 
 	if showLayout || showTestContent {

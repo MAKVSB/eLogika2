@@ -807,7 +807,7 @@
 	"testinstance_tabs_events": "Eventy",
 	"bonus_force_recalculation": "Vynutit přepočítání",
 	"bonus_set_manually": "Bonusové body studentů",
-	"bonus_upload": "Nahrát CSVor",
+	"bonus_upload": "Nahrát CSV soubor",
 	"bonus_upload_failed": "Přiřazení bonusových bodů selhalo pro studenty",
 	"fileupload_msg_maxsize": "(maximálně {maxFileSize} každý)",
 	"fileupload_msg_maxfiles": "Můžeš nahrát až {maxFiles} souborů",

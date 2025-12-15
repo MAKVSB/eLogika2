@@ -99,6 +99,7 @@ func (r *AutobonusService) SplitBonusPoints(
 						missingPoints := float64(result.CourseItem.PointsMax) - result.PointsTotal
 						addingPoints := min(missingPoints, pointsLeftToSplit)
 
+						pointsLeftToSplit -= addingPoints
 						result.AutoBonusPoints = addingPoints
 						result.PointsTotal = result.Points + result.BonusPoints + result.AutoBonusPoints
 					}
