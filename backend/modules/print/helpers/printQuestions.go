@@ -68,7 +68,7 @@ func PrintQuestions(
 	`
 
 	for _, question := range questions {
-		latexCode += `\begin{tcolorbox}[colback=white, colframe=white, boxrule=0pt, left=0pt, right=0pt, top=0pt, bottom=0pt]`
+		//latexCode += `\begin{tcolorbox}[colback=white, colframe=white, boxrule=0pt, left=0pt, right=0pt, top=0pt, bottom=0pt]`
 
 		latexCode += `\question{` + question.Title + `}` + `{` + classificationString(question.CourseLink) + `}` + "\n"
 		if res, err := nc.ConvertNodeToLaTeX(question.Content); err != nil {
@@ -97,7 +97,7 @@ func PrintQuestions(
 			latexCode += `\end{enumerate}`
 		}
 
-		latexCode += `\end{tcolorbox}`
+		//latexCode += `\end{tcolorbox}`
 	}
 
 	latexCode += `\end{document}`
