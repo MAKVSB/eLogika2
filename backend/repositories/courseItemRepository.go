@@ -150,7 +150,7 @@ func (r *CourseItemRepository) FindRootItemID(
 		var courseItem models.CourseItem
 		if err := dbRef.
 			Where("course_id = ?", courseID).
-			First(courseItem, parentCourseItemID).Error; err != nil {
+			First(&courseItem, parentCourseItemID).Error; err != nil {
 			return 0, &common.ErrorResponse{
 				Code:    404,
 				Message: "Failed to fetch root courseItem",
@@ -185,7 +185,7 @@ func (r *CourseItemRepository) LoadTree(
 	}
 
 	for i := range 5 {
-		path := strings.Repeat("Children.", i)
+		path := strings.Repeat("Children.", i+1)
 
 		query = query.Preload(path[:len(path)-1], func(db *gorm.DB) *gorm.DB {
 			if childFilters != nil {
