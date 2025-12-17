@@ -162,7 +162,7 @@ func (r *TestRepository) GetTestInstanceByID(
 	if isTutor {
 		for i, question := range testInstance.Questions {
 			if question.TestQuestion.Question.QuestionFormat == enums.QuestionFormatOpen {
-				var openAnswers []models.Answer
+				var openAnswers []*models.Answer
 				if err := initializers.DB.
 					InnerJoins("Question", initializers.DB.Where("question_id = ?", question.TestQuestion.QuestionID)).
 					Find(&openAnswers).Error; err != nil {

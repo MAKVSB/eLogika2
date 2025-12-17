@@ -108,7 +108,7 @@ func TestInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 	// TODO lockování tabulky: 		Table(models.UserTerm{}.TableName()+" WITH (XLOCK, TABLOCK)").
 
 	// Generate test
-	generatedTest, err := GenerateSingleTest(
+	generatedTestID, err := GenerateSingleTest(
 		transaction,
 		params.CourseID,
 		courseItem.TestDetail.TestTemplateID,
@@ -125,10 +125,8 @@ func TestInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 
 	testInstance, err := helpers.CreateInstance(
 		transaction,
-		generatedTest,
+		generatedTestID,
 		userData.ID,
-		term.ID,
-		courseItem.ID,
 		enums.TestInstanceFormOnline,
 	)
 	if err != nil {

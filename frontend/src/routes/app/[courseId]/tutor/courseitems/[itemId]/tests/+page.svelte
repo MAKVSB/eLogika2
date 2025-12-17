@@ -1,16 +1,14 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-
 	import DataTable from '$lib/components/ui/data-table/data-table-component.svelte';
-	import { columns, filters, initialState, searchParam, tableConfig } from './schema';
-	import { API } from '$lib/services/api.svelte';
+	import { tableConfig } from './schema.svelte';
+	import { API, decodeBase64UrlToJson } from '$lib/services/api.svelte';
 	import type {
 		PrintTestRequest,
 		TestEvaluationRequest,
 		TestEvaluationResponse,
 		TestListItemDTO
 	} from '$lib/api_types';
-	import { type InitialTableState, type TableState } from '@tanstack/table-core';
+	import { type TableState } from '@tanstack/table-core';
 	import { page } from '$app/state';
 	import Button, { buttonVariants } from '$lib/components/ui/button/button.svelte';
 	import { toast } from 'svelte-sonner';
@@ -23,6 +21,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import Loader from '$lib/components/ui/loader/loader.svelte';
+	import { DataTableSearchParams } from '$lib/api_types_static';
 
 	let rowItems: TestListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -37,7 +36,7 @@
 	let printAnswerSheets = $state(true);
 	let separateAnswerSheets = $state(false);
 
-	const actionsColumn = columns.find((c) => c.id == 'actions');
+	const actionsColumn = tableConfig.columns.find((c) => c.id == 'actions');
 	if (actionsColumn) {
 		actionsColumn.meta = {
 			...(actionsColumn.meta ?? {}),
@@ -126,7 +125,7 @@
 					};
 				});
 
-				const existingFilter = filters.find((f) => f.accessorKey == 'termId');
+				const existingFilter = tableConfig.filters.find((f) => f.accessorKey == 'termId');
 				if (existingFilter) {
 					if (existingFilter.type == FilterTypeEnum.SELECT) {
 						existingFilter.values = termOptions;
@@ -136,14 +135,19 @@
 			.catch(() => {});
 	});
 
-	function refetch(state: TableState) {
-		const foundTermIdFilter = state.columnFilters.find((f) => f.id == 'termId');
+	$effect(() => {
+		const search =
+			page.url.searchParams.get(tableConfig.searchParam) ??
+			DataTableSearchParams.fromDataTable(tableConfig.initialState).toURL();
+		const state = decodeBase64UrlToJson(search) as TableState;
+		const foundTermIdFilter = (state.columnFilters ?? []).find((f) => f.id == 'termId');
 		if (foundTermIdFilter) {
 			termIdFilter = foundTermIdFilter.value as number;
 		} else {
 			termIdFilter = undefined;
 		}
-	}
+	});
+
 
 	function print() {
 		printRunning = true;
@@ -198,7 +202,7 @@
 	<div class="flex flex-row justify-between">
 		<h1 class="text-2xl">Generated tests management</h1>
 	</div>
-	<DataTable data={rowItems} {rowCount} {refetch} {...tableConfig} />
+	<DataTable data={rowItems} {rowCount} {...tableConfig} />
 	<div class="flex justify-end gap-4">
 		<Dialog.Root bind:open={dialogOpen}>
 			<Dialog.Trigger class={buttonVariants({ variant: 'default' })} disabled={!termIdFilter}>

@@ -55,7 +55,7 @@
 		columns: ColDef<TData, TValue>[];
 		filters?: Filter[];
 		refetch?: (state: TableState, queryString: string) => void;
-		selectionChange?: (rowSelection: RowSelectionState, all: boolean) => void;
+		selectionChange?: (rowSelection: RowSelectionState, all: boolean, rowsCopy: Map<string, TData> ) => void;
 		initialState?: InitialTableState;
 		paginationMode?: DataTableActionMode;
 		sortingMode?: DataTableActionMode;
@@ -86,6 +86,7 @@
 		pageSize: 30
 	});
 	let rowSelectionState = $state<RowSelectionState>({});
+	let selectedRowsCopies = $state(new Map<string, any>())
 	let filtersState = $state<ColumnFiltersState>([]);
 	let sortingState = $state<SortingState>([]);
 	let sizingState = $state<ColumnSizingState>({});
@@ -133,7 +134,7 @@
 		selection_timer = setTimeout(() => {
 			if (!table) return;
 			if (selectionChange) {
-				selectionChange(rowSelectionState, table.getIsAllPageRowsSelected());
+				selectionChange(rowSelectionState, table.getIsAllPageRowsSelected(), selectedRowsCopies);
 			}
 		}, 0);
 	};
@@ -233,12 +234,12 @@
 				tableOptions.rowCount = rc;
 				tableOptions.manualPagination = true;
 				tableOptions.onPaginationChange = (updater) => {
-					refetch_debounce();
 					if (typeof updater === 'function') {
 						paginationState = updater(paginationState);
 					} else {
 						paginationState = updater;
 					}
+					refetch_debounce();
 				};
 				break;
 			case DataTableActionMode.FRONTEND:
@@ -259,12 +260,12 @@
 				tableOptions.manualSorting = true;
 				tableOptions.maxMultiSortColCount = 1;
 				tableOptions.onSortingChange = (updater) => {
-					refetch_debounce();
 					if (typeof updater === 'function') {
 						sortingState = updater(sortingState);
 					} else {
 						sortingState = updater;
 					}
+					refetch_debounce();
 				};
 				break;
 			case DataTableActionMode.FRONTEND:
@@ -284,12 +285,12 @@
 			case DataTableActionMode.BACKEND:
 				tableOptions.manualFiltering = true;
 				tableOptions.onColumnFiltersChange = (updater) => {
-					refetch_debounce();
 					if (typeof updater === 'function') {
 						filtersState = updater(filtersState);
 					} else {
 						filtersState = updater;
 					}
+					refetch_debounce();
 				};
 				break;
 			case DataTableActionMode.FRONTEND:
@@ -306,17 +307,34 @@
 
 		if (columns.find((v) => (v.id == 'select'))) {
 			tableOptions.onRowSelectionChange = (updater) => {
-				selection_debounce();
 				if (typeof updater === 'function') {
 					rowSelectionState = updater(rowSelectionState);
 				} else {
 					rowSelectionState = updater;
 				}
+				syncSelectedRows();
+				selection_debounce();
 			};
 		}
 
 		table = createSvelteTable(tableOptions as TableOptions<TData>);
 	});
+
+	function syncSelectedRows() {
+		if (table) {
+			if (table.getIsAllPageRowsSelected()) {
+				selectedRowsCopies.clear()
+			} else {
+				for (const row of table.getRowModel().rows) {
+					if (rowSelectionState[row.id]) {
+					selectedRowsCopies.set(row.id, row.original)
+					} else {
+					selectedRowsCopies.delete(row.id)
+					}
+				}
+			}
+		}
+	}
 
 	function findRecursive(options: SelectOptions, searchedValue: string): SelectOption | undefined {
 		for (const option of options) {

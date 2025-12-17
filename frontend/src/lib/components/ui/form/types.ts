@@ -9,7 +9,7 @@ export type ValidatedForm = {
 };
 
 export type SelectOption = {
-	value: string;
+	value: string | number;
 	display: string;
 	enabled?: boolean;
 	tooltip?: string;

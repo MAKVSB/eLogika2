@@ -449,27 +449,10 @@ func CreateOrVerifyInstance(dbRef *gorm.DB, courseId uint, testId uint, username
 			}
 		}
 
-		// Get test data
-		var test *models.Test
-		if err := dbRef.
-			Where("course_id = ?", courseId).
-			// Where("course_item_id = ?", params.CourseItemID).
-			Preload("Questions").
-			Preload("Questions.Answers").
-			First(&test, testId).Error; err != nil {
-			return 0, &common.ErrorResponse{
-				Code:    404,
-				Message: "Failed to fetch term",
-				Details: err.Error(),
-			}
-		}
-
 		testInstance, err := testHelpers.CreateInstance(
 			dbRef,
-			test,
+			testId,
 			courseUserId,
-			test.TermID,
-			test.CourseItemID,
 			enums.TestInstanceFormOffline,
 		)
 		if err != nil {

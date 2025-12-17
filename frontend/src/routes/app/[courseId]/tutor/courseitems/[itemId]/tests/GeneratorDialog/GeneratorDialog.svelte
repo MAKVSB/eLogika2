@@ -10,7 +10,7 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { API } from '$lib/services/api.svelte';
-	import { tableConfig } from './schema';
+	import { tableConfig } from './schema.svelte';
 	import { DataTable } from '$lib/components/ui/data-table';
 	import type { RowSelectionState } from '@tanstack/table-core';
 	import { Label } from '$lib/components/ui/label/index.js';
@@ -64,14 +64,14 @@
 			.catch(() => {});
 	});
 
-	function selection(state: RowSelectionState, all: boolean) {
+	function selection(state: RowSelectionState, all: boolean, rowsCopy: Map<string, JoinedStudentDTO>) {
 		if (all) {
 			usersAll = true;
 			users = [];
 		} else {
 			usersAll = false;
-			users = Object.entries(state).map((s) => {
-				return Number(s[0]);
+			users = rowsCopy.values().toArray().map((s) => {
+				return Number(s.userId);
 			});
 		}
 	}

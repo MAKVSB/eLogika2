@@ -49,7 +49,7 @@ func (m TestInstanceQuestionDTO) From(
 		dto.TextAnswerPercentage = d.TextAnswerPercentage
 		dto.OpenAnswers = make([]TestInstanceOpenAnswerDTO, len(d.TestQuestion.OpenAnswers))
 		for a_i, a := range d.TestQuestion.OpenAnswers {
-			dto.OpenAnswers[a_i] = TestInstanceOpenAnswerDTO{}.From(&a)
+			dto.OpenAnswers[a_i] = TestInstanceOpenAnswerDTO{}.From(a)
 		}
 	}
 

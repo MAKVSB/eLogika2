@@ -2,7 +2,7 @@ package models
 
 type TestQuestionAnswer struct {
 	CommonModel
-	ID uint
+	ID uint `gorm:"primarykey"`
 
 	TestQuestionID uint ``
 	AnswerID       uint ``

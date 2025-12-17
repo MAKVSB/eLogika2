@@ -2,7 +2,7 @@ package models
 
 type TestQuestion struct {
 	CommonModel
-	ID      uint
+	ID      uint `gorm:"primarykey"`
 	TestID  uint
 	BlockID uint
 
@@ -13,6 +13,6 @@ type TestQuestion struct {
 	Answers  []*TestQuestionAnswer ``
 
 	// Temporary helper data
-	OpenAnswers   []Answer `gorm:"-"`
-	QuestionCount int      `gorm:"-"`
+	OpenAnswers   []*Answer `gorm:"-"`
+	QuestionCount int       `gorm:"-"`
 }

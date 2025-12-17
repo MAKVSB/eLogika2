@@ -103,8 +103,10 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 			EventData:      rawData,
 		})
 	}
+
 	testInstance.Result.BonusPoints = reqData.BonusPoints
 	testInstance.Result.BonusPointsReason = reqData.BonusPointsReason
+
 	switch testInstance.State {
 	case enums.TestInstanceStateReady:
 		testInstance.StartedAt = time.Now()
@@ -159,6 +161,15 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 				Message: "Failed to save events for question",
 				Details: err.Error(),
 			}
+		}
+	}
+
+	if err := transaction.Save(&testInstance.Result).Error; err != nil {
+		transaction.Rollback()
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to save answers for question",
+			Details: err.Error(),
 		}
 	}
 

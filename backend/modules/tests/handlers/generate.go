@@ -128,10 +128,8 @@ func Generate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 	transaction := initializers.DB.Begin()
 
 	if reqData.Variants != nil && *reqData.Variants != 0 {
-		generatedTestVariants := make([]*models.Test, 0)
-
 		for var_i := range int(*reqData.Variants) {
-			variant, err := GenerateTest(
+			_, err := GenerateTest(
 				transaction,
 				template,
 				generatorCache,
@@ -146,29 +144,6 @@ func Generate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 			if err != nil {
 				transaction.Rollback()
 				return err
-			}
-			generatedTestVariants = append(generatedTestVariants, variant)
-		}
-
-		// Save tests to database
-		batchSize := 50
-		total := len(generatedTestVariants)
-
-		for i := 0; i < total; i += batchSize {
-			end := i + batchSize
-			if end > total {
-				end = total
-			}
-
-			batch := generatedTestVariants[i:end]
-
-			if err := transaction.Save(&batch).Error; err != nil {
-				transaction.Rollback()
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to save generated test",
-					Details: err.Error(),
-				}
 			}
 		}
 	} else if reqData.UsersAll || len(reqData.UsersIDs) != 0 {
@@ -192,8 +167,6 @@ func Generate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 			}
 		}
 
-		generatedTestInstances := make([]*models.TestInstance, 0)
-
 		for _, ju := range joinedUsers {
 			if reqData.SkipUsersWithInstance {
 				var alreadyExistingInstancesCount int64
@@ -216,7 +189,7 @@ func Generate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 				}
 			}
 
-			generatedTest, err := GenerateTest(
+			generatedTestID, err := GenerateTest(
 				transaction,
 				template,
 				generatorCache,
@@ -233,50 +206,15 @@ func Generate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 				return err
 			}
 
-			if err := transaction.Save(&generatedTest).Error; err != nil {
-				transaction.Rollback()
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to save generated test",
-					Details: err.Error(),
-				}
-			}
-
-			testInstance, err := helpers.CreateInstance(
+			_, err = helpers.CreateInstance(
 				transaction,
-				generatedTest,
+				generatedTestID,
 				ju.UserID,
-				params.TermID,
-				courseItem.ID,
 				reqData.Form,
 			)
 			if err != nil {
 				transaction.Rollback()
 				return err
-			}
-
-			generatedTestInstances = append(generatedTestInstances, testInstance)
-		}
-
-		// Save tests to database
-		batchSize := 50
-		total := len(generatedTestInstances)
-
-		for i := 0; i < total; i += batchSize {
-			end := i + batchSize
-			if end > total {
-				end = total
-			}
-
-			batch := generatedTestInstances[i:end]
-
-			if err := transaction.Save(&batch).Error; err != nil {
-				transaction.Rollback()
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to save generated instances",
-					Details: err.Error(),
-				}
 			}
 		}
 	} else {
@@ -309,7 +247,7 @@ func GenerateSingleTest(
 	generatingByUser *authdtos.LoggedUserDTO,
 	generatingForUser string,
 	courseItemId uint,
-) (*models.Test, *common.ErrorResponse) {
+) (uint, *common.ErrorResponse) {
 	var template *models.Template
 	query := initializers.DB.
 		Preload("Blocks").
@@ -319,7 +257,7 @@ func GenerateSingleTest(
 		Where("course_id = ?", courseId)
 
 	if err := query.First(&template, templateId).Error; err != nil {
-		return nil, &common.ErrorResponse{
+		return 0, &common.ErrorResponse{
 			Code:    404,
 			Message: "Failed to fetch template",
 			Details: err.Error(),
@@ -328,7 +266,7 @@ func GenerateSingleTest(
 
 	var courseItem *models.CourseItem
 	if err := dbRef.First(&courseItem, courseItemId).Error; err != nil {
-		return nil, &common.ErrorResponse{
+		return 0, &common.ErrorResponse{
 			Code:    404,
 			Message: "Failed to fetch course item",
 			Details: err.Error(),
@@ -337,10 +275,10 @@ func GenerateSingleTest(
 
 	generatorCache, err := helpers.LoadQuestionsByTemplate(template, courseItem)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 
-	generatedTestVariant, err := GenerateTest(
+	generatedTestID, err := GenerateTest(
 		dbRef,
 		template,
 		generatorCache,
@@ -353,19 +291,10 @@ func GenerateSingleTest(
 		false,
 	)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 
-	// Save tests to database
-	if err := dbRef.Save(&generatedTestVariant).Error; err != nil {
-		return nil, &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to save generated test",
-			Details: err.Error(),
-		}
-	}
-
-	return generatedTestVariant, nil
+	return generatedTestID, nil
 }
 
 func GenerateTest(
@@ -379,7 +308,7 @@ func GenerateTest(
 	generatingForUser string,
 	group string,
 	forceUnique bool,
-) (*models.Test, *common.ErrorResponse) {
+) (uint, *common.ErrorResponse) {
 	var generatedTestVariant *models.Test
 
 	maxTries := 3
@@ -389,7 +318,7 @@ func GenerateTest(
 		if err != nil {
 			errors = append(errors, err.Error())
 			if try == maxTries-1 {
-				return nil, &common.ErrorResponse{
+				return 0, &common.ErrorResponse{
 					Code:    500,
 					Message: "Failed to generate test variants",
 					Details: "Not enough questions in question pool in " + strconv.Itoa(maxTries) + " tries. (" + strings.Join(errors, ",") + ")",
@@ -424,7 +353,16 @@ func GenerateTest(
 		break
 	}
 
-	return generatedTestVariant, nil
+	if err := transaction.Save(&generatedTestVariant).Error; err != nil {
+		transaction.Rollback()
+		return 0, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to save generated test",
+			Details: err.Error(),
+		}
+	}
+
+	return generatedTestVariant.ID, nil
 }
 
 func GenerateVariantQuestions(generatorCache *helpers.GeneratorCache, mixBlocks bool, mixEverything bool, forceUnique bool) ([]*models.TestQuestion, error) {

@@ -14,18 +14,25 @@ import { DataTableActionMode } from '$lib/components/ui/data-table/data-table-co
 
 export const searchParam = 'generateTestSearch';
 
-export const initialState: InitialTableState = {};
+export const initialState: InitialTableState = {
+	pagination: {
+		pageIndex: 0,
+		pageSize: 30
+	}
+};
 
 export const filters: Filter[] = [];
 
-export const columns: ColDef<JoinedStudentDTO>[] = [
+export const columns: ColDef<JoinedStudentDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
 		columnName: 'ID',
 		cell: ({ row, table }) => {
 			return (
-				table.getState().pagination.pageIndex * table.getState().pagination.pageSize + row.index + 1
+				table.getState().pagination.pageIndex * table.getState().pagination.pageSize +
+				table.getRowModel().rows.findIndex((r) => r.id === row.id) +
+				1
 			);
 		},
 		enableHiding: false,
@@ -105,14 +112,14 @@ export const columns: ColDef<JoinedStudentDTO>[] = [
 			});
 		}
 	}
-];
+]);
 
 export const tableConfig: TableConfig = {
 	columns,
 	filters,
 	initialState,
 	searchParam,
-	paginationMode: DataTableActionMode.DISABLED,
+	paginationMode: DataTableActionMode.BACKEND,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND
 };

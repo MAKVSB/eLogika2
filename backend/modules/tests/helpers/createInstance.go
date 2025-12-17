@@ -8,16 +8,14 @@ import (
 )
 
 func CreateInstance(
-	transaction *gorm.DB,
-	generatedTest *models.Test,
+	dbRef *gorm.DB,
+	testId uint,
 	participantId uint,
-	termId uint,
-	courseItemId uint,
 	form enums.TestInstanceFormEnum,
 ) (*models.TestInstance, *common.ErrorResponse) {
 	var existingTestInstance []*models.TestInstance
-	if err := transaction.
-		Where("test_id = ?", generatedTest.ID).
+	if err := dbRef.
+		Where("test_id = ?", testId).
 		Where("participant_id = ?", participantId).
 		Find(&existingTestInstance).Error; err != nil {
 		return nil, &common.ErrorResponse{
@@ -34,13 +32,25 @@ func CreateInstance(
 		}
 	}
 
+	var generatedTest *models.Test
+	if err := dbRef.
+		Preload("Questions").
+		Preload("Questions.Answers").
+		First(&generatedTest, testId).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    404,
+			Message: "Failed to fetch term",
+			Details: err.Error(),
+		}
+	}
+
 	testInstance := &models.TestInstance{
 		State:         enums.TestInstanceStateReady,
 		Form:          form,
 		ParticipantID: participantId,
 		TestID:        generatedTest.ID,
-		TermID:        termId,
-		CourseItemID:  courseItemId,
+		TermID:        generatedTest.TermID,
+		CourseItemID:  generatedTest.CourseItemID,
 		Questions:     make([]*models.TestInstanceQuestion, 0),
 	}
 
@@ -70,7 +80,7 @@ func CreateInstance(
 		StudentID:    testInstance.ParticipantID,
 	}
 
-	if err := transaction.Save(&testInstance).Error; err != nil {
+	if err := dbRef.Save(&testInstance).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    500,
 			Message: "Failed to create test instance",

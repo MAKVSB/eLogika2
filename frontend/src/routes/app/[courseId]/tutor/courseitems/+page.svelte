@@ -126,7 +126,7 @@
 		<div class="flex flex-row justify-between">
 			<h1 class="text-2xl">{m.courseitems_export()}</h1>
 		</div>
-		<Form.Root bind:form onsubmit={handleSubmit} additionalButtons={exportButton}>
+		<Form.Root bind:form onsubmit={handleSubmit} additionalButtons={exportButton} hideDefaultbutton>
 			<Form.MultiSelect
 				title={m.export_items_select()}
 				id="export_select"

@@ -20,7 +20,7 @@ export const initialState: InitialTableState = {
 	}
 };
 
-export const filters: Filter[] = [
+export const filters: Filter[] = $state([
 	{
 		type: FilterTypeEnum.SELECT,
 		accessorKey: 'termId',
@@ -28,9 +28,9 @@ export const filters: Filter[] = [
 		placeholder: m.filter_term(),
 		emptyValue: m.no_filter()
 	}
-];
+]);
 
-export const columns: ColDef<TestListItemDTO>[] = [
+export const columns: ColDef<TestListItemDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -107,7 +107,7 @@ export const columns: ColDef<TestListItemDTO>[] = [
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
 export const tableConfig: TableConfig = {
 	columns,

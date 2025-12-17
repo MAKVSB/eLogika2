@@ -180,8 +180,7 @@
 				name="testPoints"
 				type="number"
 				step="0.01"
-				innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl {instanceData.points +
-					instanceData.points >=
+				innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl {instanceData.pointsTotal >=
 				instanceData.pointsMin
 					? 'text-green-500'
 					: 'text-red-500'}"

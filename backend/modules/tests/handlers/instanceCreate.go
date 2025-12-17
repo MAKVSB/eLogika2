@@ -82,28 +82,12 @@ func CreateInstance(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		}
 	}
 
-	var test *models.Test
-	if err := initializers.DB.
-		Where("course_id = ?", params.CourseID).
-		Where("course_item_id = ?", params.CourseItemID).
-		Preload("Questions").
-		Preload("Questions.Answers").
-		First(&test, params.TestID).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    404,
-			Message: "Failed to fetch term",
-			Details: err.Error(),
-		}
-	}
-
 	// TODO validate that userID is a member of course
 
 	testInstance, err := helpers.CreateInstance(
 		initializers.DB,
-		test,
+		params.TestID,
 		reqData.UserID,
-		test.TermID,
-		params.CourseItemID,
 		reqData.Form,
 	)
 	if err != nil {
