@@ -25,7 +25,6 @@
 	import TestItem from './TestItem.svelte';
 	import ActivityItem from './ActivityItem.svelte';
 	import GroupItem from './GroupItem.svelte';
-	import Terms from './Terms/terms.svelte';
 	import GlobalState from '$lib/shared.svelte';
 	import { deepMerge, enumToOptions } from '$lib/utils';
 	import { m } from '$lib/paraglide/messages';
@@ -101,7 +100,7 @@
 					? CourseUserRoleEnum.TUTOR
 					: CourseUserRoleEnum.GARANT,
 			evaluateByAttempt: EvaluateByAttemptEnum.LAST,
-			includeInResults: true,
+			includeInResults: true
 		};
 
 		const parentId = parseParentData();
@@ -310,9 +309,6 @@
 					parentId={staticResourceData?.data.id}
 					mode={form.fields.studyForm}
 				></CourseItems>
-			{/if}
-			{#if staticResourceData.data.editable}
-				<Terms {courseId} {itemId}></Terms>
 			{/if}
 		{/if}
 	{/await}

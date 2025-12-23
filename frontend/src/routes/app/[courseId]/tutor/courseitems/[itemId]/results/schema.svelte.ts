@@ -4,8 +4,8 @@ import {
 	type ColDef,
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
-import type { CourseItemResultsDTO, SupportTicketListItemDTO } from '$lib/api_types';
-import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
+import type { CourseItemResultsDTO } from '$lib/api_types';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import type { InitialTableState } from '@tanstack/table-core';
 import { displayUserName } from '$lib/utils';
@@ -22,19 +22,6 @@ export const initialState: InitialTableState = {
 		pageSize: 30
 	}
 };
-
-export const filters: Filter[] = [
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'username',
-		placeholder: m.filter_title()
-	},
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'familyName',
-		placeholder: 'Filter by family name'
-	}
-];
 
 export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 	{
@@ -148,7 +135,10 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 				name: m.user_username(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
 		accessorKey: 'familyName',
@@ -161,6 +151,9 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 			}),
 		cell: ({ row }) => {
 			return displayUserName(row.original, true);
+		},
+		filter: {
+			type: FilterTypeEnum.STRING
 		}
 	},
 	{
@@ -183,12 +176,11 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 	}
 ]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam,
 	paginationMode: DataTableActionMode.DISABLED,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND
-};
+});

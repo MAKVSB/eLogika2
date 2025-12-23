@@ -5,39 +5,17 @@ import {
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
-import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
-import type { UserListItemDTO } from '$lib/api_types';
+import type { ClassUserDTO } from '$lib/api_types';
 import { m } from '$lib/paraglide/messages';
 import type { InitialTableState } from '@tanstack/table-core';
+import { DataTableActionMode } from '$lib/components/ui/data-table/data-table-component.svelte';
+import { displayUserName } from '$lib/utils';
 
-export const searchParam = 'search';
+export const searchParam = 'class_tutors';
 
-export const initialState: InitialTableState = {
-	pagination: {
-		pageIndex: 0,
-		pageSize: 30
-	}
-};
+export const initialState: InitialTableState = {};
 
-export const filters: Filter[] = [
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'username',
-		placeholder: m.filter_username()
-	},
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'firstName',
-		placeholder: m.filter_firstname()
-	},
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'familyName',
-		placeholder: m.filter_lastname()
-	}
-];
-
-export const columns: ColDef<UserListItemDTO>[] = [
+export const columns: ColDef<ClassUserDTO>[] = [
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -47,6 +25,7 @@ export const columns: ColDef<UserListItemDTO>[] = [
 				table.getState().pagination.pageIndex * table.getState().pagination.pageSize + row.index + 1
 			);
 		},
+		enableHiding: false,
 		size: 0
 	},
 	// {
@@ -67,6 +46,7 @@ export const columns: ColDef<UserListItemDTO>[] = [
 	// 	enableSorting: false,
 	// 	enableHiding: false
 	// },
+
 	{
 		accessorKey: 'username',
 		columnName: m.user_username(),
@@ -79,53 +59,41 @@ export const columns: ColDef<UserListItemDTO>[] = [
 	},
 	{
 		accessorKey: 'familyName',
-		columnName: m.user_family_name(),
+		columnName: m.user_full_name(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.user_family_name(),
+				name: m.user_full_name(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
-	},
-	{
-		accessorKey: 'firstName',
-		columnName: m.user_first_name(),
-		header: m.user_first_name()
-	},
-	{
-		accessorKey: 'degreeBefore',
-		columnName: m.user_degree_before(),
-		header: m.user_degree_before()
-	},
-	{
-		accessorKey: 'degreeAfter',
-		columnName: m.user_degree_after(),
-		header: m.user_degree_after()
+			}),
+		cell: ({ row }) => {
+			return displayUserName(row.original);
+		}
 	},
 	{
 		accessorKey: 'email',
 		columnName: m.user_email(),
-		header: ({ column }) =>
-			renderComponent(SortButton, {
-				name: m.user_email(),
-				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
-			})
+		header: m.user_email()
 	},
 	{
 		header: m.actions(),
 		columnName: m.actions(),
-		cell: ({ row }) => {
-			return renderComponent(DataTableActions, { id: row.original.id });
+		cell: ({ row, column }) => {
+			return renderComponent(DataTableActions, {
+				id: row.original.id,
+				meta: column.columnDef.meta
+			});
 		},
 		enableHiding: false,
 		id: 'actions'
 	}
 ];
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
-	searchParam
-};
+	searchParam,
+	paginationMode: DataTableActionMode.DISABLED,
+	sortingMode: DataTableActionMode.FRONTEND,
+	filterMode: DataTableActionMode.FRONTEND
+});

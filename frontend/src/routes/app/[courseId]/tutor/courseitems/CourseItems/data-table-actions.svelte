@@ -25,17 +25,31 @@
 </script>
 
 <div class="flex justify-between gap-2">
-	{#if editable}
-		<Button variant="outline" class="relative" href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}">
-			<span>{m.edit()}</span>
-		</Button>
-	{:else}
-		<Button variant="outline" class="relative" href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}">
+	<Button
+		variant="outline"
+		class="relative"
+		href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}"
+	>
+		{#if editable}
+			<span>{m.settings()}</span>
+		{:else}
 			<span>{m.view()}</span>
-		</Button>
-	{/if}
+		{/if}
+	</Button>
 
-	<Button variant="outline" class="relative" href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}/results">
+	<Button
+		variant="outline"
+		class="relative"
+		href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}/terms"
+	>
+		<span>{m.course_item_terms()}</span>
+	</Button>
+
+	<Button
+		variant="outline"
+		class="relative"
+		href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}/results"
+	>
 		<span>{m.course_item_results()}</span>
 	</Button>
 

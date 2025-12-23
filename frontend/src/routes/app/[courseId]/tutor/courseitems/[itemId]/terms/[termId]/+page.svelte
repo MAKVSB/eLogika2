@@ -163,11 +163,6 @@
 			start: parseAbsoluteToLocal(res.data.signOutFrom),
 			end: parseAbsoluteToLocal(res.data.signOutTo)
 		};
-
-		console.log('Transfering 25');
-		goto(String(res.data.id), {
-			replaceState: true
-		});
 	}
 
 	async function handleSubmit(): Promise<any> {
@@ -196,6 +191,9 @@
 			} else {
 				toast.success('Saved succesfully');
 			}
+			goto(String(res.data.id), {
+				replaceState: true
+			});
 		});
 	}
 </script>
@@ -253,7 +251,7 @@
 					{/if}
 				</div>
 				<Form.Checkbox
-					title="Requires sign in"
+					title={m.term_sign_required()}
 					name="requiresSign"
 					id="requiresSign"
 					bind:value={form.fields.requiresSign}

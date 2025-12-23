@@ -6,7 +6,6 @@ import {
 import DataTableActions from './data-table-actions.svelte';
 import DataTableOrder from './data-table-order.svelte';
 import DataTableCheck from '$lib/components/ui/data-table/data-table-check.svelte';
-import type { Filter } from '$lib/components/ui/data-table/filter';
 import type { ChapterListItemDTO } from '$lib/api_types';
 import { m } from '$lib/paraglide/messages';
 import type { InitialTableState } from '@tanstack/table-core';
@@ -21,9 +20,7 @@ export const initialState: InitialTableState = {
 	}
 };
 
-export const filters: Filter[] = [];
-
-export const columns: ColDef<ChapterListItemDTO>[] = [
+export const columns: ColDef<ChapterListItemDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -77,14 +74,13 @@ export const columns: ColDef<ChapterListItemDTO>[] = [
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam,
 	paginationMode: DataTableActionMode.DISABLED,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND
-};
+});

@@ -443,7 +443,6 @@
 	"testwriter_question": "Otázka",
 	"testwriter_timeleft": "Zbývající čas",
 	"menu_support": "Podpora a zpětná vazba",
-	"quesstions_add": "Přidat otázku",
 	"course_item_managedby": "Spravuje",
 	"filter_firstname": "Filtrovat podle jména",
 	"filter_lastname": "Filtrovat podle příjmení",
@@ -563,7 +562,7 @@
 		}
 	],
 	"filter_chapter": "Filtrovat podle kapitoly",
-	"user_full_name": "Jméno studenta",
+	"user_full_name": "Celé jméno",
 	"no_items_found": "Nebyly nalezeny žádné položky",
 	"courseitem_group_test_show_test_tooltip": "Po ukončení testu zobrazí studentovi při revizi texty otázek a odpovědí.",
 	"courseitem_group_test_show_correctness_tooltip": "Po ukončení testu ukáže studentovi správné odpovědi. Nemá žádný efekt, pokud není zapnuto \"Zobrazit obsah testu\".",
@@ -814,5 +813,16 @@
 	"fileupload_msg_maxsizealone": "Maximální velikost {maxFileSize}",
 	"class_student_add_btn": "Přidat do třídy",
 	"courseitems_export": "Exportovat výsledky",
-	"export": "Exportovat"
+	"export": "Exportovat",
+	"course_item_terms": "Termíny",
+	"settings": "Nastavení",
+	"term_add": "Přidat termín ",
+	"term_sign_required": "Nutné přihlášení",
+	"duplicate": "Duplikovat",
+	"instanceeditor_percentage": "Procenta",
+	"fileupload_size_exceeded": "Maximální velikost souboru překročena",
+	"fileupload_max_count_exceeded": "Maximální počet souborů překročen",
+	"fileupload_filetype_notallowed": "Typ souboru není povolen",
+	"fileupload_dragndrop": "Přetáhněte soubory, nebo klikněte a vyberte",
+	"questions_add": "Přidat otázku"
 }

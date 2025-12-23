@@ -4,12 +4,13 @@ import {
 	type ColDef,
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
-import DataTableActions from './data-table-actions.svelte';
-import { SemesterEnum, type CourseListItemDTO } from '$lib/api_types';
-import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
+import type { JoinedStudentDTO } from '$lib/api_types';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
-import { enumToOptions } from '$lib/utils';
+import DataTableActions from './data-table-actions.svelte';
+import DataTableDate from '$lib/components/ui/data-table/data-table-date.svelte';
 import type { InitialTableState } from '@tanstack/table-core';
+import { displayUserName } from '$lib/utils';
 
 export const searchParam = 'search';
 
@@ -20,32 +21,7 @@ export const initialState: InitialTableState = {
 	}
 };
 
-export const filters: Filter[] = [
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'name',
-		placeholder: m.filter_name()
-	},
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'shortname',
-		placeholder: m.filter_shortname()
-	},
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'year',
-		placeholder: m.filter_academicyearstart()
-	},
-	{
-		type: FilterTypeEnum.SELECT,
-		accessorKey: 'semester',
-		values: enumToOptions(SemesterEnum),
-		emptyValue: m.no_filter(),
-		placeholder: m.filter_semester()
-	}
-];
-
-export const columns: ColDef<CourseListItemDTO>[] = [
+export const columns: ColDef<JoinedStudentDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -77,55 +53,75 @@ export const columns: ColDef<CourseListItemDTO>[] = [
 	// 	enableHiding: false
 	// },
 	{
-		accessorKey: 'name',
-		columnName: m.course_name(),
+		accessorKey: 'username',
+		columnName: m.user_username(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.course_name(),
+				name: m.user_username(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
-		accessorKey: 'shortname',
-		columnName: m.course_shortname(),
-		header: m.course_shortname()
-	},
-	{
-		accessorKey: 'year',
-		columnName: m.academic_year(),
+		accessorKey: 'familyName',
+		columnName: m.user_full_name(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.academic_year(),
+				name: m.user_full_name(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
 			}),
 		cell: ({ row }) => {
-			return `${row.original.year}/${row.original.year + 1}`;
+			return displayUserName(row.original, true);
+		},
+		filter: {
+			type: FilterTypeEnum.STRING
 		}
 	},
 	{
-		accessorKey: 'semester',
-		columnName: m.semester(),
-		header: m.semester(),
+		accessorKey: 'createdAt',
+		columnName: m.course_item_term_user_signedinat(),
+		header: ({ column }) =>
+			renderComponent(SortButton, {
+				name: m.course_item_term_user_signedinat(),
+				sorted: column.getIsSorted(),
+				onclick: column.getToggleSortingHandler()
+			}),
 		cell: ({ row }) => {
-			return m.semester_enum({ value: row.original.semester });
+			return renderComponent(DataTableDate, {
+				dateTime: row.original.createdAt
+			});
+		}
+	},
+	{
+		accessorKey: 'deletedAt',
+		columnName: m.course_item_term_user_signedoutat(),
+		header: m.course_item_term_user_signedoutat(),
+		cell: ({ row }) => {
+			return renderComponent(DataTableDate, {
+				dateTime: row.original.deletedAt
+			});
 		}
 	},
 	{
 		header: m.actions(),
 		columnName: m.actions(),
 		cell: ({ row }) => {
-			return renderComponent(DataTableActions, { id: row.original.id });
+			return renderComponent(DataTableActions, {
+				userId: row.original.userId,
+				isJoined: row.original.deletedAt == null
+			});
 		},
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam
-};
+});

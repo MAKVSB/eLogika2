@@ -9,7 +9,7 @@
 	} from '$lib/api_types';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { API } from '$lib/services/api.svelte';
-	import { tableConfig } from './schema';
+	import { tableConfig } from './schema.svelte';
 	import { DataTable } from '$lib/components/ui/data-table';
 	import { invalidate } from '$app/navigation';
 	import * as Form from '$lib/components/ui/form';
@@ -83,7 +83,7 @@
 	});
 </script>
 
-<Dialog.Content class="max-h-full w-300 overflow-scroll sm:max-h-[90%] sm:max-w-[90%]">
+<Dialog.Content class="w-300 max-h-full overflow-scroll sm:max-h-[90%] sm:max-w-[90%]">
 	<Dialog.Header>
 		<Dialog.Title>{m.course_user_add_modal_settings()}</Dialog.Title>
 	</Dialog.Header>

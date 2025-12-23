@@ -1,6 +1,6 @@
 <script lang="ts">
 	import DataTable from '$lib/components/ui/data-table/data-table-component.svelte';
-	import { tableConfig } from './schema';
+	import { tableConfig } from './schema.svelte';
 	import { API } from '$lib/services/api.svelte';
 	import {
 		CourseUserRoleEnum,
@@ -111,9 +111,7 @@
 					{m.course_user_add()}
 				</Dialog.Trigger>
 				{#if dialogOpen}
-					<UserAddDialog
-						endpoint={`api/v2/courses/${page.params.courseId}/users`}
-					></UserAddDialog>
+					<UserAddDialog endpoint={`api/v2/courses/${page.params.courseId}/users`}></UserAddDialog>
 				{/if}
 			</Dialog.Root>
 		{/if}

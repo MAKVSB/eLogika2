@@ -72,7 +72,7 @@ func PrintTermJoined(
 	for i, joinedStudent := range joinedStudents {
 		latexCode += fmt.Sprintf(
 			"%d & %s & %s & %s & \\\\ \\hline \n", // Note the extra backslashes for LaTeX
-			i,
+			i+1,
 			joinedStudent.User.Username,
 			joinedStudent.User.FamilyName,
 			joinedStudent.User.FirstName,

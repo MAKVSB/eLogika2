@@ -21,6 +21,7 @@
 		nullableText = 'Nothing',
 		loading = $bindable(false),
 		onchange,
+		onValueChange,
 		disabled = false,
 		...restProps
 	}: {
@@ -36,17 +37,21 @@
 		nullableText?: string;
 		loading?: boolean;
 		disabled?: boolean;
+		onValueChange?: (newValue: string | number | undefined) => any;
 	} & WithElementRef<HTMLAttributes<HTMLElement>> = $props();
 
-	function findRecursive(options: SelectOptions, searchedValue: string | number): SelectOption | undefined {
+	function findRecursive(
+		options: SelectOptions,
+		searchedValue: string | number
+	): SelectOption | undefined {
 		for (const option of options) {
 			if (option.value == searchedValue) {
-				return option
+				return option;
 			}
 			if (option.childs) {
-				const res = findRecursive(option.childs, searchedValue)
+				const res = findRecursive(option.childs, searchedValue);
 				if (res) {
-					return res
+					return res;
 				}
 			}
 		}
@@ -71,12 +76,13 @@
 		<Select.Item
 			value={option.value}
 			onclick={(e) => {
-				value = option.value
+				value = option.value;
 				onchange?.(e);
+				onValueChange?.(option.value);
 			}}
 			disabled={option.enabled == false}
 		>
-			{#each {length: indent} as _, i}
+			{#each { length: indent } as _, i}
 				&nbsp;&nbsp;
 			{/each}
 			{#if option.tooltip}
@@ -86,7 +92,7 @@
 			{/if}
 		</Select.Item>
 		{#if option.childs}
-			{@render renderOptions(option.childs, indent+1)}
+			{@render renderOptions(option.childs, indent + 1)}
 		{/if}
 	{/each}
 {/snippet}
@@ -96,11 +102,11 @@
 		<Label for={id}>{title} {required ? '*' : ''}</Label>
 	{/if}
 	<Select.Root type="single" value={String(value)} {required} {...restProps} {disabled}>
-		<Select.Trigger {id} class="w-full overflow-hidden">
+		<Select.Trigger {id} class="w-full overflow-hidden" {placeholder}>
 			{#if loading}
 				<Loader class="mx-auto"></Loader>
 			{:else}
-				{triggerDisplay !== '' ? triggerDisplay : placeholder}
+				{triggerDisplay && triggerDisplay !== '' ? triggerDisplay : placeholder}
 			{/if}
 		</Select.Trigger>
 		<Select.Content>
@@ -110,6 +116,7 @@
 					onclick={(e) => {
 						value = undefined;
 						onchange?.(e);
+						onValueChange?.(undefined);
 					}}
 				>
 					<span class="text-gray-500">{nullableText}</span>

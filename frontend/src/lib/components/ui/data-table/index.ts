@@ -11,7 +11,7 @@ export { SortButton, DataTable };
 
 export type TableConfig = {
 	columns: ColDef<any>[];
-	filters: Filter[];
+	filters?: Filter[];
 	initialState?: InitialTableState;
 	searchParam?: string;
 	paginationMode?: DataTableActionMode;
@@ -32,4 +32,5 @@ export type ColDef<T extends RowData, V = unknown> = ColumnDef<T, V> & {
 	accessorKey?: string;
 	columnName: string;
 	expandable?: ExpandableRowConfig;
+	wordWrap?: boolean;
 };

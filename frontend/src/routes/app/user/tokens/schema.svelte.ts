@@ -4,7 +4,6 @@ import {
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
-import { type Filter } from '$lib/components/ui/data-table/filter';
 import type { UserAPiTokenDTO } from '$lib/api_types';
 import { m } from '$lib/paraglide/messages';
 import type { InitialTableState } from '@tanstack/table-core';
@@ -14,9 +13,7 @@ export const searchParam = 'search';
 
 export const initialState: InitialTableState = {};
 
-export const filters: Filter[] = [];
-
-export const columns: ColDef<UserAPiTokenDTO>[] = [
+export const columns: ColDef<UserAPiTokenDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -62,14 +59,13 @@ export const columns: ColDef<UserAPiTokenDTO>[] = [
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam,
 	paginationMode: DataTableActionMode.DISABLED,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND
-};
+});

@@ -15,9 +15,7 @@ export const initialState: InitialTableState = {
 	}
 };
 
-export const filters: Filter[] = [];
-
-export const columns: ColDef<TestInstanceEventDTO>[] = [
+export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -103,11 +101,10 @@ export const columns: ColDef<TestInstanceEventDTO>[] = [
 		columnName: m.instanceevent_pageid(),
 		header: m.instanceevent_pageid()
 	}
-];
+]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam
-};
+});

@@ -7,7 +7,7 @@
 	import QrCodeIcon from '@lucide/svelte/icons/qr-code';
 	import GalleryVerticalEndIcon from '@lucide/svelte/icons/gallery-vertical-end';
 	import AudioWaveformIcon from '@lucide/svelte/icons/audio-waveform';
-	import LifeBuoyIcon from "@lucide/svelte/icons/life-buoy"
+	import LifeBuoyIcon from '@lucide/svelte/icons/life-buoy';
 	import GlobalState from '$lib/shared.svelte';
 	import { base } from '$app/paths';
 
@@ -19,19 +19,19 @@
 				items: [
 					{
 						title: m.menu_administrator_courses(),
-						url: base+`/app/admin/courses`,
+						url: base + `/app/admin/courses`,
 						icon: GalleryVerticalEndIcon
 					},
 					{
 						title: m.menu_administrator_users(),
-						url: base+`/app/admin/users`,
+						url: base + `/app/admin/users`,
 						icon: UsersIcon
 					},
 					{
 						title: m.menu_tutor_announcements(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/announcements`,
+						url: base + `/app/admin/announcements`,
 						icon: GalleryVerticalEndIcon
-					},
+					}
 				],
 				requiredRoles: [CourseUserRoleEnum.ADMIN],
 				noCourse: true
@@ -42,58 +42,57 @@
 				items: [
 					{
 						title: m.menu_tutor_course(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/course`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/course`,
 						icon: GalleryVerticalEndIcon
 					},
 					{
 						title: m.menu_tutor_courseitems(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/courseitems`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/courseitems`,
 						icon: GalleryVerticalEndIcon
 					},
 					{
 						title: m.menu_tutor_classes(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/classes`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/classes`,
 						icon: UsersIcon
 					},
 					{
 						title: m.menu_tutor_users(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/users`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/users`,
 						icon: UsersIcon
 					},
 					{
 						title: m.menu_tutor_questions(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/questions/`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/questions/`,
 						icon: QuestionIcon
 					},
 					{
 						title: m.menu_tutor_categories(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/categories/`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/categories/`,
 						icon: QuestionIcon
 					},
 					{
 						title: m.menu_tutor_chapters(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/chapters/${GlobalState.activeCourse?.chapterId}`,
+						url:
+							base +
+							`/app/${GlobalState.activeCourse?.id}/tutor/chapters/${GlobalState.activeCourse?.chapterId}`,
 						icon: AudioWaveformIcon //TODO
 					},
 					{
 						title: m.menu_tutor_templates(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/templates`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/templates`,
 						icon: AudioWaveformIcon //TODO
 					},
 					{
 						title: m.menu_tutor_bonus(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/bonus`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/bonus`,
 						icon: AudioWaveformIcon //TODO
 					},
 					{
 						title: m.menu_tutor_announcements(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/tutor/announcements`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/announcements`,
 						icon: GalleryVerticalEndIcon,
-						requiredRoles: [
-							CourseUserRoleEnum.GARANT,
-							CourseUserRoleEnum.TUTOR
-						]
-					},
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
+					}
 					// {
 					// 	title: m.menu_tutor_consultation(),
 					// 	url: base+`/app/${GlobalState.activeCourse?.id}/tutor/consultation`,
@@ -112,29 +111,31 @@
 				items: [
 					{
 						title: m.menu_student_results(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/student/results`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/student/results`,
 						icon: NotebookPenIcon //TODO
 					},
 					{
 						title: m.menu_student_materials(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/student/materials/${GlobalState.activeCourse?.chapterId}`,
+						url:
+							base +
+							`/app/${GlobalState.activeCourse?.id}/student/materials/${GlobalState.activeCourse?.chapterId}`,
 						icon: AudioWaveformIcon //TODO
 					},
 					{
 						title: m.menu_student_terms(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/student/terms`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/student/terms`,
 						icon: CalendarIcon //TODO
 					},
 					{
 						title: m.menu_student_tests(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/student/tests`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/student/tests`,
 						icon: PenLineIcon //TODO
 					},
 					{
 						title: m.menu_student_homeworks(),
-						url: base+`/app/${GlobalState.activeCourse?.id}/student/activities`,
+						url: base + `/app/${GlobalState.activeCourse?.id}/student/activities`,
 						icon: PenLineIcon //TODO
-					},
+					}
 					// {
 					// 	title: m.menu_student_consultation(),
 					// 	url: base+`/app/${GlobalState.activeCourse?.id}/student/consultations`,
@@ -151,22 +152,29 @@
 				name: ``,
 				items: [
 					{
-						title: "Create support ticket",
+						title: m.menu_support_create(),
 						fn: () => {
-							window.open(base + `/app/support/0?origin=` + encodeURIComponent(page.url.toString()), "_blank")
+							window.open(
+								base + `/app/support/0?origin=` + encodeURIComponent(page.url.toString()),
+								'_blank'
+							);
 						},
-						icon: LifeBuoyIcon,
+						icon: LifeBuoyIcon
 					},
 					{
-						title: "View support tickets",
-						url: base+`/app/support`,
-						icon: LifeBuoyIcon,
+						title: m.menu_support_view(),
+						url: base + `/app/support`,
+						icon: LifeBuoyIcon
 					},
 					{
 						title: m.menu_recognizer(),
-						url: base+`/app/recognizer`,
+						url: base + `/app/recognizer`,
 						icon: QrCodeIcon,
-						requiredRoles: [CourseUserRoleEnum.ADMIN, CourseUserRoleEnum.TUTOR, CourseUserRoleEnum.GARANT]
+						requiredRoles: [
+							CourseUserRoleEnum.ADMIN,
+							CourseUserRoleEnum.TUTOR,
+							CourseUserRoleEnum.GARANT
+						]
 					}
 				],
 				requiredRoles: []
@@ -195,9 +203,7 @@
 <Sidebar.Root class="top-(--header-height) h-[calc(100svh-var(--header-height))]!" {...restProps}>
 	<Sidebar.Header>
 		{#if GlobalState.loggedUser != null}
-			<CourseSwitcher
-				courses={GlobalState.availableCourses}
-			/>
+			<CourseSwitcher courses={GlobalState.availableCourses} />
 		{/if}
 	</Sidebar.Header>
 	<Sidebar.Content>

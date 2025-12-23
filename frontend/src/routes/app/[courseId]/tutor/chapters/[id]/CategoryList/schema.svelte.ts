@@ -5,18 +5,21 @@ import {
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
-import DataTableByUser from '$lib/components/ui/data-table/data-table-by-user.svelte';
-import { type Filter } from '$lib/components/ui/data-table/filter';
-import type { TemplateListItemDTO } from '$lib/api_types';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
+import type { CategoryListItemDTO } from '$lib/api_types';
 import { m } from '$lib/paraglide/messages';
+import type { InitialTableState } from '@tanstack/table-core';
 
-export const searchParam = 'search';
+export const searchParam = 'category_search';
 
-export const initialState = {};
+export const initialState: InitialTableState = {
+	pagination: {
+		pageIndex: 0,
+		pageSize: 30
+	}
+};
 
-export const filters: Filter[] = [];
-
-export const columns: ColDef<TemplateListItemDTO>[] = [
+export const columns: ColDef<CategoryListItemDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -48,53 +51,38 @@ export const columns: ColDef<TemplateListItemDTO>[] = [
 	// 	enableHiding: false
 	// },
 	{
-		accessorKey: 'title',
-		columnName: m.template_title(),
+		accessorKey: 'name',
+		columnName: m.category_name(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.template_title(),
+				name: m.category_name(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
-	},
-	{
-		accessorKey: 'description',
-		columnName: m.template_description(),
-		header: m.template_description()
-	},
-	{
-		accessorKey: 'blocks',
-		columnName: m.template_block_count(),
-		header: m.template_block_count()
-	},
-	{
-		accessorKey: 'createdBy',
-		columnName: m.created_by(),
-		header: m.created_by(),
-		cell: ({ row }) => {
-			return renderComponent(DataTableByUser, {
-				user: row.original.createdBy,
-				time: row.original.createdAt
-			});
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
 		}
+	},
+	{
+		accessorKey: 'stepsCount',
+		columnName: m.category_steps_count(),
+		header: m.category_steps_count()
 	},
 	{
 		header: m.actions(),
 		columnName: m.actions(),
-		cell: ({ row, column }) => {
+		cell: ({ row }) => {
 			return renderComponent(DataTableActions, {
-				id: row.original.id,
-				meta: column.columnDef.meta
+				id: row.original.id
 			});
 		},
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam
-};
+});

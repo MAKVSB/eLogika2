@@ -3,8 +3,7 @@
 	import type { TestInstanceEventDTO, TestInstanceGetTelemetryResponse } from '$lib/api_types';
 	import { DataTable } from '$lib/components/ui/data-table';
 	import { API } from '$lib/services/api.svelte';
-	import { toast } from 'svelte-sonner';
-	import { tableConfig } from './schema';
+	import { tableConfig } from './schema.svelte';
 	import { DataTableSearchParams } from '$lib/api_types_static';
 
 	let rowItems: TestInstanceEventDTO[] = $state([]);

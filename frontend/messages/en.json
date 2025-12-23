@@ -443,7 +443,6 @@
 	"classes_addtutor": "Add tutor",
 	"class_btn_students": "Students",
 	"menu_support": "Support & Feedback",
-	"quesstions_add": "Add question",
 	"filter_firstname": "Filter by first name",
 	"filter_lastname": "Filter by family name",
 	"filter_username": "Filter by username (login)",
@@ -564,7 +563,7 @@
 	],
 	"filter_chapter": "Filter by chapter",
 	"filter_category": "Filter by category",
-	"user_full_name": "Full student name",
+	"user_full_name": "Full name",
 	"no_items_found": "No items found",
 	"courseite_group_test_show_correctness": "Show correctness",
 	"courseitem_group_test_show_results_tooltip": "Shows the results during the active term. If selected, the user sees the result immediately after the test is completed and does not have to wait for the end of the term.",
@@ -819,5 +818,13 @@
 	"result_not_final": "Result is not labeled as final. Waiting for teacher to assign points",
 	"class_student_add_btn": "Add to class",
 	"courseitems_export": "Export results",
-	"export": "Export"
+	"export": "Export",
+	"duplicate": "Duplicate",
+	"settings": "Settings",
+	"term_add": "Add term",
+	"course_item_terms": "Terms",
+	"term_sign_required": "Sign-in required",
+	"questions_add": "Add question",
+	"menu_support_create": "Create support ticket",
+	"menu_support_view": "View support tickets"
 }

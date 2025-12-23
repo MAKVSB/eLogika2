@@ -180,7 +180,7 @@
 <div class="flex flex-col gap-8">
 	<div class="flex flex-row justify-between">
 		<h1 class="text-2xl">Question management</h1>
-		<Button href="{base}/app/{page.params.courseId}/tutor/questions/0">{m.quesstions_add()}</Button>
+		<Button href="{base}/app/{page.params.courseId}/tutor/questions/0">{m.questions_add()}</Button>
 	</div>
 	<div>
 		<DataTable data={rowItems} {rowCount} {...tableConfig} />

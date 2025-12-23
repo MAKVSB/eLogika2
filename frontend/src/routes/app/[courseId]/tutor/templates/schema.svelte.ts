@@ -5,19 +5,16 @@ import {
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
-import type { ClassUserDTO } from '$lib/api_types';
-import { type Filter } from '$lib/components/ui/data-table/filter';
+import DataTableByUser from '$lib/components/ui/data-table/data-table-by-user.svelte';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
+import type { TemplateListItemDTO } from '$lib/api_types';
 import { m } from '$lib/paraglide/messages';
-import type { InitialTableState } from '@tanstack/table-core';
-import { DataTableActionMode } from '$lib/components/ui/data-table/data-table-component.svelte';
 
-export const searchParam = 'class_tutors';
+export const searchParam = 'search';
 
-export const initialState: InitialTableState = {};
+export const initialState = {};
 
-export const filters: Filter[] = [];
-
-export const columns: ColDef<ClassUserDTO>[] = [
+export const columns: ColDef<TemplateListItemDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -48,46 +45,42 @@ export const columns: ColDef<ClassUserDTO>[] = [
 	// 	enableSorting: false,
 	// 	enableHiding: false
 	// },
-
 	{
-		accessorKey: 'username',
-		columnName: m.user_username(),
+		accessorKey: 'title',
+		columnName: m.template_title(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.user_username(),
+				name: m.template_title(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
-		accessorKey: 'familyName',
-		columnName: m.user_family_name(),
-		header: ({ column }) =>
-			renderComponent(SortButton, {
-				name: m.user_family_name(),
-				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
-			})
+		accessorKey: 'description',
+		columnName: m.template_description(),
+		header: m.template_description(),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
-		accessorKey: 'firstName',
-		columnName: m.user_first_name(),
-		header: m.user_first_name()
+		accessorKey: 'blocks',
+		columnName: m.template_block_count(),
+		header: m.template_block_count()
 	},
 	{
-		accessorKey: 'degreeBefore',
-		columnName: m.user_degree_before(),
-		header: m.user_degree_before()
-	},
-	{
-		accessorKey: 'degreeAfter',
-		columnName: m.user_degree_after(),
-		header: m.user_degree_after()
-	},
-	{
-		accessorKey: 'email',
-		columnName: m.user_email(),
-		header: m.user_email()
+		accessorKey: 'createdBy',
+		columnName: m.created_by(),
+		header: m.created_by(),
+		cell: ({ row }) => {
+			return renderComponent(DataTableByUser, {
+				user: row.original.createdBy,
+				time: row.original.createdAt
+			});
+		}
 	},
 	{
 		header: m.actions(),
@@ -101,14 +94,10 @@ export const columns: ColDef<ClassUserDTO>[] = [
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
-	searchParam,
-	paginationMode: DataTableActionMode.DISABLED,
-	sortingMode: DataTableActionMode.FRONTEND,
-	filterMode: DataTableActionMode.FRONTEND
-};
+	searchParam
+});

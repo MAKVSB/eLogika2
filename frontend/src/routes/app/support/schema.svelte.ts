@@ -7,7 +7,7 @@ import {
 import DataTableActions from './data-table-actions.svelte';
 import DataTableByUser from '$lib/components/ui/data-table/data-table-by-user.svelte';
 import type { SupportTicketListItemDTO } from '$lib/api_types';
-import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import DataTableCheck from '$lib/components/ui/data-table/data-table-check.svelte';
 import { m } from '$lib/paraglide/messages';
 import type { InitialTableState } from '@tanstack/table-core';
@@ -20,8 +20,6 @@ export const initialState: InitialTableState = {
 		pageSize: 30
 	}
 };
-
-export const filters: Filter[] = [];
 
 export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 	{
@@ -64,8 +62,7 @@ export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 				onclick: column.getToggleSortingHandler()
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING,
-			placeholder: m.filter_title()
+			type: FilterTypeEnum.STRING
 		}
 	},
 	{
@@ -117,9 +114,8 @@ export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 	}
 ]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam
-};
+});

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import DataTable from '$lib/components/ui/data-table/data-table-component.svelte';
-	import { tableConfig } from './schema';
+	import { tableConfig } from './schema.svelte';
 	import type { JoinedStudentDTO } from '$lib/api_types';
 	import * as Form from '$lib/components/ui/form';
 	import { page } from '$app/state';
@@ -27,14 +27,13 @@
 			.catch(() => {});
 	});
 
-
 	function print() {
 		printRunning = true;
 
 		API.request<any, Blob>(
 			`/api/v2/courses/${page.params.courseId}/print/term/${page.params.termId}`,
 			{
-				method: 'POST',
+				method: 'POST'
 			},
 			fetch
 		)
@@ -53,7 +52,7 @@
 	<div class="flex flex-row justify-between">
 		<h1 class="text-2xl">Signed students</h1>
 		<div class="flex gap-2">
-			<!-- <Button href="{base}/app/{page.params.courseId}/tutor/questions/0">{m.quesstions_add()}</Button> -->
+			<!-- <Button href="{base}/app/{page.params.courseId}/tutor/questions/0">{m.questions_add()}</Button> -->
 		</div>
 	</div>
 	<div class="flex flex-row justify-between">

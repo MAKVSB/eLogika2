@@ -5,12 +5,13 @@ import {
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import { type JoinedStudentDTO } from '$lib/api_types';
-import { type Filter } from '$lib/components/ui/data-table/filter';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import { Checkbox } from '$lib/components/ui/checkbox';
 import DataTableDate from '$lib/components/ui/data-table/data-table-date.svelte';
 import type { InitialTableState } from '@tanstack/table-core';
 import { DataTableActionMode } from '$lib/components/ui/data-table/data-table-component.svelte';
+import { displayUserName } from '$lib/utils';
 
 export const searchParam = 'generateTestSearch';
 
@@ -20,8 +21,6 @@ export const initialState: InitialTableState = {
 		pageSize: 30
 	}
 };
-
-export const filters: Filter[] = [];
 
 export const columns: ColDef<JoinedStudentDTO>[] = $state([
 	{
@@ -65,32 +64,26 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 				name: m.user_username(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
 		accessorKey: 'familyName',
-		columnName: m.user_family_name(),
+		columnName: m.user_full_name(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.user_family_name(),
+				name: m.user_full_name(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
-	},
-	{
-		accessorKey: 'firstName',
-		columnName: m.user_first_name(),
-		header: m.user_first_name()
-	},
-	{
-		accessorKey: 'degreeBefore',
-		columnName: m.user_degree_before(),
-		header: m.user_degree_before()
-	},
-	{
-		accessorKey: 'degreeAfter',
-		columnName: m.user_degree_after(),
-		header: m.user_degree_after()
+			}),
+		cell: ({ row }) => {
+			return displayUserName(row.original, true);
+		},
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
 		accessorKey: 'email',
@@ -114,12 +107,11 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 	}
 ]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam,
 	paginationMode: DataTableActionMode.BACKEND,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND
-};
+});

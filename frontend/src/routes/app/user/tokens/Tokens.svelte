@@ -1,6 +1,6 @@
 <script lang="ts">
 	import DataTable from '$lib/components/ui/data-table/data-table-component.svelte';
-	import { columns, tableConfig } from './schema';
+	import { columns, tableConfig } from './schema.svelte';
 	import { buttonVariants } from '$lib/components/ui/button/button.svelte';
 	import type { UserAPiTokenDTO } from '$lib/api_types';
 	import { API } from '$lib/services/api.svelte';

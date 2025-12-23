@@ -34,7 +34,12 @@
 	import * as Table from '$lib/components/ui/table/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import * as Select from '$lib/components/ui/select';
-	import { type Filter, type FilterSelect, FilterTypeEnum, type InlineFilterSelect } from './filter';
+	import {
+		type Filter,
+		type FilterSelect,
+		FilterTypeEnum,
+		type InlineFilterSelect
+	} from './filter';
 	import { m } from '$lib/paraglide/messages';
 	import { page } from '$app/state';
 	import { decodeBase64UrlToJson } from '$lib/services/api.svelte';
@@ -55,7 +60,11 @@
 		columns: ColDef<TData, TValue>[];
 		filters?: Filter[];
 		refetch?: (state: TableState, queryString: string) => void;
-		selectionChange?: (rowSelection: RowSelectionState, all: boolean, rowsCopy: Map<string, TData> ) => void;
+		selectionChange?: (
+			rowSelection: RowSelectionState,
+			all: boolean,
+			rowsCopy: Map<string, TData>
+		) => void;
 		initialState?: InitialTableState;
 		paginationMode?: DataTableActionMode;
 		sortingMode?: DataTableActionMode;
@@ -86,7 +95,7 @@
 		pageSize: 30
 	});
 	let rowSelectionState = $state<RowSelectionState>({});
-	let selectedRowsCopies = $state(new Map<string, any>())
+	let selectedRowsCopies = $state(new Map<string, any>());
 	let filtersState = $state<ColumnFiltersState>([]);
 	let sortingState = $state<SortingState>([]);
 	let sizingState = $state<ColumnSizingState>({});
@@ -305,7 +314,7 @@
 				break;
 		}
 
-		if (columns.find((v) => (v.id == 'select'))) {
+		if (columns.find((v) => v.id == 'select')) {
 			tableOptions.onRowSelectionChange = (updater) => {
 				if (typeof updater === 'function') {
 					rowSelectionState = updater(rowSelectionState);
@@ -323,13 +332,13 @@
 	function syncSelectedRows() {
 		if (table) {
 			if (table.getIsAllPageRowsSelected()) {
-				selectedRowsCopies.clear()
+				selectedRowsCopies.clear();
 			} else {
 				for (const row of table.getRowModel().rows) {
 					if (rowSelectionState[row.id]) {
-					selectedRowsCopies.set(row.id, row.original)
+						selectedRowsCopies.set(row.id, row.original);
 					} else {
-					selectedRowsCopies.delete(row.id)
+						selectedRowsCopies.delete(row.id);
 					}
 				}
 			}
@@ -360,7 +369,7 @@
 			}
 			return value;
 		} else {
-			return filter.placeholder ?? filter.emptyValue ?? "";
+			return filter.placeholder ?? filter.emptyValue ?? '';
 		}
 	}
 </script>
@@ -370,50 +379,53 @@
 		{#if filters && filters.length > 0}
 			<div class="flex flex-col gap-2 overflow-auto lg:flex-row lg:items-center">
 				{#each filters as filter}
-					{#if filter.type === FilterTypeEnum.SELECT}
-						<Select.Root
-							type="single"
-							value={table.getColumn(filter.accessorKey)?.getFilterValue() as string}
-						>
-							<Select.Trigger>
-								{getFilterValue(filter, filter.accessorKey)}
-							</Select.Trigger>
-							<Select.Content>
-								<Select.Item
-									value=""
-									onclick={() => {
-										table && table.getColumn(filter.accessorKey)?.setFilterValue(null);
-									}}>{filter.emptyValue}</Select.Item
-								>
-								{#each filter.values as value}
+					{#if filter.accessorKey}
+						{#if filter.type === FilterTypeEnum.SELECT}
+							<Select.Root
+								type="single"
+								value={table.getColumn(filter.accessorKey)?.getFilterValue() as string}
+							>
+								<Select.Trigger>
+									{getFilterValue(filter, filter.accessorKey)}
+								</Select.Trigger>
+								<Select.Content>
 									<Select.Item
-										value={value.value as string}
+										value=""
 										onclick={() => {
-											if (table) {
-												const column = table.getColumn(filter.accessorKey);
-												if (column) {
-													column.setFilterValue(String(value.value));
-												} else {
-													console.error('COLUMN NOT FOUND', filter.accessorKey);
-												}
-											} else {
-												console.error('TABLE NOT INITIATED');
-											}
-										}}>{value.display}</Select.Item
+											table && table.getColumn(filter.accessorKey)?.setFilterValue(null);
+										}}>{filter.emptyValue}</Select.Item
 									>
-								{/each}
-							</Select.Content>
-						</Select.Root>
-					{:else if filter.type === FilterTypeEnum.STRING}
-						<Input
-							placeholder={filter.placeholder}
-							value={(table.getColumn(filter.accessorKey)?.getFilterValue() as string) ?? ''}
-							onchange={(e) => {
-								table && table.getColumn(filter.accessorKey)?.setFilterValue(e.currentTarget.value);
-							}}
-							onfocus={(e) => (e.target as HTMLInputElement)?.select()}
-							class="max-w-sm"
-						/>
+									{#each filter.values as value}
+										<Select.Item
+											value={value.value as string}
+											onclick={() => {
+												if (table) {
+													const column = table.getColumn(filter.accessorKey);
+													if (column) {
+														column.setFilterValue(String(value.value));
+													} else {
+														console.error('COLUMN NOT FOUND', filter.accessorKey);
+													}
+												} else {
+													console.error('TABLE NOT INITIATED');
+												}
+											}}>{value.display}</Select.Item
+										>
+									{/each}
+								</Select.Content>
+							</Select.Root>
+						{:else if filter.type === FilterTypeEnum.STRING}
+							<Input
+								placeholder={filter.placeholder}
+								value={(table.getColumn(filter.accessorKey)?.getFilterValue() as string) ?? ''}
+								onchange={(e) => {
+									table &&
+										table.getColumn(filter.accessorKey)?.setFilterValue(e.currentTarget.value);
+								}}
+								onfocus={(e) => (e.target as HTMLInputElement)?.select()}
+								class="max-w-sm"
+							/>
+						{/if}
 					{/if}
 				{/each}
 			</div>
@@ -430,9 +442,11 @@
 									class="relative border-r border-accent"
 								>
 									{@const filter = (header.column.columnDef as ColDef<TData>).filter}
-									{@const accessorKey = (header.column.columnDef as ColDef<TData>).accessorKey!}
+									{@const accessorKey = (header.column.columnDef as ColDef<TData>).accessorKey}
 									{#if !header.isPlaceholder}
-										{@const filterValue = table.getColumn(accessorKey)?.getFilterValue()}
+										{@const filterValue = accessorKey
+											? table.getColumn(accessorKey)?.getFilterValue()
+											: null}
 										<div class="flex flex-col py-2">
 											<div class="flex flex-row items-center gap-4">
 												<FlexRender
@@ -441,13 +455,11 @@
 												/>
 												{#if filter}
 													<Button
-														variant={filterValue
-															? 'default'
-															: 'ghost'}
+														variant={filterValue ? 'default' : 'ghost'}
 														onclick={() => {
 															if (filter.isOpen == undefined && filterValue) {
-																filter.isOpen = false
-																return
+																filter.isOpen = false;
+																return;
 															}
 															filter.isOpen = !filter.isOpen;
 														}}
@@ -457,15 +469,10 @@
 													</Button>
 												{/if}
 											</div>
-											{#if filter && (filter.isOpen || filter.isOpen == undefined && filterValue)}
+											{#if accessorKey && filter && (filter.isOpen || (filter.isOpen == undefined && filterValue))}
 												{#if filter.type === FilterTypeEnum.SELECT}
-													<Select.Root
-														type="single"
-														value={filterValue as string}
-													>
-														<Select.Trigger
-															class="w-full"
-														>
+													<Select.Root type="single" value={filterValue as string}>
+														<Select.Trigger class="w-full">
 															{getFilterValue(filter, accessorKey)}
 														</Select.Trigger>
 														<Select.Content>
@@ -526,7 +533,11 @@
 						{#each table.getRowModel().rows as row (row.id)}
 							<Table.Row data-state={row.getIsSelected() && 'selected'}>
 								{#each row.getVisibleCells() as cell}
-									<Table.Cell>
+									<Table.Cell
+										class={(cell.column.columnDef as ColDef<TData>).wordWrap
+											? 'whitespace-normal break-words'
+											: ''}
+									>
 										<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
 									</Table.Cell>
 								{/each}
@@ -568,11 +579,7 @@
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
-									<Button 
-										variant="outline"
-										tabindex={-1}
-										{...props}
-									>
+									<Button variant="outline" tabindex={-1} {...props}>
 										{m.column_visibility()}
 									</Button>
 								{/snippet}

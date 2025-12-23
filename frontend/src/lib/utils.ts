@@ -49,7 +49,15 @@ export function displayUserName(
 	listing = false
 ) {
 	if (listing) {
-		return `${pud.familyName} ${pud.firstName} ${pud.degreeBefore && pud.degreeBefore != '' ? ', ' + pud.degreeBefore : ''} ${pud.degreeAfter && pud.degreeAfter != '' ? ', ' + pud.degreeAfter : ''}`;
+		const degrees = [];
+		if (pud.degreeBefore != '') {
+			degrees.push(pud.degreeBefore);
+		}
+		if (pud.degreeAfter != '') {
+			degrees.push(pud.degreeAfter);
+		}
+
+		return `${pud.familyName} ${pud.firstName} ${degrees.length != 0 ? `(${degrees.join(', ')})` : ''}`;
 	}
 
 	return `${pud.degreeBefore} ${pud.firstName} ${pud.familyName}${pud.degreeAfter && pud.degreeAfter != '' ? ', ' + pud.degreeAfter : ''}`;

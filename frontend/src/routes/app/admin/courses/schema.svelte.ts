@@ -5,13 +5,13 @@ import {
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
-import { CourseUserRoleEnum, type CourseUserDTO } from '$lib/api_types';
+import { SemesterEnum, type CourseListItemDTO } from '$lib/api_types';
 import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import { enumToOptions } from '$lib/utils';
 import type { InitialTableState } from '@tanstack/table-core';
 
-export const searchParam = 'classuseradd';
+export const searchParam = 'search';
 
 export const initialState: InitialTableState = {
 	pagination: {
@@ -20,32 +20,7 @@ export const initialState: InitialTableState = {
 	}
 };
 
-export const filters: Filter[] = [
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'username',
-		placeholder: m.filter_username()
-	},
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'firstName',
-		placeholder: m.filter_firstname()
-	},
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'familyName',
-		placeholder: m.filter_lastname()
-	},
-	{
-		type: FilterTypeEnum.SELECT,
-		accessorKey: 'roles',
-		values: enumToOptions(CourseUserRoleEnum, m.course_user_role_enum),
-		emptyValue: m.no_filter(),
-		placeholder: m.filter_role()
-	}
-];
-
-export const columns: ColDef<CourseUserDTO>[] = [
+export const columns: ColDef<CourseListItemDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -76,72 +51,69 @@ export const columns: ColDef<CourseUserDTO>[] = [
 	// 	enableSorting: false,
 	// 	enableHiding: false
 	// },
-
 	{
-		accessorKey: 'username',
-		columnName: m.user_username(),
+		accessorKey: 'name',
+		columnName: m.course_name(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.user_username(),
+				name: m.course_name(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
-		accessorKey: 'familyName',
-		columnName: m.user_family_name(),
+		accessorKey: 'shortname',
+		columnName: m.course_shortname(),
+		header: m.course_shortname(),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
+	},
+	{
+		accessorKey: 'year',
+		columnName: m.academic_year(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.user_family_name(),
+				name: m.academic_year(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
-	},
-	{
-		accessorKey: 'firstName',
-		columnName: m.user_first_name(),
-		header: m.user_first_name()
-	},
-	{
-		accessorKey: 'degreeBefore',
-		columnName: m.user_degree_before(),
-		header: m.user_degree_before()
-	},
-	{
-		accessorKey: 'degreeAfter',
-		columnName: m.user_degree_after(),
-		header: m.user_degree_after()
-	},
-	{
-		accessorKey: 'email',
-		columnName: m.user_email(),
-		header: m.user_email()
-	},
-	{
-		accessorKey: 'roles',
-		columnName: m.user_roles(),
-		header: m.user_roles(),
+			}),
 		cell: ({ row }) => {
-			return row.original.roles.map((r) => m.course_user_role_enum({ value: r })).join(', ');
+			return `${row.original.year}/${row.original.year + 1}`;
+		},
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
+	},
+	{
+		accessorKey: 'semester',
+		columnName: m.semester(),
+		header: m.semester(),
+		cell: ({ row }) => {
+			return m.semester_enum({ value: row.original.semester });
+		},
+		filter: {
+			type: FilterTypeEnum.SELECT,
+			values: enumToOptions(SemesterEnum),
+			emptyValue: m.no_filter()
 		}
 	},
 	{
 		header: m.actions(),
 		columnName: m.actions(),
-		cell: ({ row, column }) => {
-			return renderComponent(DataTableActions, {
-				id: row.original.id,
-				meta: column.columnDef.meta
-			});
+		cell: ({ row }) => {
+			return renderComponent(DataTableActions, { id: row.original.id });
 		},
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam
-};
+});

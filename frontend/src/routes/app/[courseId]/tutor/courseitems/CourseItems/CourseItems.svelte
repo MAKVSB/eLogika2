@@ -7,7 +7,7 @@
 	} from '$lib/api_types';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { DataTable } from '$lib/components/ui/data-table';
-	import { initialState, tableConfig } from './schema';
+	import { initialState, tableConfig } from './schema.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';

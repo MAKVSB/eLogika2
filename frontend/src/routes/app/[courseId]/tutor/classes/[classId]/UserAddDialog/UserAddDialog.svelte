@@ -8,7 +8,7 @@
 	} from '$lib/api_types';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { API } from '$lib/services/api.svelte';
-	import { tableConfig } from './schema';
+	import { tableConfig } from './schema.svelte';
 	import { DataTable } from '$lib/components/ui/data-table';
 	import { invalidateAll } from '$app/navigation';
 	import { DataTableSearchParams } from '$lib/api_types_static';
@@ -40,7 +40,7 @@
 				})
 					.then((res) => {
 						invalidateAll();
-						toast.success("Student successfully added")
+						toast.success('Student successfully added');
 					})
 					.catch(() => {});
 
@@ -71,7 +71,7 @@
 	});
 </script>
 
-<Dialog.Content class="max-h-full w-300 overflow-scroll sm:max-h-[90%] sm:max-w-[90%]">
+<Dialog.Content class="w-300 max-h-full overflow-scroll sm:max-h-[90%] sm:max-w-[90%]">
 	<Dialog.Header>
 		<Dialog.Title>Add tutor to class</Dialog.Title>
 	</Dialog.Header>

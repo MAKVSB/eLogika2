@@ -11,7 +11,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { GradeExportRequestSchema } from '$lib/schemas_static.js';
 	import { API } from '$lib/services/api.svelte.js';
-	import { enumToOptions } from '$lib/utils.js';
+	import { cn, enumToOptions } from '$lib/utils.js';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 
@@ -89,7 +89,7 @@
 				const a = document.createElement('a');
 				const objectUrl = URL.createObjectURL(res);
 				a.href = objectUrl;
-				a.download = "export";
+				a.download = 'export';
 				document.body.appendChild(a);
 				a.click();
 				// Cleanup
@@ -103,7 +103,6 @@
 			toast.success('Export succesfull');
 		});
 	}
-
 </script>
 
 {#snippet exportButton()}
@@ -113,9 +112,7 @@
 <div class="flex flex-col gap-8">
 	<div class="flex flex-col gap-4">
 		<div class="flex flex-row justify-between">
-			<h1 class="text-2xl">
-				Course items:
-			</h1>
+			<h1 class="text-2xl">Course items:</h1>
 		</div>
 		<CourseItems canGroup={true} courseId={page.params.courseId} mode={StudyFormEnum.FULLTIME}
 		></CourseItems>
@@ -123,37 +120,50 @@
 		></CourseItems>
 	</div>
 	<div class="flex flex-col gap-4">
-		<div class="flex flex-row justify-between">
-			<h1 class="text-2xl">{m.courseitems_export()}</h1>
-		</div>
-		<Form.Root bind:form onsubmit={handleSubmit} additionalButtons={exportButton} hideDefaultbutton>
-			<Form.MultiSelect
-				title={m.export_items_select()}
-				id="export_select"
-				name="export_select"
-				class="col-span-2"
-				wide={true}
-				bind:value={form.fields.courseItems}
-				error={form.errors.courseItems}
-				bind:options={options}
-			></Form.MultiSelect>
-			<div class="grid grid-cols-2">
-				<Form.Checkbox
-					title={m.export_sum_points()}
-					id="sumup"
-					name="sumup"
-					bind:value={form.fields.sumUp}
-					error={form.errors.sumUp}
-				></Form.Checkbox>
-				<Form.SingleSelect
-					title={m.export_rounding()}
-					id="roundmode"
-					name="roundmode"
-					options={enumToOptions(RoundingMode, m.rounding_mode_enum)}
-					bind:value={form.fields.roundMode}
-					error={form.errors.roundMode}
-				></Form.SingleSelect>
+		<div
+			class={cn(
+				'flex w-full flex-col gap-4 rounded-lg border px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current',
+				'bg-card border-yellow-500 text-yellow-500 *:data-[slot=alert-description]:text-yellow-500/90 [&>svg]:text-current'
+			)}
+		>
+			<div class="flex flex-row justify-between">
+				<h1 class="text-xl">{m.courseitems_export()}</h1>
 			</div>
-		</Form.Root>
+			<Form.Root
+				bind:form
+				onsubmit={handleSubmit}
+				additionalButtons={exportButton}
+				hideDefaultbutton
+				class="text-accent-foreground flex"
+			>
+				<Form.MultiSelect
+					title={m.export_items_select()}
+					id="export_select"
+					name="export_select"
+					class="col-span-2"
+					wide={true}
+					bind:value={form.fields.courseItems}
+					error={form.errors.courseItems}
+					bind:options
+				></Form.MultiSelect>
+				<div class="grid grid-cols-2">
+					<Form.Checkbox
+						title={m.export_sum_points()}
+						id="sumup"
+						name="sumup"
+						bind:value={form.fields.sumUp}
+						error={form.errors.sumUp}
+					></Form.Checkbox>
+					<Form.SingleSelect
+						title={m.export_rounding()}
+						id="roundmode"
+						name="roundmode"
+						options={enumToOptions(RoundingMode, m.rounding_mode_enum)}
+						bind:value={form.fields.roundMode}
+						error={form.errors.roundMode}
+					></Form.SingleSelect>
+				</div>
+			</Form.Root>
+		</div>
 	</div>
 </div>

@@ -5,10 +5,11 @@ import {
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import { type CourseUserDTO } from '$lib/api_types';
-import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import DataTableActions from './data-table-actions.svelte';
 import type { InitialTableState } from '@tanstack/table-core';
+import { displayUserName } from '$lib/utils';
 
 export const searchParam = 'createInstanceSearch';
 
@@ -18,8 +19,6 @@ export const initialState: InitialTableState = {
 		pageSize: 30
 	}
 };
-
-export const filters: Filter[] = [];
 
 export const columns: ColDef<CourseUserDTO>[] = $state([
 	{
@@ -49,34 +48,19 @@ export const columns: ColDef<CourseUserDTO>[] = $state([
 	},
 	{
 		accessorKey: 'familyName',
-		columnName: m.user_family_name(),
+		columnName: m.user_full_name(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.user_family_name(),
+				name: m.user_full_name(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
 			}),
 		filter: {
 			type: FilterTypeEnum.STRING
+		},
+		cell: ({ row }) => {
+			return displayUserName(row.original, true);
 		}
-	},
-	{
-		accessorKey: 'firstName',
-		columnName: m.user_first_name(),
-		header: m.user_first_name(),
-		filter: {
-			type: FilterTypeEnum.STRING
-		}
-	},
-	{
-		accessorKey: 'degreeBefore',
-		columnName: m.user_degree_before(),
-		header: m.user_degree_before()
-	},
-	{
-		accessorKey: 'degreeAfter',
-		columnName: m.user_degree_after(),
-		header: m.user_degree_after()
 	},
 	{
 		accessorKey: 'email',
@@ -97,9 +81,8 @@ export const columns: ColDef<CourseUserDTO>[] = $state([
 	}
 ]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam
-};
+});

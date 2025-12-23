@@ -109,9 +109,9 @@ export const columns: ColDef<TestListItemDTO>[] = $state([
 	}
 ]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
 	filters,
 	initialState,
 	searchParam
-};
+});

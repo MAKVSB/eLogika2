@@ -6,7 +6,7 @@ import {
 } from '$lib/components/ui/data-table/index.js';
 import DataTableByUser from '$lib/components/ui/data-table/data-table-by-user.svelte';
 import type { AutoBonusAsssignmentDTO } from '$lib/api_types';
-import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import type { InitialTableState } from '@tanstack/table-core';
 import DataTablePointsInput from './data-table-points-input.svelte';
@@ -21,8 +21,6 @@ export const initialState: InitialTableState = {
 		pageSize: 30
 	}
 };
-
-export const filters: Filter[] = [];
 
 export const columns: ColDef<AutoBonusAsssignmentDTO>[] = $state([
 	{
@@ -46,8 +44,7 @@ export const columns: ColDef<AutoBonusAsssignmentDTO>[] = $state([
 				onclick: column.getToggleSortingHandler()
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING,
-			placeholder: m.filter_title()
+			type: FilterTypeEnum.STRING
 		},
 		cell: ({ row }) => {
 			return row.original.student.username;
@@ -63,8 +60,7 @@ export const columns: ColDef<AutoBonusAsssignmentDTO>[] = $state([
 				onclick: column.getToggleSortingHandler()
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING,
-			placeholder: m.filter_title()
+			type: FilterTypeEnum.STRING
 		},
 		accessorFn: (row) => displayUserName(row.student, true),
 		cell: ({ row }) => {
@@ -98,13 +94,12 @@ export const columns: ColDef<AutoBonusAsssignmentDTO>[] = $state([
 	}
 ]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam,
 	paginationMode: DataTableActionMode.FRONTEND,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND,
 	columnHiding: true
-};
+});

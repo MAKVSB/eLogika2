@@ -14,8 +14,8 @@
 	} = $props();
 </script>
 
-<div class="flex justify-between">
-	{index ?? ""}
+<div class="align-center flex items-center gap-2">
+	{index}
 	<Button variant="outline" onclick={row.getToggleExpandedHandler()}>
 		{#if row.getIsExpanded()}
 			<ChevronsDownIcon />

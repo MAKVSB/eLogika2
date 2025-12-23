@@ -5,23 +5,21 @@ import {
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
-import { type Filter } from '$lib/components/ui/data-table/filter';
-import type { CategoryListItemDTO } from '$lib/api_types';
+import { type TermDTO } from '$lib/api_types';
 import { m } from '$lib/paraglide/messages';
+import DataTableDateRange from '$lib/components/ui/data-table/data-table-date-range.svelte';
 import type { InitialTableState } from '@tanstack/table-core';
 
-export const searchParam = 'search';
+export const searchParam = 'termsearch';
 
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
+		pageSize: 50
 	}
 };
 
-export const filters: Filter[] = [];
-
-export const columns: ColDef<CategoryListItemDTO>[] = [
+export const columns: ColDef<TermDTO>[] = [
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -54,38 +52,64 @@ export const columns: ColDef<CategoryListItemDTO>[] = [
 	// },
 	{
 		accessorKey: 'name',
-		columnName: m.category_name(),
+		columnName: m.term_name(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.category_name(),
+				name: m.term_name(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
 			})
 	},
 	{
-		accessorKey: 'chapterId',
-		columnName: m.category_chapter(),
-		header: ({ column }) =>
-			renderComponent(SortButton, {
-				name: m.category_chapter(),
-				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
-			}),
+		accessorKey: 'activeFrom',
+		columnName: m.term_active(),
+		header: m.term_active(),
 		cell: ({ row }) => {
-			return row.original.chapterName;
+			return renderComponent(DataTableDateRange, {
+				start: row.original.activeFrom,
+				end: row.original.activeTo
+			});
 		}
 	},
 	{
-		accessorKey: 'stepsCount',
-		columnName: m.category_steps_count(),
-		header: m.category_steps_count()
+		accessorKey: 'signInFrom',
+		columnName: m.term_signin(),
+		header: m.term_signin(),
+		cell: ({ row }) => {
+			return renderComponent(DataTableDateRange, {
+				start: row.original.signInFrom,
+				end: row.original.signInTo
+			});
+		}
+	},
+	{
+		accessorKey: 'signOutFrom',
+		columnName: m.term_signout(),
+		header: m.term_signout(),
+		cell: ({ row }) => {
+			return renderComponent(DataTableDateRange, {
+				start: row.original.signOutFrom,
+				end: row.original.signOutTo
+			});
+		}
+	},
+	{
+		accessorKey: 'studentsMax',
+		columnName: m.term_maximumstudents(),
+		header: m.term_maximumstudents()
+	},
+	{
+		accessorKey: 'studentsJoined',
+		columnName: m.term_signed_students(),
+		header: m.term_signed_students()
 	},
 	{
 		header: m.actions(),
 		columnName: m.actions(),
-		cell: ({ row }) => {
+		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
-				id: row.original.id
+				id: row.original.id,
+				meta: column.columnDef.meta
 			});
 		},
 		enableHiding: false,
@@ -93,9 +117,8 @@ export const columns: ColDef<CategoryListItemDTO>[] = [
 	}
 ];
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam
-};
+});

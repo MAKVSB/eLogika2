@@ -5,24 +5,22 @@ import {
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
-import { type TermDTO } from '$lib/api_types';
-import { type Filter } from '$lib/components/ui/data-table/filter';
+import { type CourseUserDTO } from '$lib/api_types';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
-import DataTableDateRange from '$lib/components/ui/data-table/data-table-date-range.svelte';
 import type { InitialTableState } from '@tanstack/table-core';
+import { displayUserName } from '$lib/utils';
 
-export const searchParam = 'termsearch';
+export const searchParam = 'usersearch';
 
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 50
+		pageSize: 30
 	}
 };
 
-export const filters: Filter[] = [];
-
-export const columns: ColDef<TermDTO>[] = [
+export const columns: ColDef<CourseUserDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -53,58 +51,40 @@ export const columns: ColDef<TermDTO>[] = [
 	// 	enableSorting: false,
 	// 	enableHiding: false
 	// },
+
 	{
-		accessorKey: 'name',
-		columnName: m.term_name(),
+		accessorKey: 'username',
+		columnName: m.user_username(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.term_name(),
+				name: m.user_username(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
-	},
-	{
-		accessorKey: 'activeFrom',
-		columnName: m.term_active(),
-		header: m.term_active(),
-		cell: ({ row }) => {
-			return renderComponent(DataTableDateRange, {
-				start: row.original.activeFrom,
-				end: row.original.activeTo
-			});
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
 		}
 	},
 	{
-		accessorKey: 'signInFrom',
-		columnName: m.term_signin(),
-		header: m.term_signin(),
+		accessorKey: 'familyName',
+		columnName: m.user_full_name(),
+		header: ({ column }) =>
+			renderComponent(SortButton, {
+				name: m.user_full_name(),
+				sorted: column.getIsSorted(),
+				onclick: column.getToggleSortingHandler()
+			}),
 		cell: ({ row }) => {
-			return renderComponent(DataTableDateRange, {
-				start: row.original.signInFrom,
-				end: row.original.signInTo
-			});
+			return displayUserName(row.original, true);
+		},
+		filter: {
+			type: FilterTypeEnum.STRING
 		}
 	},
 	{
-		accessorKey: 'signOutFrom',
-		columnName: m.term_signout(),
-		header: m.term_signout(),
-		cell: ({ row }) => {
-			return renderComponent(DataTableDateRange, {
-				start: row.original.signOutFrom,
-				end: row.original.signOutTo
-			});
-		}
-	},
-	{
-		accessorKey: 'studentsMax',
-		columnName: m.term_maximumstudents(),
-		header: m.term_maximumstudents()
-	},
-	{
-		accessorKey: 'studentsJoined',
-		columnName: m.term_signed_students(),
-		header: m.term_signed_students()
+		accessorKey: 'email',
+		columnName: m.user_email(),
+		header: m.user_email()
 	},
 	{
 		header: m.actions(),
@@ -118,11 +98,10 @@ export const columns: ColDef<TermDTO>[] = [
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam
-};
+});

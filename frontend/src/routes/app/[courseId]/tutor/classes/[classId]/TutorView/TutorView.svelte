@@ -3,7 +3,7 @@
 	import type { ClassUserDTO, RemoveTutorRequest, RemoveTutorResponse } from '$lib/api_types';
 	import { DataTable } from '$lib/components/ui/data-table';
 	import { API } from '$lib/services/api.svelte';
-	import { tableConfig } from './schema';
+	import { tableConfig } from './schema.svelte';
 
 	const actionsColumn = tableConfig.columns.find((c) => c.id == 'actions');
 	if (actionsColumn) {

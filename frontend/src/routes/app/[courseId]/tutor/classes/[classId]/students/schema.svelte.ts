@@ -5,12 +5,13 @@ import {
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
-import { type Filter } from '$lib/components/ui/data-table/filter';
-import type { CategoryListItemDTO } from '$lib/api_types';
+import { type ClassUserDTO } from '$lib/api_types';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import type { InitialTableState } from '@tanstack/table-core';
+import { displayUserName } from '$lib/utils';
 
-export const searchParam = 'category_search';
+export const searchParam = 'search';
 
 export const initialState: InitialTableState = {
 	pagination: {
@@ -19,9 +20,7 @@ export const initialState: InitialTableState = {
 	}
 };
 
-export const filters: Filter[] = [];
-
-export const columns: ColDef<CategoryListItemDTO>[] = [
+export const columns: ColDef<ClassUserDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -52,37 +51,57 @@ export const columns: ColDef<CategoryListItemDTO>[] = [
 	// 	enableSorting: false,
 	// 	enableHiding: false
 	// },
+
 	{
-		accessorKey: 'name',
-		columnName: m.category_name(),
+		accessorKey: 'username',
+		columnName: m.user_username(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.category_name(),
+				name: m.user_username(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
-		accessorKey: 'stepsCount',
-		columnName: m.category_steps_count(),
-		header: m.category_steps_count()
+		accessorKey: 'familyName',
+		columnName: m.user_full_name(),
+		header: ({ column }) =>
+			renderComponent(SortButton, {
+				name: m.user_full_name(),
+				sorted: column.getIsSorted(),
+				onclick: column.getToggleSortingHandler()
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
+		},
+		cell: ({ row }) => {
+			return displayUserName(row.original, true);
+		}
+	},
+	{
+		accessorKey: 'email',
+		columnName: m.user_email(),
+		header: m.user_email()
 	},
 	{
 		header: m.actions(),
 		columnName: m.actions(),
-		cell: ({ row }) => {
+		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
-				id: row.original.id
+				id: row.original.id,
+				meta: column.columnDef.meta
 			});
 		},
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam
-};
+});

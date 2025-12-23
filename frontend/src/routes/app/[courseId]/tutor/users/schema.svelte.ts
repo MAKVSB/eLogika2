@@ -6,9 +6,9 @@ import {
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import { CourseUserRoleEnum, type CourseUserDTO } from '$lib/api_types';
-import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
-import { enumToOptions } from '$lib/utils';
+import { displayUserName, enumToOptions } from '$lib/utils';
 import DataTableRoles from '$lib/components/ui/data-table/data-table-roles.svelte';
 import GlobalState from '$lib/shared.svelte';
 import type { InitialTableState } from '@tanstack/table-core';
@@ -22,32 +22,7 @@ export const initialState: InitialTableState = {
 	}
 };
 
-export const filters: Filter[] = [
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'username',
-		placeholder: m.filter_username()
-	},
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'firstName',
-		placeholder: m.filter_firstname()
-	},
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'familyName',
-		placeholder: m.filter_lastname()
-	},
-	{
-		type: FilterTypeEnum.SELECT,
-		accessorKey: 'roles',
-		values: enumToOptions(CourseUserRoleEnum, m.course_user_role_enum),
-		emptyValue: m.no_filter(),
-		placeholder: m.filter_role()
-	}
-];
-
-export const columns: ColDef<CourseUserDTO>[] = [
+export const columns: ColDef<CourseUserDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -87,32 +62,26 @@ export const columns: ColDef<CourseUserDTO>[] = [
 				name: m.user_username(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
 		accessorKey: 'familyName',
-		columnName: m.user_family_name(),
+		columnName: m.user_full_name(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.user_family_name(),
+				name: m.user_full_name(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
-	},
-	{
-		accessorKey: 'firstName',
-		columnName: m.user_first_name(),
-		header: m.user_first_name()
-	},
-	{
-		accessorKey: 'degreeBefore',
-		columnName: m.user_degree_before(),
-		header: m.user_degree_before()
-	},
-	{
-		accessorKey: 'degreeAfter',
-		columnName: m.user_degree_after(),
-		header: m.user_degree_after()
+			}),
+		cell: ({ row }) => {
+			return displayUserName(row.original, true);
+		},
+		filter: {
+			type: FilterTypeEnum.STRING
+		}
 	},
 	{
 		accessorKey: 'email',
@@ -131,7 +100,12 @@ export const columns: ColDef<CourseUserDTO>[] = [
 				showButtons: GlobalState.activeRole == CourseUserRoleEnum.ADMIN
 			});
 		},
-		id: 'roles'
+		id: 'roles',
+		filter: {
+			type: FilterTypeEnum.SELECT,
+			values: enumToOptions(CourseUserRoleEnum, m.course_user_role_enum),
+			emptyValue: m.no_filter()
+		}
 	},
 	{
 		accessorKey: 'studyForm',
@@ -153,11 +127,10 @@ export const columns: ColDef<CourseUserDTO>[] = [
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam
-};
+});

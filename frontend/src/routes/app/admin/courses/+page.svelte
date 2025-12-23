@@ -1,6 +1,6 @@
 <script lang="ts">
 	import DataTable from '$lib/components/ui/data-table/data-table-component.svelte';
-	import { tableConfig } from './schema';
+	import { tableConfig } from './schema.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import type { CourseListItemDTO } from '$lib/api_types';
 	import { base } from '$app/paths';
@@ -18,7 +18,6 @@
 
 	let rowItems: CourseListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
-
 </script>
 
 <div class="flex flex-row justify-between">
@@ -27,4 +26,4 @@
 		<Button href="{base}/app/admin/courses/0">Add course</Button>
 	</div>
 </div>
-<DataTable data={rowItems} {rowCount} {...tableConfig}/>
+<DataTable data={rowItems} {rowCount} {...tableConfig} />

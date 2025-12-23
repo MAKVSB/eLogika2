@@ -20,14 +20,6 @@ export const initialState: InitialTableState = {
 	}
 };
 
-export const filters: Filter[] = [
-	{
-		type: FilterTypeEnum.STRING,
-		accessorKey: 'title',
-		placeholder: m.filter_title()
-	}
-];
-
 export const columns: ColDef<AnnouncementListItemDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
@@ -109,9 +101,8 @@ export const columns: ColDef<AnnouncementListItemDTO>[] = $state([
 	}
 ]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam
-};
+});

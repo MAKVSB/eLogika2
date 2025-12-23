@@ -5,9 +5,8 @@ import {
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
-import DataTableTutors from './data-table-tutors.svelte';
-import type { ClassListItemDTO } from '$lib/api_types';
-import { type Filter } from '$lib/components/ui/data-table/filter';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
+import type { CategoryListItemDTO } from '$lib/api_types';
 import { m } from '$lib/paraglide/messages';
 import type { InitialTableState } from '@tanstack/table-core';
 
@@ -20,9 +19,7 @@ export const initialState: InitialTableState = {
 	}
 };
 
-export const filters: Filter[] = [];
-
-export const columns: ColDef<ClassListItemDTO>[] = [
+export const columns: ColDef<CategoryListItemDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -53,87 +50,52 @@ export const columns: ColDef<ClassListItemDTO>[] = [
 	// 	enableSorting: false,
 	// 	enableHiding: false
 	// },
-
 	{
 		accessorKey: 'name',
-		columnName: m.classes_name(),
+		columnName: m.category_name(),
 		header: ({ column }) =>
 			renderComponent(SortButton, {
-				name: m.classes_name(),
+				name: m.category_name(),
 				sorted: column.getIsSorted(),
 				onclick: column.getToggleSortingHandler()
-			})
-	},
-	{
-		accessorKey: 'tutors',
-		columnName: m.classes_tutors(),
-		header: m.classes_tutors(),
-		cell: ({ row }) => {
-			return renderComponent(DataTableTutors, { tutors: row.original.tutors });
+			}),
+		filter: {
+			type: FilterTypeEnum.STRING
 		}
 	},
 	{
-		accessorKey: 'room',
-		columnName: m.classes_room(),
-		header: m.classes_room()
-	},
-	{
-		accessorKey: 'type',
-		columnName: m.classes_type(),
-		header: m.classes_type(),
+		accessorKey: 'chapterId',
+		columnName: m.category_chapter(),
+		header: ({ column }) =>
+			renderComponent(SortButton, {
+				name: m.category_chapter(),
+				sorted: column.getIsSorted(),
+				onclick: column.getToggleSortingHandler()
+			}),
 		cell: ({ row }) => {
-			return m.class_type_enum({ value: row.original.type });
+			return row.original.chapterName;
 		}
 	},
 	{
-		accessorKey: 'studyForm',
-		columnName: m.classes_studyform(),
-		header: m.classes_studyform(),
-		cell: ({ row }) => {
-			return m.study_form_enum({ value: row.original.studyForm });
-		}
-	},
-	{
-		accessorKey: 'timeFrom',
-		columnName: m.classes_timefromto(),
-		header: m.classes_timefromto(),
-		cell: ({ row }) => {
-			return `${row.original.timeFrom} - ${row.original.timeTo}`;
-		}
-	},
-	{
-		accessorKey: 'day',
-		columnName: m.classes_day(),
-		header: m.classes_day(),
-		cell: ({ row }) => {
-			return m.week_day_enum({ value: row.original.day });
-		}
-	},
-	{
-		accessorKey: 'weekParity',
-		columnName: m.classes_weekparity(),
-		header: m.classes_weekparity(),
-		cell: ({ row }) => {
-			return m.week_parity_enum({ value: row.original.weekParity });
-		}
+		accessorKey: 'stepsCount',
+		columnName: m.category_steps_count(),
+		header: m.category_steps_count()
 	},
 	{
 		header: m.actions(),
 		columnName: m.actions(),
-		cell: ({ row, column }) => {
+		cell: ({ row }) => {
 			return renderComponent(DataTableActions, {
-				id: row.original.id,
-				meta: column.columnDef.meta
+				id: row.original.id
 			});
 		},
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
-export const tableConfig: TableConfig = {
+export const tableConfig: TableConfig = $state({
 	columns,
-	filters,
 	initialState,
 	searchParam
-};
+});
