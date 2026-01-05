@@ -49,8 +49,8 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 					},
 					{
 						accessorKey: 'courseItemName',
-						columnName: 'Course item name',
-						header: 'Course item name'
+						columnName: m.courseitem(),
+						header: m.courseitem()
 					},
 					{
 						accessorKey: 'termName',

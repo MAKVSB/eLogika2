@@ -40,12 +40,8 @@
 	"menu_tutor_categories": "Categories management",
 	"conjunctions_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=NC": "Necessary conjunction",
 				"value=SC": "Sufficient conjunction",
@@ -57,12 +53,8 @@
 	],
 	"conjunctions_enum_description": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=NC": "Only questions that use all the selected steps and no others",
 				"value=SC": "Only questions that use all the selected steps, and others",
@@ -107,12 +99,8 @@
 	"answer_add": "Add answer",
 	"block_category_filter_steps_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=ALL": "All questions",
 				"value=S": "Selected steps",
@@ -151,12 +139,8 @@
 	"template_loading": "Loading data for template creation",
 	"study_form_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=FULLTIME": "Fulltime",
 				"value=COMBINED": "Combined",
@@ -197,12 +181,8 @@
 	"template_block_answerdistribution": "Answer distribution",
 	"question_format_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=ABCD": "Selection",
 				"value=OPEN": "Open answer"
@@ -211,12 +191,8 @@
 	],
 	"answer_distribution_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=EXACTLY_ONE_CORRECT": "Exactly 1 correct",
 				"value=MINIMUM_ONE_CORRECT": "Minimum 1 correct",
@@ -232,12 +208,8 @@
 	"question_assignment": "Assignment",
 	"question_type_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=EXAM": "Main",
 				"value=PRACTISE": "Practise",
@@ -256,12 +228,8 @@
 	"menu_tutor_classes": "Classes",
 	"class_type_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=P": "Lecture",
 				"value=C": "Excercise",
@@ -272,12 +240,8 @@
 	],
 	"week_day_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=1": "Monday",
 				"value=2": "Tuesday",
@@ -299,12 +263,8 @@
 	],
 	"week_parity_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=BOTH": "Every week",
 				"value=EVEN": "Even weeks",
@@ -315,12 +275,8 @@
 	],
 	"semester_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=SUMMER": "Summer",
 				"value=WINTER": "Winter",
@@ -330,12 +286,8 @@
 	],
 	"test_instance_state_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=READY": "Ready",
 				"value=ACTIVE": "Active",
@@ -347,12 +299,8 @@
 	],
 	"user_type_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=NORMAL": "Normal",
 				"value=ADMIN": "Admin",
@@ -362,12 +310,8 @@
 	],
 	"course_item_type_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=GROUP": "Group",
 				"value=TEST": "Test",
@@ -378,12 +322,8 @@
 	],
 	"test_instance_event_type_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=PAGELOAD": "Page load",
 				"value=NETWORKERROR": "Network error",
@@ -412,12 +352,8 @@
 	],
 	"course_user_role_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=ADMIN": "Admin",
 				"value=SECRETARY": "Secretary",
@@ -512,12 +448,8 @@
 	"course_item_points_min_max": "Points",
 	"yes_no": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=true": "Yes",
 				"value=false": "No"
@@ -548,12 +480,8 @@
 	"term_allowed_tries": "Number of allowed tries",
 	"evaluate_by_attempt_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=BEST": "Best",
 				"value=LAST": "Last",
@@ -576,12 +504,8 @@
 	"menu_tutor_courseitems": "Tests and activities",
 	"print_test": [
 		{
-			"declarations": [
-				"input type"
-			],
-			"selectors": [
-				"type"
-			],
+			"declarations": ["input type"],
+			"selectors": ["type"],
 			"match": {
 				"type=single": "Print test",
 				"type=*": "Print tests"
@@ -590,12 +514,8 @@
 	],
 	"test_reevaluate": [
 		{
-			"declarations": [
-				"input type"
-			],
-			"selectors": [
-				"type"
-			],
+			"declarations": ["input type"],
+			"selectors": ["type"],
 			"match": {
 				"type=single": "Reevaluate test",
 				"type=*": "Reevaluate tests"
@@ -653,12 +573,8 @@
 	"testinstance_editor_answers_correct": "Correct answers",
 	"testinstance_editor_recognizer_toggle": [
 		{
-			"declarations": [
-				"input open"
-			],
-			"selectors": [
-				"open"
-			],
+			"declarations": ["input open"],
+			"selectors": ["open"],
 			"match": {
 				"open=true": "Hide answer sheets",
 				"open=false": "Show answer sheets"
@@ -689,12 +605,8 @@
 	"user_token_revoke_confirm": "All external aplications using this token will stop working.",
 	"test_instance_form_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=OFFLINE": "Paper test",
 				"value=ONLINE": "Online test",
@@ -746,12 +658,8 @@
 	"term_print_signed_students": "Print a list of signed students",
 	"rounding_mode_enum": [
 		{
-			"declarations": [
-				"input value"
-			],
-			"selectors": [
-				"value"
-			],
+			"declarations": ["input value"],
+			"selectors": ["value"],
 			"match": {
 				"value=NOROUNDING": "No rounding",
 				"value=ROUND": "Round",
@@ -775,12 +683,8 @@
 	"course_description": "Course description",
 	"color": [
 		{
-			"declarations": [
-				"input color"
-			],
-			"selectors": [
-				"color"
-			],
+			"declarations": ["input color"],
+			"selectors": ["color"],
 			"match": {
 				"color=red": "Red",
 				"color=green": "Green",
@@ -826,5 +730,6 @@
 	"term_sign_required": "Sign-in required",
 	"questions_add": "Add question",
 	"menu_support_create": "Create support ticket",
-	"menu_support_view": "View support tickets"
+	"menu_support_view": "View support tickets",
+	"courseitem": "Test/Activity"
 }

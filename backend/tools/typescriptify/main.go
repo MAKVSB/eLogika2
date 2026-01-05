@@ -220,6 +220,7 @@ func main() {
 		Add(autobonusHandlers.AutoBonusSetCourseItemsRequest{}).
 		Add(autobonusHandlers.AutoBonusSetCourseItemsResponse{}).
 		Add(exportHandlers.GradeExportRequest{}).
+		Add(exportHandlers.TermGradeExportRequest{}).
 		Add(common.ErrorResponse{})
 
 	// TODO: maybe remove once handlers exists

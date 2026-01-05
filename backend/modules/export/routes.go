@@ -8,4 +8,5 @@ import (
 
 func RegisterRoutes(rg *gin.RouterGroup) {
 	rg.POST("courses/:courseId/export/grades", wrappers.WithUserDataRole(handlers.ExportGrades))
+	rg.POST("courses/:courseId/export/term", wrappers.WithUserDataRole(handlers.ExportTermGrades))
 }
