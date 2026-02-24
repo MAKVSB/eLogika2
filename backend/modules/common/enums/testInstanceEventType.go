@@ -27,7 +27,7 @@ const (
 
 	TestInstanceEventTypeQuestionUpdate      TestInstanceEventTypeEnum = "QUESTIONUPDATE"
 	TestInstanceEventTypeQuestionSwitched    TestInstanceEventTypeEnum = "QUESTIONSWITCHED"
-	TestInstanceEventTypeQuestionInvalidIP   TestInstanceEventTypeEnum = "INVALIDIP"
+	TestInstanceEventTypeInvalidIP           TestInstanceEventTypeEnum = "INVALIDIP"
 	TestInstanceEventTypeBonusPointsModified TestInstanceEventTypeEnum = "BONUSPOINTS"
 )
 
@@ -54,7 +54,7 @@ var TestInstanceEventTypeEnumAll = []TestInstanceEventTypeEnum{
 
 	TestInstanceEventTypeQuestionUpdate,
 	TestInstanceEventTypeQuestionSwitched,
-	TestInstanceEventTypeQuestionInvalidIP,
+	TestInstanceEventTypeInvalidIP,
 	TestInstanceEventTypeBonusPointsModified,
 }
 
@@ -104,7 +104,7 @@ func (w TestInstanceEventTypeEnum) TSName() string {
 		return "QUESTIONUPDATE"
 	case TestInstanceEventTypeQuestionSwitched:
 		return "QUESTIONSWITCHED"
-	case TestInstanceEventTypeQuestionInvalidIP:
+	case TestInstanceEventTypeInvalidIP:
 		return "INVALIDIP"
 	case TestInstanceEventTypeBonusPointsModified:
 		return "BONUSPOINTS"

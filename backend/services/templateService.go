@@ -28,7 +28,7 @@ func (r *TemplateService) GetTemplateByID(
 ) (*models.Template, *common.ErrorResponse) {
 	switch userRole {
 	case enums.CourseUserRoleAdmin:
-		return r.templateRepo.GetTemplateByID(dbRef, courseID, templateID, userID, filters, full, version)
+		return r.templateRepo.GetTemplateByID(dbRef, courseID, templateID, filters, full, version)
 	case enums.CourseUserRoleGarant:
 		modifier := func(db *gorm.DB) *gorm.DB {
 			if filters != nil {
@@ -36,7 +36,7 @@ func (r *TemplateService) GetTemplateByID(
 			}
 			return db.Where("managed_by = ?", enums.CourseUserRoleGarant)
 		}
-		return r.templateRepo.GetTemplateByID(dbRef, courseID, templateID, userID, &modifier, full, version)
+		return r.templateRepo.GetTemplateByID(dbRef, courseID, templateID, &modifier, full, version)
 	case enums.CourseUserRoleTutor:
 		modifier := func(db *gorm.DB) *gorm.DB {
 			if filters != nil {
@@ -44,7 +44,7 @@ func (r *TemplateService) GetTemplateByID(
 			}
 			return db.Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userID)
 		}
-		return r.templateRepo.GetTemplateByID(dbRef, courseID, templateID, userID, &modifier, full, version)
+		return r.templateRepo.GetTemplateByID(dbRef, courseID, templateID, &modifier, full, version)
 	default:
 		return nil, &common.ErrorResponse{
 			Code:    403,
@@ -64,7 +64,7 @@ func (r *TemplateService) ListTemplates(
 ) ([]*models.Template, int64, *common.ErrorResponse) {
 	switch userRole {
 	case enums.CourseUserRoleAdmin:
-		return r.templateRepo.ListTemplates(dbRef, courseID, userID, filters, full, searchParams)
+		return r.templateRepo.ListTemplates(dbRef, courseID, filters, full, searchParams)
 	case enums.CourseUserRoleGarant:
 		modifier := func(db *gorm.DB) *gorm.DB {
 			if filters != nil {
@@ -72,7 +72,7 @@ func (r *TemplateService) ListTemplates(
 			}
 			return db.Where("managed_by = ?", enums.CourseUserRoleGarant)
 		}
-		return r.templateRepo.ListTemplates(dbRef, courseID, userID, &modifier, full, searchParams)
+		return r.templateRepo.ListTemplates(dbRef, courseID, &modifier, full, searchParams)
 	case enums.CourseUserRoleTutor:
 		modifier := func(db *gorm.DB) *gorm.DB {
 			if filters != nil {
@@ -80,7 +80,7 @@ func (r *TemplateService) ListTemplates(
 			}
 			return db.Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userID)
 		}
-		return r.templateRepo.ListTemplates(dbRef, courseID, userID, &modifier, full, searchParams)
+		return r.templateRepo.ListTemplates(dbRef, courseID, &modifier, full, searchParams)
 	default:
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,

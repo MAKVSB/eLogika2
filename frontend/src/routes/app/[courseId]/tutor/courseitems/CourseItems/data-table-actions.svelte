@@ -9,12 +9,14 @@
 		id,
 		meta,
 		type,
-		editable
+		editable,
+		managable
 	}: {
 		id: number | string;
 		meta: any;
 		type: CourseItemTypeEnum;
 		editable: boolean;
+		managable: boolean;
 	} = $props();
 
 	function handleActionClick(event: string, params?: any) {
@@ -30,17 +32,14 @@
 		class="relative"
 		href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}"
 	>
-		{#if editable}
-			<span>{m.settings()}</span>
-		{:else}
-			<span>{m.view()}</span>
-		{/if}
+		<span>{m.settings()}</span>
 	</Button>
 
 	<Button
 		variant="outline"
 		class="relative"
 		href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}/terms"
+		disabled={!managable}
 	>
 		<span>{m.course_item_terms()}</span>
 	</Button>
@@ -49,6 +48,7 @@
 		variant="outline"
 		class="relative"
 		href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}/results"
+		disabled={!managable}
 	>
 		<span>{m.course_item_results()}</span>
 	</Button>
@@ -58,6 +58,7 @@
 			variant="outline"
 			class="relative"
 			href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}/tests"
+			disabled={!managable}
 		>
 			<span>{m.courseitem_test_generated()}</span>
 		</Button>
@@ -66,6 +67,7 @@
 			variant="outline"
 			class="relative"
 			href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}/activities"
+			disabled={!managable}
 		>
 			<span>{m.courseitem_activity_submissions()}</span>
 		</Button>

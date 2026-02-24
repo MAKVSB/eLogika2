@@ -6,9 +6,9 @@ import (
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/modules/tests/handlers"
 	"elogika.vsb.cz/backend/repositories"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	services_test "elogika.vsb.cz/backend/services/test"
 )
 
 func FinishActiveTests() {
@@ -19,23 +19,20 @@ func FinishActiveTests() {
 		Where("ends_at < ?", time.Now().Add(time.Minute)).
 		Find(&activeEndedTestInstances)
 
+	testService := services_test.NewTestService(repositories.NewTestRepository())
+
 	for _, testInstance := range activeEndedTestInstances {
 		transaction := initializers.DB.Begin()
 
 		testInstance.State = enums.TestInstanceStateFinished
-		err := handlers.EvaluateTestInstance(transaction, testInstance.ID, nil, true)
+		err := testService.EvaluateInstance(transaction, testInstance.ID, nil, true)
 		if err != nil {
 			transaction.Rollback()
 			continue
 		}
 
-		rootCourseItem := testInstance.CourseItem.ID
-		if testInstance.CourseItem.ParentID != nil {
-			rootCourseItem = *testInstance.CourseItem.ParentID
-		}
-
 		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		err = courseItemService.UpdateSelectedResults(transaction, testInstance.CourseItem.CourseID, rootCourseItem, testInstance.ParticipantID)
+		err = courseItemService.RepickAllResults(transaction, testInstance.CourseItem.CourseID, testInstance.ParticipantID)
 		if err != nil {
 			transaction.Rollback()
 			continue

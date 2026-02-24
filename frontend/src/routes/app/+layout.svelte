@@ -39,7 +39,7 @@
 				<div class="flex flex-1">
 					<AppSidebar />
 					<Sidebar.Inset>
-						<div class="flex flex-col flex-1 w-full mx-auto contain-inline-size">
+						<div class="mx-auto flex w-full flex-1 flex-col contain-inline-size">
 							<div class="m-8">
 								{@render children()}
 							</div>

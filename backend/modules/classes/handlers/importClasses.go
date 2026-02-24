@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"strconv"
 
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
@@ -134,89 +135,129 @@ func ImportClasses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 
 		// Sync tutors
 		for _, teacherId := range concreteActivity.TeacherIds {
+			// Load user or create
 			var user models.User
-			if err := transaction.
-				Where("identity_provider_id = ?", teacherId).
-				Find(&user).Error; err != nil {
-				transaction.Rollback()
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to load tutor user profile",
-				}
-			}
-			if user.ID == 0 {
-				// user.Version = user.Version + 1
-				// user.Username = activityStudent.Login
-				// user.DegreeBefore = activityStudent.DegreeBefore
-				// user.FirstName = activityStudent.FirstName
-				// user.FamilyName = activityStudent.SecondName
-				// user.DegreeAfter = activityStudent.DegreeAfter
-				// user.Email = activityStudent.Login + "@vsb.cz"
-				// user.IdentityProvider = enums.IdentityProviderVSB
-				// user.IdentityProviderID = strconv.Itoa(int(activityStudent.PersonId))
-				// if user.ID == 0 {
-				// 	user.Notification = models.UserNotification{
-				// 		Discord: models.NotificationDiscord{
-				// 			Level: models.NotificationLevel{
-				// 				Results:  false,
-				// 				Messages: false,
-				// 				Terms:    false,
-				// 			},
-				// 			UserID: "",
-				// 		},
-				// 		Email: models.NotificationEmail{
-				// 			Level: models.NotificationLevel{
-				// 				Results:  true,
-				// 				Messages: true,
-				// 				Terms:    true,
-				// 			},
-				// 		},
-				// 		Push: models.NotificationPush{
-				// 			Level: models.NotificationLevel{
-				// 				Results:  true,
-				// 				Messages: true,
-				// 				Terms:    true,
-				// 			},
-				// 			Token: "",
-				// 		},
-				// 	}
-				// 	user.Type = enums.UserTypeNormal
-				// }
-
-				// if err := dbRef.
-				// 	Save(&user).Error; err != nil {
-				// 	return nil, &common.ErrorResponse{
-				// 		Code:    500,
-				// 		Message: "Failed to save new user",
-				// 	}
-				// }
-
-				// return user, nil
-
-				continue
-			}
-			var classTutor models.ClassTutor
-			if err := transaction.
-				Where("class_id = ?", foundClass.ID).
-				Where("user_id = ?", user.ID).
-				Find(&classTutor).Error; err != nil {
-				transaction.Rollback()
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to load tutor from class",
-				}
-			}
-
-			if classTutor.ID == 0 {
-				classTutor = models.ClassTutor{
-					UserID:  user.ID,
-					ClassID: foundClass.ID,
-				}
-				if err := transaction.Save(&classTutor).Error; err != nil {
+			{
+				if err := transaction.
+					Where("identity_provider_id = ?", teacherId).
+					Find(&user).Error; err != nil {
 					transaction.Rollback()
 					return &common.ErrorResponse{
 						Code:    500,
-						Message: "Failed to save tutor to class",
+						Message: "Failed to load tutor user profile",
+					}
+				}
+				if user.ID == 0 {
+					// Create user
+					inbusIdentity, err := inbusClient.GetUserIdentity(teacherId)
+					if err != nil {
+						return err
+					}
+
+					user.Version = user.Version + 1
+					user.Username = inbusIdentity.Login
+					user.DegreeBefore = inbusIdentity.DegreeBefore
+					user.FirstName = inbusIdentity.FirstName
+					user.FamilyName = inbusIdentity.SecondName
+					user.DegreeAfter = inbusIdentity.DegreeAfter
+					user.Email = inbusIdentity.Login + "@vsb.cz"
+					user.IdentityProvider = enums.IdentityProviderVSB
+					user.IdentityProviderID = strconv.Itoa(int(inbusIdentity.PersonId))
+					user.Notification = models.UserNotification{
+						Discord: models.NotificationDiscord{
+							Level: models.NotificationLevel{
+								Results:  false,
+								Messages: false,
+								Terms:    false,
+							},
+							UserID: "",
+						},
+						Email: models.NotificationEmail{
+							Level: models.NotificationLevel{
+								Results:  true,
+								Messages: true,
+								Terms:    true,
+							},
+						},
+						Push: models.NotificationPush{
+							Level: models.NotificationLevel{
+								Results:  true,
+								Messages: true,
+								Terms:    true,
+							},
+						},
+					}
+					user.Type = enums.UserTypeNormal
+
+					if err := transaction.
+						Save(&user).Error; err != nil {
+						transaction.Rollback()
+						return &common.ErrorResponse{
+							Code:    500,
+							Message: "Failed to save new user",
+						}
+					}
+				}
+			}
+
+			// Load CourseUser or create
+			var courseUser models.CourseUser
+			{
+				if err := transaction.
+					Where("course_id = ?", course.ID).
+					Where("user_id = ?", user.ID).
+					Find(&courseUser).Error; err != nil {
+					transaction.Rollback()
+					return &common.ErrorResponse{
+						Code:    500,
+						Message: "Failed to load tutor",
+					}
+				}
+
+				if courseUser.ID == 0 {
+					courseUser = models.CourseUser{
+						CourseID:  course.ID,
+						UserID:    user.ID,
+						Roles:     []enums.CourseUserRoleEnum{enums.CourseUserRoleTutor},
+						StudyForm: nil,
+					}
+				}
+
+				if err := transaction.
+					Save(&courseUser).Error; err != nil {
+					transaction.Rollback()
+					return &common.ErrorResponse{
+						Code:    500,
+						Message: "Failed to add tutor to course",
+					}
+				}
+			}
+
+			// Load ClassTutor or create
+			{
+				var classTutor models.ClassTutor
+				if err := transaction.
+					Where("class_id = ?", foundClass.ID).
+					Where("user_id = ?", user.ID).
+					Find(&classTutor).Error; err != nil {
+					transaction.Rollback()
+					return &common.ErrorResponse{
+						Code:    500,
+						Message: "Failed to load tutor from class",
+					}
+				}
+
+				if classTutor.ID == 0 {
+					classTutor = models.ClassTutor{
+						UserID:  user.ID,
+						ClassID: foundClass.ID,
+					}
+					if err := transaction.Save(&classTutor).Error; err != nil {
+						transaction.Rollback()
+						return &common.ErrorResponse{
+							Code:    500,
+							Message: "Failed to save tutor to class",
+						}
 					}
 				}
 			}

@@ -19,43 +19,43 @@ func (r *CourseItemService) ListCourseItems(
 	parentSearch string,
 	studyForm string,
 ) ([]*models.CourseItem, int64, *common.ErrorResponse) {
+	var items []*models.CourseItem
+	var itemcount int64
+	var err *common.ErrorResponse
+
 	switch userRole {
 	case enums.CourseUserRoleAdmin:
-		items, itemcount, err := r.courseItemRepo.ListCourseItems(dbRef, courseID, userID, filters, full, searchParams, recursive, parentSearch, studyForm)
-		for _, item := range items {
-			item.Editable = true
-		}
-		return items, itemcount, err
+		items, itemcount, err = r.courseItemRepo.ListCourseItems(dbRef, courseID, userID, filters, full, searchParams, recursive, parentSearch, studyForm)
 	case enums.CourseUserRoleGarant:
 		modifier := func(db *gorm.DB) *gorm.DB {
 			if filters != nil {
 				db = (*filters)(db)
 			}
-			return db.Where("managed_by = ?", enums.CourseUserRoleGarant)
+			return db.Where("created_by_role = ?", enums.CourseUserRoleGarant)
 		}
-		items, itemcount, err := r.courseItemRepo.ListCourseItems(dbRef, courseID, userID, &modifier, full, searchParams, recursive, parentSearch, studyForm)
-
-		for _, item := range items {
-			item.Editable = item.ManagedBy == enums.CourseUserRoleGarant
-		}
-		return items, itemcount, err
+		items, itemcount, err = r.courseItemRepo.ListCourseItems(dbRef, courseID, userID, &modifier, full, searchParams, recursive, parentSearch, studyForm)
 	case enums.CourseUserRoleTutor:
 		modifier := func(db *gorm.DB) *gorm.DB {
 			if filters != nil {
 				db = (*filters)(db)
 			}
-			return db.Where("managed_by = ? OR (managed_by = ? AND created_by_id = ?)", enums.CourseUserRoleGarant, enums.CourseUserRoleTutor, userID)
+			return db.Where(
+				"created_by_role = ? OR (created_by_role = ? AND created_by_id = ?)",
+				enums.CourseUserRoleGarant,
+				enums.CourseUserRoleTutor,
+				userID,
+			)
 		}
-		items, itemcount, err := r.courseItemRepo.ListCourseItems(dbRef, courseID, userID, &modifier, full, searchParams, recursive, parentSearch, studyForm)
-
-		for _, item := range items {
-			item.Editable = item.ManagedBy == enums.CourseUserRoleTutor
-		}
-		return items, itemcount, err
+		items, itemcount, err = r.courseItemRepo.ListCourseItems(dbRef, courseID, userID, &modifier, full, searchParams, recursive, parentSearch, studyForm)
 	default:
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
 		}
 	}
+
+	for _, item := range items {
+		item.AssignCoursePermissions(userID, userRole)
+	}
+	return items, itemcount, err
 }

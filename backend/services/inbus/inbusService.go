@@ -69,7 +69,7 @@ func (api *InbusClient) updateToken() error {
 	data.Set("grant_type", "client_credentials")
 	data.Set("client_id", initializers.GlobalAppConfig.INBUS_CLIENT_ID)
 	data.Set("client_secret", initializers.GlobalAppConfig.INBUS_CLIENT_SECRET)
-	data.Set("scope", "edison edison/schedule edison/admin/psp")
+	data.Set("scope", "edison edison/schedule edison/admin/psp idm/person")
 
 	req, err := http.NewRequest("POST", api.BaseURL+"/oauth/token", bytes.NewBufferString(data.Encode()))
 	if err != nil {
@@ -234,4 +234,19 @@ func (api *InbusClient) GetSubjectVersionStudents(subjectVersionId uint, semeste
 	}
 
 	return students, nil
+}
+
+func (api *InbusClient) GetUserIdentity(personId uint) (*UserIdentity, *common.ErrorResponse) {
+	userData := new(UserIdentity)
+
+	err := api.DoRequest("service/idm/v1/person/"+strconv.Itoa(int(personId)), url.Values{}, userData)
+	if err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to import data",
+			Details: "Failed to load inbus user identity",
+		}
+	}
+
+	return userData, nil
 }

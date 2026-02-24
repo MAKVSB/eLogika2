@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"time"
+
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
@@ -128,6 +130,7 @@ func ActivityInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, us
 			CourseItemID: activityInstance.CourseItemID,
 			TermID:       activityInstance.TermID,
 			StudentID:    activityInstance.ParticipantID,
+			TargetTime:   time.Now(),
 		}
 
 		if err := transaction.Save(&activityInstance).Error; err != nil {

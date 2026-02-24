@@ -8,6 +8,8 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/tests/helpers"
+	"elogika.vsb.cz/backend/repositories"
+	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -21,7 +23,7 @@ type TestInstancePrepareResponse struct {
 	InstanceID uint `json:"instanceId"`
 }
 
-// @Summary Starts test instance for user
+// @Summary Prepares test instance for user
 // @Tags Tests
 // @Security ApiKeyAuth
 // @Accept  json
@@ -108,12 +110,13 @@ func TestInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 	// TODO lockování tabulky: 		Table(models.UserTerm{}.TableName()+" WITH (XLOCK, TABLOCK)").
 
 	// Generate test
-	generatedTestID, err := GenerateSingleTest(
+	testService := services_test.NewTestService(repositories.NewTestRepository())
+	generatedTestID, err := testService.GenerateTestSingle(
 		transaction,
 		params.CourseID,
 		courseItem.TestDetail.TestTemplateID,
 		term.ID,
-		&userData,
+		userData.ID,
 		userData.Username,
 		reqData.CourseItemID,
 	)

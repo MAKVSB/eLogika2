@@ -76,47 +76,49 @@ func ListAvailable(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 		t.CourseItem.RecursiveLoadChildren(nil)
 	}
 
-	activeTests := make([]dtos.StudentTestDTO, 0)
+	availableTests := make([]dtos.StudentTestDTO, 0)
 
 	for _, t := range terms {
 		switch t.CourseItem.Type {
 		case enums.CourseItemTypeGroup:
 			for _, ci := range t.CourseItem.Children {
 				if ci.Type == enums.CourseItemTypeTest {
-
-					triesLeft, err := helpers.GetTestAttemptsLeft(ci.ID, t.ID, userData.ID)
-					if err != nil {
-						return err
+					if !ci.TestDetail.IsPaper {
+						triesLeft, err := helpers.GetTestAttemptsLeft(ci.ID, t.ID, userData.ID)
+						if err != nil {
+							return err
+						}
+						availableTests = append(availableTests, dtos.StudentTestDTO{
+							TermID:         t.ID,
+							TermName:       t.Name,
+							CourseItemId:   ci.ID,
+							CourseItemName: ci.Name,
+							TriesLeft:      triesLeft,
+							ActiveFrom:     t.ActiveFrom,
+							ActiveTo:       t.ActiveTo,
+							CanStart:       triesLeft != 0,
+						})
 					}
 
-					activeTests = append(activeTests, dtos.StudentTestDTO{
-						TermID:         t.ID,
-						TermName:       t.Name,
-						CourseItemId:   ci.ID,
-						CourseItemName: ci.Name,
-						TriesLeft:      triesLeft,
-						ActiveFrom:     t.ActiveFrom,
-						ActiveTo:       t.ActiveTo,
-						CanStart:       triesLeft != 0,
-					})
 				}
 			}
 		case enums.CourseItemTypeTest:
-			triesLeft, err := helpers.GetTestAttemptsLeft(t.CourseItemID, t.ID, userData.ID)
-			if err != nil {
-				return err
+			if !t.CourseItem.TestDetail.IsPaper {
+				triesLeft, err := helpers.GetTestAttemptsLeft(t.CourseItemID, t.ID, userData.ID)
+				if err != nil {
+					return err
+				}
+				availableTests = append(availableTests, dtos.StudentTestDTO{
+					TermID:         t.ID,
+					TermName:       t.Name,
+					CourseItemId:   t.CourseItemID,
+					CourseItemName: t.CourseItem.Name,
+					TriesLeft:      triesLeft,
+					ActiveFrom:     t.ActiveFrom,
+					ActiveTo:       t.ActiveTo,
+					CanStart:       triesLeft != 0,
+				})
 			}
-
-			activeTests = append(activeTests, dtos.StudentTestDTO{
-				TermID:         t.ID,
-				TermName:       t.Name,
-				CourseItemId:   t.CourseItemID,
-				CourseItemName: t.CourseItem.Name,
-				TriesLeft:      triesLeft,
-				ActiveFrom:     t.ActiveFrom,
-				ActiveTo:       t.ActiveTo,
-				CanStart:       triesLeft != 0,
-			})
 		}
 	}
 
@@ -143,7 +145,7 @@ func ListAvailable(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 
 	c.JSON(200, ListAvailableTestsResponse{
 		Instances: activeInstancesDtos,
-		Items:     activeTests,
+		Items:     availableTests,
 	})
 	return nil
 }

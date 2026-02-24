@@ -10,7 +10,7 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/repositories"
 	"elogika.vsb.cz/backend/services"
-	services_autobonus "elogika.vsb.cz/backend/services/autobonusService"
+	services_autobonus "elogika.vsb.cz/backend/services/autobonus"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"

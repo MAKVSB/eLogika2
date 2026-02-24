@@ -18,7 +18,6 @@ func (r *TemplateRepository) GetTemplateByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	templateID uint,
-	userID uint,
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
 	version *uint,
@@ -65,7 +64,6 @@ func (r *TemplateRepository) GetTemplateByID(
 func (r *TemplateRepository) ListTemplates(
 	dbRef *gorm.DB,
 	courseID uint,
-	userID uint,
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
 	searchParams *common.SearchRequest,

@@ -97,7 +97,6 @@ func UserInsert(c *gin.Context, userData authdtos.LoggedUserDTO) {
 					Messages: reqData.Notification.Push.Level.Messages,
 					Terms:    reqData.Notification.Push.Level.Terms,
 				},
-				Token: "",
 			},
 		},
 	}

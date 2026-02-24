@@ -22,3 +22,7 @@ type ErrorResponse struct {
 	FormErrors ErrorObject      `json:"formErrors,omitempty"`
 	FileData   *ErrorFile       `json:"fileData,omitempty"`
 }
+
+func (err ErrorResponse) Error() string {
+	return err.Message
+}

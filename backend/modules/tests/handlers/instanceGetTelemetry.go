@@ -10,6 +10,7 @@ import (
 	"elogika.vsb.cz/backend/modules/tests/dtos"
 	"elogika.vsb.cz/backend/repositories"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -56,18 +57,24 @@ func TestInstanceGetTelemetry(c *gin.Context, userData authdtos.LoggedUserDTO, u
 	if err != nil {
 		return err
 	}
-	if !courseItem.Editable {
+	if !courseItem.IsManagable {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
 		}
 	}
 
+	testService := services_test.NewTestService(repositories.NewTestRepository())
+	testInstance, err := testService.GetTestInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true, true, &courseItem.ID, nil)
+	if err != nil {
+		return err
+	}
+
 	var testInstanceEvents []models.TestInstanceEvent
 	query := initializers.DB.
 		Model(&models.TestInstanceEvent{}).
 		Preload("User").
-		Where("test_instance_id = ?", params.InstanceID)
+		Where("test_instance_id = ?", testInstance.ID)
 
 	query, err = models.TestInstanceEvent{}.ApplyFilters(query, searchParams.ColumnFilters, models.TestInstanceEvent{}, map[string]interface{}{}, "")
 	if err != nil {

@@ -75,6 +75,14 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 		}
 	},
 	{
+		accessorKey: 'createdByRole',
+		columnName: m.course_item_createdByRole(),
+		header: m.course_item_createdByRole(),
+		cell: ({ row, column }) => {
+			return m.course_user_role_enum({ value: row.original.createdByRole });
+		}
+	},
+	{
 		accessorKey: 'managedBy',
 		columnName: m.course_item_managedby(),
 		header: m.course_item_managedby(),
@@ -90,7 +98,8 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 				id: row.original.id,
 				meta: column.columnDef.meta,
 				type: row.original.type,
-				editable: row.original.editable
+				editable: row.original.isEditable,
+				managable: row.original.isManagable
 			});
 		},
 		enableHiding: false,

@@ -16,4 +16,6 @@ func RegisterRoutesUnauth(rg *gin.RouterGroup) {
 func RegisterRoutes(rg *gin.RouterGroup) {
 	rg.POST("auth/logout", wrappers.WithToken(handlers.Logout))
 	rg.POST("auth/logout/all", wrappers.WithToken(handlers.LogoutAll))
+	rg.PUT("auth/pushtoken", wrappers.WithUserDataRole(handlers.PushTokenPut))
+	rg.DELETE("auth/pushtoken", wrappers.WithUserDataRole(handlers.PushTokenDelete))
 }

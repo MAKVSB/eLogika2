@@ -1,11 +1,16 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
+	"elogika.vsb.cz/backend/repositories"
+	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	services_test "elogika.vsb.cz/backend/services/test"
+	"elogika.vsb.cz/backend/utils"
 	"gorm.io/gorm"
 )
 
@@ -21,7 +26,7 @@ type Migration struct {
 }
 
 func init() {
-	initializers.LoadEnvVariables()
+	initializers.LoadEnvVariables(nil)
 	initializers.ConnectToDB(true)
 }
 
@@ -76,6 +81,7 @@ func main() {
 		&models.Announcement{},
 		&models.AutoBonusAssignment{},
 		&Migration{},
+		&models.PushToken{},
 	)
 
 	if err != nil {
@@ -96,6 +102,261 @@ var migrations = []MigrationFn{
 			    UPDATE course_item_results
 			    SET points_total = points
 			`).Error
+		},
+	},
+	{
+		Name: "20260116_null_time",
+		Run: func(tx *gorm.DB) error {
+			err := tx.Exec(`
+				UPDATE test_instances
+				SET started_at = NULL
+				WHERE started_at <= '0001-12-30';
+			`).Error
+			if err != nil {
+				return err
+			}
+
+			err = tx.Exec(`
+				UPDATE test_instances
+				SET ends_at = NULL
+				WHERE ends_at <= '0001-12-30';
+			`).Error
+			if err != nil {
+				return err
+			}
+
+			return tx.Exec(`
+				UPDATE test_instances
+				SET ended_at = NULL
+				WHERE ended_at <= '0001-12-30';
+			`).Error
+		},
+	},
+	{
+		Name: "20260117_copy_question_format_to_test",
+		Run: func(tx *gorm.DB) error {
+			var tests []models.Test
+			if err := tx.
+				Model(&models.Test{}).Unscoped().
+				Preload("Questions").
+				Preload("Questions.Question").
+				Find(&tests).Error; err != nil {
+				return errors.New("migration failed")
+			}
+
+			for _, test := range tests {
+				for _, testQuestion := range test.Questions {
+					testQuestion.QuestionFormat = testQuestion.Question.QuestionFormat
+					if err := tx.Save(&testQuestion).Error; err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		},
+	},
+	{
+		Name: "20260126_remove_sample_questiontype",
+		Run: func(tx *gorm.DB) error {
+			return tx.
+				Model(&models.Question{}).Unscoped().
+				Where("question_type = ?", "SAMPLE").
+				Update("question_type", "PRACTISE").Error
+		},
+	},
+	{
+		Name: "20260127_set_result_target_time:2",
+		Run: func(tx *gorm.DB) error {
+			var results []*models.CourseItemResult
+
+			if err := tx.
+				Unscoped().
+				Preload("TestInstance").
+				Find(&results).Error; err != nil {
+				return errors.New("migration failed")
+			}
+
+			for _, result := range results {
+				if result.TestInstance != nil {
+					if result.TestInstance.StartedAt == nil {
+						result.TargetTime = result.CreatedAt
+					} else {
+						result.TargetTime = *result.TestInstance.StartedAt
+					}
+				}
+				if result.ActivityInstance != nil {
+					result.TargetTime = result.ActivityInstance.CreatedAt
+				}
+
+				err := tx.Save(&result).Error
+				if err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	},
+	{
+		Name: "20260128_assign_question_points_1_assign_max_points",
+		Run: func(tx *gorm.DB) error {
+			var tests []models.Test
+			if err := tx.
+				Model(&models.Test{}).Unscoped().
+				Preload("Questions").
+				Preload("CourseItem").
+				Find(&tests).Error; err != nil {
+				return errors.New("migration failed")
+			}
+
+			for _, test := range tests {
+				services_test.NewTestService(repositories.NewTestRepository()).AssignMaxPointsPerQuestion(&test, test.CourseItem.PointsMax)
+
+				for _, testQuestion := range test.Questions {
+					if err := tx.Save(&testQuestion).Error; err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		},
+	},
+	{
+		Name: "20260128_assign_question_points_1_assign_max_points",
+		Run: func(tx *gorm.DB) error {
+			var tests []models.Test
+			if err := tx.
+				Model(&models.Test{}).Unscoped().
+				Preload("Questions").
+				Preload("CourseItem").
+				Find(&tests).Error; err != nil {
+				return errors.New("migration failed")
+			}
+
+			for _, test := range tests {
+				services_test.NewTestService(repositories.NewTestRepository()).AssignMaxPointsPerQuestion(&test, test.CourseItem.PointsMax)
+
+				for _, testQuestion := range test.Questions {
+					if err := tx.Save(&testQuestion).Error; err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		},
+	},
+	{
+		Name: "20260128_assign_question_points_2_create_column",
+		Run: func(tx *gorm.DB) error {
+			if err := tx.Exec(`ALTER TABLE course_item_results ADD old_points float;`).Error; err != nil {
+				return err
+			}
+
+			return tx.Exec(`UPDATE course_item_results SET old_points = points;`).Error
+		},
+	},
+	{
+		Name: "20260128_assign_question_points_3_reevaluate_tests",
+		Run: func(tx *gorm.DB) error {
+			var testInstances []*models.TestInstance
+			if err := tx.Unscoped().
+				Preload("Questions", func(db *gorm.DB) *gorm.DB {
+					return db.
+						Joins("TestQuestion")
+				}).
+				Preload("Questions.Answers", func(db *gorm.DB) *gorm.DB {
+					return db.
+						Joins("TestQuestionAnswer").
+						Joins("TestQuestionAnswer.Answer")
+				}).
+				Joins("Test").
+				Joins("CourseItem").
+				Joins("CourseItem.Parent").
+				Joins("Result").
+				Find(&testInstances).Error; err != nil {
+				return errors.New("migration failed")
+			}
+
+			testService := services_test.NewTestService(repositories.NewTestRepository())
+			for _, testInstance := range testInstances {
+				err := testService.EvaluateInstance(tx, testInstance.ID, nil, true)
+				if err != nil {
+					return errors.New("failed")
+				}
+			}
+			return nil
+		},
+	},
+	{
+		Name: "20260128_assign_question_points_4_compare_and_fix",
+		Run: func(tx *gorm.DB) error {
+
+			type TempResult struct {
+				models.CourseItemResult
+				OldPoints float64
+			}
+
+			var results []*TempResult
+			if err := tx.
+				Where("points != old_points").
+				Find(&results).Error; err != nil {
+				return errors.New("migration failed")
+			}
+
+			for _, result := range results {
+				result.BonusPoints = utils.Round(result.OldPoints-result.Points, 2)
+
+				if err := tx.Save(&result).Error; err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	},
+	{
+		Name: "20260128_assign_question_points_5_reselect_old_and_update_total_points",
+		Run: func(tx *gorm.DB) error {
+			var courseUsers []*models.CourseUser
+			if err := tx.Find(&courseUsers).Error; err != nil {
+				return err
+			}
+
+			courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+
+			for _, courseUser := range courseUsers {
+				courseItemService.RepickAllResults(tx, courseUser.CourseID, courseUser.UserID)
+			}
+			return nil
+		},
+	},
+	{
+		Name: "20260129_assign_courseitem_createdBy",
+		Run: func(tx *gorm.DB) error {
+			return tx.Model(&models.CourseItem{}).Where("1=1").Update("created_by_role", "GARANT").Error
+		},
+	},
+	{
+		Name: "20260131_test_recalculate everything",
+		Run: func(tx *gorm.DB) error {
+			return tx.Model(&models.CourseItemResult{}).Where("1=1").Update("selected", false).Error
+		},
+	},
+	{
+		Name: "20260131_test_recalculate_everything_2",
+		Run: func(tx *gorm.DB) error {
+			var courseUsers []*models.CourseUser
+			if err := tx.Find(&courseUsers).Error; err != nil {
+				return err
+			}
+
+			SCI := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+			for _, v := range courseUsers {
+				err := SCI.RepickAllResults(tx, v.CourseID, v.UserID)
+				if err != nil {
+					return errors.New("test")
+				}
+			}
+
+			return nil
 		},
 	},
 }

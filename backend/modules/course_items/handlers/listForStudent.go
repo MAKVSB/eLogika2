@@ -1,8 +1,6 @@
 package handlers
 
 import (
-	"time"
-
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
@@ -11,10 +9,9 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_items/dtos"
 	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
+	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 )
 
 type StudentCourseItemListResponse struct {
@@ -54,7 +51,7 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
 		return err
 	}
-	// If not admin, garant, or tutor
+	// If not student
 	if userRole != enums.CourseUserRoleStudent {
 		return &common.ErrorResponse{
 			Code:    403,
@@ -94,11 +91,9 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 
 	for _, res := range results {
 		if res.CourseItem.Type == enums.CourseItemTypeTest {
-			if !res.CourseItem.TestDetail.ShowResults {
-				if res.Term.ActiveTo.After(time.Now()) {
-					res.Points = 0
-					res.Final = false
-				}
+			if res.TestInstance.State != enums.TestInstanceStateFinished {
+				res.Points = 0
+				res.Final = false
 			}
 		}
 	}
@@ -116,43 +111,17 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		}
 	}
 
-	rootFilters := func(db *gorm.DB) *gorm.DB {
-		return db.
-			Where("study_form = ?", courseUser.StudyForm)
-	}
-
-	childFilters := func(db *gorm.DB) *gorm.DB {
-		return db.
-			Joins("ActivityDetail").
-			Joins("GroupDetail").
-			Joins("TestDetail")
-	}
-
-	courseItemRepo := repositories.NewCourseItemRepository()
-	rootCourseItems, err := courseItemRepo.LoadTreeCourse(initializers.DB, params.CourseID, &rootFilters, &childFilters)
+	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+	resultTree, err := courseItemService.ViewResultsStudent(initializers.DB, params.CourseID, userData.ID, nil)
 	if err != nil {
 		return err
 	}
 
-	courseService := services.NewCourseService(repositories.NewCourseRepository())
-
-	// Convert to DTOs
-	totalPoints := float64(0)
-	totalPassed := true
-	dtoList := make([]dtos.StudentCourseItemDTO, len(rootCourseItems))
-	for i, ci := range rootCourseItems {
-		innerDto, innerPoints, innerPassed, innerMandatory, _ := courseService.CalculateItemResult(ci, userData.ID, &results, false, false)
-		dtoList[i] = innerDto
-		totalPoints += innerPoints
-
-		if innerMandatory {
-			if !innerPassed {
-				totalPassed = false
-			}
-		}
-	}
-	if totalPoints < course.PointsMin {
-		totalPassed = false
+	totalPoints := resultTree.Points
+	totalPassed := resultTree.RequirementsMet
+	dtoList := make([]dtos.StudentCourseItemDTO, len(resultTree.Children))
+	for i, ci := range resultTree.Children {
+		dtoList[i] = dtos.StudentCourseItemDTO{}.From2(ci)
 	}
 
 	dtoList2 := make([]dtos.StudentCourseItemResultDTO, len(results))

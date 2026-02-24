@@ -25,14 +25,14 @@
 	class={open ? 'border-b-0' : ''}
 >
 	<Table.Cell
-		class="align-top w-min"
+		class="w-min align-top"
 		rowspan={open && item.type != CourseItemTypeEnum.GROUP ? 1 : 1}
 	>
 		<div class="flex">
 			{#each Array(tabCount - 1) as _, i}
 				<div class="w-10"></div>
 			{/each}
-			{#if item.childs}
+			{#if item.childs.length != 0}
 				<div class="w-10">
 					{#if open}
 						<ChevronsDownIcon />

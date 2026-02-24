@@ -16,7 +16,7 @@
 	<Table.Row>
 		<Table.Head>{m.course_item_name()}</Table.Head>
 		<Table.Head>{m.course_item_type()}</Table.Head>
-		<Table.Head>{m.testinstance_points()}</Table.Head>
+		<Table.Head>{m.points()}</Table.Head>
 		<Table.Head>{m.course_item_mandatory()}</Table.Head>
 		<Table.Head>{m.course_item_passed()}</Table.Head>
 		<Table.Head>{m.course_item_includeinsum()}</Table.Head>
@@ -28,8 +28,8 @@
 	<Table.Row>
 		<Table.Head>{m.courseitem_result_name()}</Table.Head>
 		<Table.Head>{m.courseitem_result_group()}</Table.Head>
-		<Table.Head>{m.term_name()}</Table.Head>
-		<Table.Head>{m.testinstance_points()}</Table.Head>
+		<Table.Head>{m.term()}</Table.Head>
+		<Table.Head>{m.points()}</Table.Head>
 		<!-- <Table.Head>Attempt</Table.Head> -->
 		<Table.Head>{m.updatedby()}</Table.Head>
 		<Table.Head>{m.result_selected()}</Table.Head>
@@ -44,7 +44,7 @@
 		<div class="flex flex-col gap-4">
 			<h1 class="text-2xl">{m.menu_student_results()}:</h1>
 			<Table.Root>
-				<Table.Header class="font-medium border-t bg-muted/50">
+				<Table.Header class="bg-muted/50 border-t font-medium">
 					{@render TableHeader()}
 				</Table.Header>
 				<Table.Body>
@@ -81,6 +81,7 @@
 						<Table.Cell></Table.Cell>
 						<Table.Cell>{m.yes_no({ value: String(staticResourceData.totalPassed) })}</Table.Cell>
 						<Table.Cell></Table.Cell>
+						<Table.Cell></Table.Cell>
 					</Table.Row>
 				</Table.Footer>
 			</Table.Root>
@@ -89,7 +90,7 @@
 		<div class="flex flex-col gap-4">
 			<h1 class="text-2xl">{m.results_testactivities()}:</h1>
 			<Table.Root>
-				<Table.Header class="font-medium border-t bg-muted/50">
+				<Table.Header class="bg-muted/50 border-t font-medium">
 					{@render TableHeaderResults()}
 				</Table.Header>
 				<Table.Body>
@@ -148,8 +149,7 @@
 								{:else}
 									<Button
 										variant="default"
-										href="{base}/app/{page.params
-											.courseId}/student/tests/{result.testInstanceId}"
+										href="{base}/app/{page.params.courseId}/student/tests/{result.testInstanceId}"
 									>
 										{m.view()}
 									</Button>

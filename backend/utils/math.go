@@ -19,5 +19,9 @@ func RoundToEven(f float64, decimals int) float64 {
 }
 
 func ToPercentage(f uint) float64 {
-	return float64(f) / float64(100)
+	return float64(f) / 100
+}
+
+func ToPercentageFloat(f float64) float64 {
+	return f / 100
 }

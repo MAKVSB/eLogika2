@@ -111,6 +111,7 @@ func asNewVersion(c *gin.Context, userData authdtos.LoggedUserDTO, reqData *Ques
 		QuestionFormat:     reqData.QuestionFormat,
 		IncludeAnswerSpace: reqData.IncludeAnswerSpace,
 		CreatedByID:        userData.ID,
+		UpdatedByID:        userData.ID,
 		ManagedBy:          question.ManagedBy,
 		Active:             reqData.Active,
 		QuestionGroupID:    question.QuestionGroupID,
@@ -234,6 +235,7 @@ func updateExisting(c *gin.Context, userData authdtos.LoggedUserDTO, reqData *Qu
 	question.IncludeAnswerSpace = reqData.IncludeAnswerSpace
 	question.Active = reqData.Active
 	question.AnswerCount = uint(len(reqData.Answers))
+	question.UpdatedByID = userData.ID
 
 	if err := transaction.Save(&question).Error; err != nil {
 		transaction.Rollback()

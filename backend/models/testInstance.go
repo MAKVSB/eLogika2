@@ -15,9 +15,9 @@ type TestInstance struct {
 
 	State     enums.TestInstanceStateEnum ``
 	Form      enums.TestInstanceFormEnum  ``
-	StartedAt time.Time                   `` // Time that the test started at
-	EndsAt    time.Time                   `` // Time until the student must end the instance
-	EndedAt   time.Time                   `` // Time that the intance actually ended (Student finishes test or automatic job marks as finished)
+	StartedAt *time.Time                  `` // Time that the test started at
+	EndsAt    *time.Time                  `` // Time until the student must end the instance
+	EndedAt   *time.Time                  `` // Time that the intance actually ended (Student finishes test or automatic job marks as finished)
 
 	TestID        uint ``
 	ParticipantID uint ``
@@ -35,5 +35,9 @@ type TestInstance struct {
 }
 
 func (ti TestInstance) IsExpired(timeNow time.Time) bool {
-	return ti.EndedAt.Add(time.Minute*1).Compare(timeNow) > 0
+	if ti.State == enums.TestInstanceStateActive {
+		return ti.EndsAt.Add(time.Minute * 1).After(timeNow)
+	} else {
+		return true
+	}
 }

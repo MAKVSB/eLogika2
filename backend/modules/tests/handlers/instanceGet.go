@@ -66,7 +66,7 @@ func TestInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 				OccuredAt:      time.Time{},
 				ReceivedAt:     time.Time{},
 				EventSource:    enums.TestInstanceEventSourceServer,
-				EventType:      enums.TestInstanceEventTypeQuestionInvalidIP,
+				EventType:      enums.TestInstanceEventTypeInvalidIP,
 				EventData:      json.RawMessage(c.ClientIP()),
 			}).Error; err != nil {
 				return &common.ErrorResponse{

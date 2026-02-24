@@ -23,13 +23,9 @@ func ExpireReadyTests() {
 		transaction := initializers.DB.Begin()
 
 		testInstance.State = enums.TestInstanceStateExpired
-		rootCourseItem := testInstance.CourseItem.ID
-		if testInstance.CourseItem.ParentID != nil {
-			rootCourseItem = *testInstance.CourseItem.ParentID
-		}
 
 		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		err := courseItemService.UpdateSelectedResults(transaction, testInstance.CourseItem.CourseID, rootCourseItem, testInstance.ParticipantID)
+		err := courseItemService.RepickAllResults(transaction, testInstance.CourseItem.CourseID, testInstance.ParticipantID)
 		if err != nil {
 			transaction.Rollback()
 			continue

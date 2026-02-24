@@ -14,38 +14,23 @@ import (
 
 	"elogika.vsb.cz/backend/modules/common/enums"
 
-	categoryHandlers "elogika.vsb.cz/backend/modules/categories/handlers"
-
-	chapterHandlers "elogika.vsb.cz/backend/modules/chapters/handlers"
-
-	courseHandlers "elogika.vsb.cz/backend/modules/courses/handlers"
-
-	questionHandlers "elogika.vsb.cz/backend/modules/questions/handlers"
-
-	courseItemsHandlers "elogika.vsb.cz/backend/modules/course_items/handlers"
-
-	templateHandlers "elogika.vsb.cz/backend/modules/templates/handlers"
-
-	userHandlers "elogika.vsb.cz/backend/modules/users/handlers"
-
-	termsHandlers "elogika.vsb.cz/backend/modules/course_item_terms/handlers"
-
-	testHandlers "elogika.vsb.cz/backend/modules/tests/handlers"
-	testHelpers "elogika.vsb.cz/backend/modules/tests/helpers"
-
-	classHandlers "elogika.vsb.cz/backend/modules/classes/handlers"
-
-	printHandlers "elogika.vsb.cz/backend/modules/print/handlers"
-
 	activityHandlers "elogika.vsb.cz/backend/modules/activities/handlers"
-
-	fileHandlers "elogika.vsb.cz/backend/modules/files/handlers"
-
-	exportHandlers "elogika.vsb.cz/backend/modules/export/handlers"
-
 	announcementHandlers "elogika.vsb.cz/backend/modules/announcements/handlers"
 	autobonusHandlers "elogika.vsb.cz/backend/modules/autobonus/handlers"
+	categoryHandlers "elogika.vsb.cz/backend/modules/categories/handlers"
+	chapterHandlers "elogika.vsb.cz/backend/modules/chapters/handlers"
+	classHandlers "elogika.vsb.cz/backend/modules/classes/handlers"
+	termsHandlers "elogika.vsb.cz/backend/modules/course_item_terms/handlers"
+	courseItemsHandlers "elogika.vsb.cz/backend/modules/course_items/handlers"
+	courseHandlers "elogika.vsb.cz/backend/modules/courses/handlers"
+	exportHandlers "elogika.vsb.cz/backend/modules/export/handlers"
+	fileHandlers "elogika.vsb.cz/backend/modules/files/handlers"
+	printHandlers "elogika.vsb.cz/backend/modules/print/handlers"
+	questionHandlers "elogika.vsb.cz/backend/modules/questions/handlers"
 	supportHandlers "elogika.vsb.cz/backend/modules/support/handlers"
+	templateHandlers "elogika.vsb.cz/backend/modules/templates/handlers"
+	testHandlers "elogika.vsb.cz/backend/modules/tests/handlers"
+	userHandlers "elogika.vsb.cz/backend/modules/users/handlers"
 
 	"github.com/hypersequent/zen"
 	"github.com/tkrajina/typescriptify-golang-structs/typescriptify"
@@ -160,7 +145,8 @@ func main() {
 		Add(testHandlers.TestListResponse{}).
 		Add(testHandlers.TestInstanceListResponse{}).
 		Add(testHandlers.TestInstanceGetTelemetryResponse{}).
-		Add(testHelpers.TestInstanceQuestion{}).
+		Add(testHandlers.TestInstanceSaveRequest{}).
+		Add(testHandlers.TestInstanceFinishRequest{}).
 		Add(testHandlers.TestGeneratorRequest{}).
 		Add(testHandlers.TestGeneratorResponse{}).
 		Add(testHandlers.TestInstanceCreateRequest{}).
@@ -246,7 +232,8 @@ func main() {
 		AddEnum(enums.WeekParityEnumAll).
 		AddEnum(enums.TestInstanceFormEnumAll).
 		AddEnum(enums.EvaluateByAttemptEnumAll).
-		AddEnum(enums.RoundingModeEnumAll)
+		AddEnum(enums.RoundingModeEnumAll).
+		AddEnum(enums.PrintOrderingEnumAll)
 
 	err := converter.ConvertToFile(frontendPath + "/src/lib/api_types.ts")
 	if err != nil {

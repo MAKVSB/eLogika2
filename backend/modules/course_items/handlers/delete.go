@@ -65,7 +65,7 @@ func Delete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		return err
 	}
 
-	if !courseItem.Editable {
+	if !courseItem.IsEditable {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
@@ -120,6 +120,7 @@ func Delete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 			Code:    500,
 			Message: "Failed to update course item",
 		}
+
 	}
 
 	if err := transaction.Commit().Error; err != nil {

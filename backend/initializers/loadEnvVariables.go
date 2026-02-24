@@ -36,10 +36,17 @@ type AppConfig struct {
 	INBUS_CLIENT_SECRET      string
 }
 
-func LoadEnvVariables() {
-	err := godotenv.Load()
-	if err != nil {
-		log.Println("Warning: .env file not found, continuing with system env vars")
+func LoadEnvVariables(filePaths *string) {
+	if filePaths != nil {
+		err := godotenv.Load(*filePaths)
+		if err != nil {
+			log.Println("Warning: .env file not found, continuing with system env vars")
+		}
+	} else {
+		err := godotenv.Load()
+		if err != nil {
+			log.Println("Warning: .env file not found, continuing with system env vars")
+		}
 	}
 
 	accessLen, err := parseAdvancedDuration(getEnv("ACCESS_LENGTH", "15m"))

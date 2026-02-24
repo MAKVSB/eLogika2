@@ -52,46 +52,6 @@ func (r *TestRepository) GetTestByID(
 	return test, nil
 }
 
-// // Modifications for ease of writing code later
-// func (r *TestRepository) GetTestByIDAdmin(
-// 	transaction *gorm.DB,
-// 	courseID uint,
-// 	testID uint,
-// 	userID uint,
-// 	full bool,
-// 	version *uint,
-// ) (*models.Test, *common.ErrorResponse) {
-// 	return r.GetTestByID(transaction, courseID, testID, userID, nil, full, version)
-// }
-
-// func (r *TestRepository) GetTestByIDGarant(
-// 	transaction *gorm.DB,
-// 	courseID uint,
-// 	testID uint,
-// 	userID uint,
-// 	full bool,
-// 	version *uint,
-// ) (*models.Test, *common.ErrorResponse) {
-// 	modifier := func(db *gorm.DB) *gorm.DB {
-// 		return db.Where("managed_by = ?", enums.CourseUserRoleGarant)
-// 	}
-// 	return r.GetTestByID(transaction, courseID, testID, userID, &modifier, full, version)
-// }
-
-// func (r *TestRepository) GetTestByIDTutor(
-// 	transaction *gorm.DB,
-// 	courseID uint,
-// 	testID uint,
-// 	userID uint,
-// 	full bool,
-// 	version *uint,
-// ) (*models.Test, *common.ErrorResponse) {
-// 	modifier := func(db *gorm.DB) *gorm.DB {
-// 		return db.Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userID)
-// 	}
-// 	return r.GetTestByID(transaction, courseID, testID, userID, &modifier, full, version)
-// }
-
 func (r *TestRepository) GetTestInstanceByID(
 	dbRef *gorm.DB,
 	testInstanceID uint,
@@ -287,4 +247,60 @@ func (r *TestRepository) ListTestInstances(
 	}
 
 	return tests, totalCount, nil
+}
+
+func (r *TestRepository) CheckNoInstanceActive(
+	dbRef *gorm.DB,
+	courseItemId uint,
+	userId uint,
+) *common.ErrorResponse {
+	var runningUserInstances int64
+	if err := dbRef.
+		Where("course_item_id = ?", courseItemId).
+		Where("participant_id = ?", userId).
+		Where("state = ?", enums.TestInstanceStateActive).
+		Count(&runningUserInstances).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to check for running instances",
+			Details: err.Error(),
+		}
+	}
+
+	if runningUserInstances == 0 {
+		return nil
+	} else {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Another test instance is already running",
+		}
+	}
+}
+
+func (r *TestRepository) CheckNoInstanceReady(
+	dbRef *gorm.DB,
+	courseItemId uint,
+	userId uint,
+) *common.ErrorResponse {
+	var runningUserInstances int64
+	if err := dbRef.
+		Where("course_item_id = ?", courseItemId).
+		Where("participant_id = ?", userId).
+		Where("state = ?", enums.TestInstanceStateReady).
+		Count(&runningUserInstances).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to check for running instances",
+			Details: err.Error(),
+		}
+	}
+
+	if runningUserInstances == 0 {
+		return nil
+	} else {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Another test instance is already running",
+		}
+	}
 }

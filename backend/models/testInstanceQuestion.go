@@ -10,6 +10,7 @@ type TestInstanceQuestion struct {
 	TextAnswerReviewedByID *uint                         ``
 	TextAnswerPercentage   float64                       ``
 	Answers                []*TestInstanceQuestionAnswer ``
+	EarnedIPoints          int                           ``
 
 	// TextAnswerReviewedBy *User         ``
 	TestInstance *TestInstance ``

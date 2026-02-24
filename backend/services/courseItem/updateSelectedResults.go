@@ -1,144 +1,107 @@
 package services_course_item
 
 import (
-	"fmt"
-	"slices"
 	"time"
 
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/repositories"
-	services_autobonus "elogika.vsb.cz/backend/services/autobonusService"
+	services_autobonus "elogika.vsb.cz/backend/services/autobonus"
+	"elogika.vsb.cz/backend/utils"
 	"gorm.io/gorm"
 )
 
-type TempTermResult struct {
-	ResultID uint
-	Points   float64
+// #region CourseItemResult
+
+type CourseItemResult struct {
+	CourseItem      *models.CourseItem         `json:"courseItem"`
+	Points          float64                    `json:"points"`
+	RequirementsMet bool                       `json:"requirementsMet"`
+	Results         []*models.CourseItemResult `json:"-"`
+	Children        []*CourseItemResult        `json:"children"`
 }
 
-type TempTerm struct {
-	TermID        uint
-	GroupTerm     bool //If term is for group
-	TermActiveEnd time.Time
-	Results       map[uint]TempTermResult //courseItemID
+type CourseItemResultPoints struct {
+	Points          float64
+	RequirementsMet bool
 }
 
-func (r *CourseItemService) UpdateSelectedResultsRoot(dbRef *gorm.DB, courseId uint, studentId uint, studyForm enums.StudyFormEnum) *common.ErrorResponse {
-	var results []*models.CourseItemResult
-	if err := dbRef.
-		Where("student_id = ?", studentId).
-		Order("created_at DESC").
-		Find(&results).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch student restuls",
-			Details: err.Error(),
+func (res *CourseItemResult) Flatten() map[uint]CourseItemResultPoints {
+	pointsPerItem := make(map[uint]CourseItemResultPoints)
+	var walk func(n *CourseItemResult)
+	walk = func(n *CourseItemResult) {
+		pointsPerItem[n.CourseItem.ID] = CourseItemResultPoints{
+			Points:          n.Points,
+			RequirementsMet: n.RequirementsMet,
+		}
+		for _, c := range n.Children {
+			walk(c)
 		}
 	}
 
-	var rootCourseItems []models.CourseItem
-	if err := dbRef.
-		Where("course_id = ?", courseId).
-		Where("parent_id is NULL").
-		Where("study_form = ?", studyForm).
-		Joins("ActivityDetail").
-		Joins("GroupDetail").
-		Joins("TestDetail").
-		Preload("Terms", func(db *gorm.DB) *gorm.DB {
-			return db.
-				InnerJoins("INNER JOIN user_terms on user_terms.term_id = Terms.id AND user_terms.user_id = ?", studentId).
-				Order("user_terms.created_at DESC")
-		}).
-		Preload("Children", func(db *gorm.DB) *gorm.DB {
-			return db.
-				Joins("ActivityDetail").
-				Joins("GroupDetail").
-				Joins("TestDetail").
-				Preload("Terms", func(db *gorm.DB) *gorm.DB {
-					return db.
-						InnerJoins("INNER JOIN user_terms on user_terms.term_id = Terms.id AND user_terms.user_id = ?", studentId).
-						Order("user_terms.created_at DESC")
-				})
-		}).
-		Find(&rootCourseItems).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch course items",
-			Details: err.Error(),
-		}
+	walk(res)
+	return pointsPerItem
+}
+
+func (res *CourseItemResult) Find(searchedId uint) *CourseItemResult {
+	if res.CourseItem.ID == searchedId {
+		return res
 	}
 
-	for _, rootCourseItem := range rootCourseItems {
-		err := r.UpdateCourseItemSelectedResult(dbRef, &rootCourseItem, &results, studentId)
-		if err != nil {
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to update active results",
-			}
+	for _, v := range res.Children {
+		tmp := v.Find(searchedId)
+		if tmp != nil {
+			return tmp
 		}
 	}
-
 	return nil
 }
 
-func (r *CourseItemService) UpdateSelectedResults(dbRef *gorm.DB, courseId uint, courseItemId uint, studentId uint) *common.ErrorResponse {
-	rootCourseItemId, err := r.courseItemRepo.FindRootItemID(dbRef, courseId, courseItemId)
-	if err != nil {
-		return err
-	}
+// #endregion CourseItemResult
 
-	var courseUser *models.CourseUser
+func (cis CourseItemService) RepickAllResults(dbRef *gorm.DB, courseId uint, userId uint) *common.ErrorResponse {
+	var courseItemIDs []uint
 	if err := dbRef.
-		Where("user_id = ?", studentId).
-		First(&courseUser).Error; err != nil {
+		Model(&models.CourseItem{}).
+		Where("course_id = ?", courseId).
+		Pluck("id", &courseItemIDs).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to fetch student restuls",
+			Message: "Failed to get course items",
 			Details: err.Error(),
 		}
 	}
 
-	var results []*models.CourseItemResult
 	if err := dbRef.
-		Where("student_id = ?", studentId).
-		Order("created_at DESC").
-		Find(&results).Error; err != nil {
+		Model(&models.CourseItemResult{}).
+		Unscoped().
+		Where("course_item_id in ?", courseItemIDs).
+		Where("student_id = ?", userId).
+		Omit("updated_at").
+		Update("selected", false).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to fetch student restuls",
+			Message: "Failed to unselect results",
 			Details: err.Error(),
 		}
 	}
 
-	rootFilters := func(db *gorm.DB) *gorm.DB {
-		return db.
-			Where("study_form = ?", courseUser.StudyForm)
-	}
-
-	childFilters := func(db *gorm.DB) *gorm.DB {
-		return db.
-			Joins("ActivityDetail").
-			Joins("GroupDetail").
-			Joins("TestDetail").
-			Preload("Terms", func(db *gorm.DB) *gorm.DB {
-				return db.
-					InnerJoins("INNER JOIN user_terms on user_terms.term_id = Terms.id AND user_terms.user_id = ?", studentId).
-					Order("user_terms.created_at DESC")
-			})
-	}
-
-	rootCourseItem, err := r.courseItemRepo.LoadTree(dbRef, courseId, rootCourseItemId, &rootFilters, &childFilters)
+	globalResult, err := cis.PickResults(dbRef, courseId, userId, nil, nil)
 	if err != nil {
 		return err
 	}
 
-	err = r.UpdateCourseItemSelectedResult(dbRef, rootCourseItem, &results, studentId)
-	if err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update active results",
+	for _, result := range globalResult.Results {
+		if err := dbRef.
+			Model(&result).
+			Omit("updated_at").
+			Update("selected", true).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to select result",
+				Details: err.Error(),
+			}
 		}
 	}
 
@@ -155,290 +118,300 @@ func (r *CourseItemService) UpdateSelectedResults(dbRef *gorm.DB, courseId uint,
 	return nil
 }
 
-func (r *CourseItemService) UpdateCourseItemSelectedResult(dbRef *gorm.DB, courseItem *models.CourseItem, results *[]*models.CourseItemResult, studentId uint) *common.ErrorResponse {
-	courseItemIDs := []uint{}
+func (cis CourseItemService) PickResults(dbRef *gorm.DB, courseId uint, studentId uint, termId *uint, courseItemId *uint) (*CourseItemResult, *common.ErrorResponse) {
+	courseRepo := repositories.NewCourseRepository()
+	termRepo := repositories.NewTermRepository()
 
-	courseItemIDs = append(courseItemIDs, courseItem.ID)
-	for _, courseItemChildren := range courseItem.Children {
-		courseItemIDs = append(courseItemIDs, courseItemChildren.ID)
+	tutorIds, err := courseRepo.GetStudentTutorIds(dbRef, courseId, studentId)
+	if err != nil {
+		return nil, err
 	}
 
-	if err := dbRef.
-		Model(&models.CourseItemResult{}).
-		Where("course_item_id in ?", courseItemIDs).
-		Where("student_id = ?", studentId).
-		Update("selected", false).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to unselect results",
-			Details: err.Error(),
-		}
+	joinedTerms, err := termRepo.ListJoinedTermsIDs(dbRef, studentId)
+	if err != nil {
+		return nil, err
 	}
 
-	switch courseItem.Type {
-	case enums.CourseItemTypeActivity, enums.CourseItemTypeTest:
-		tempResult := r.EvaluateByAttempt(results, courseItem, studentId, nil)
-		if tempResult != nil {
-			if err := dbRef.
-				Model(&models.CourseItemResult{}).
-				Where("id = ?", tempResult.ResultID).
-				Update("selected", true).Error; err != nil {
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to unselect results",
-					Details: err.Error(),
-				}
-			}
-		}
-	case enums.CourseItemTypeGroup:
-		mustBeInSameTerm := false
-		if len(courseItem.Terms) != 0 {
-			mustBeInSameTerm = true
-		}
-
-		if !mustBeInSameTerm {
-			// Group is not set up in a way that requires selected items to be in the same term
-			for _, courseItemChildren := range courseItem.Children {
-				tempResult := r.EvaluateByAttempt(results, courseItemChildren, studentId, nil)
-				if tempResult != nil {
-					if err := dbRef.
-						Model(&models.CourseItemResult{}).
-						Where("id = ?", tempResult.ResultID).
-						Update("selected", true).Error; err != nil {
-						return &common.ErrorResponse{
-							Code:    500,
-							Message: "Failed to unselect results",
-							Details: err.Error(),
-						}
-					}
-				}
-			}
-		} else {
-			// Must parse to terms, sort and the pick the correct one
-			terms := []*TempTerm{}
-
-			// Load all relevant MAIN terms into memory
-			switch courseItem.EvaluateByAttempt {
-			case enums.EvaluateByAttemptBest:
-				for _, courseItemTerm := range courseItem.Terms {
-					tempTerm := TempTerm{
-						TermID:        courseItemTerm.ID,
-						GroupTerm:     true,
-						TermActiveEnd: courseItemTerm.ActiveFrom,
-						Results:       map[uint]TempTermResult{},
-					}
-
-					for _, courseItemChildren := range courseItem.Children {
-						tempResult := r.EvaluateByAttempt(results, courseItemChildren, studentId, &courseItemTerm.ID)
-						if tempResult != nil {
-							tempTerm.Results[courseItemChildren.ID] = *tempResult
-						}
-					}
-					terms = append(terms, &tempTerm)
-				}
-			case enums.EvaluateByAttemptLast:
-				courseItemTerm := courseItem.Terms[0]
-
-				tempTerm := TempTerm{
-					TermID:        courseItemTerm.ID,
-					GroupTerm:     true,
-					TermActiveEnd: courseItemTerm.ActiveFrom,
-					Results:       map[uint]TempTermResult{},
-				}
-
-				for _, courseItemChildren := range courseItem.Children {
-					tempResult := r.EvaluateByAttempt(results, courseItemChildren, studentId, &courseItemTerm.ID)
-					if tempResult != nil {
-						tempTerm.Results[courseItemChildren.ID] = *tempResult
-					}
-				}
-				terms = append(terms, &tempTerm)
-			default:
-				panic(fmt.Sprintf("unexpected enums.EvaluateByAttemptEnum: %#v", courseItem.EvaluateByAttempt))
-			}
-
-			// Get child created terms
-			for _, courseItemChildren := range courseItem.Children {
-				switch courseItem.EvaluateByAttempt {
-
-				case enums.EvaluateByAttemptLast:
-					if len(courseItemChildren.Terms) != 0 {
-						courseItemChildrenTerm := courseItemChildren.Terms[0]
-						tempTerm := TempTerm{
-							TermID:        courseItemChildrenTerm.ID,
-							GroupTerm:     false,
-							TermActiveEnd: courseItemChildrenTerm.ActiveFrom,
-							Results:       map[uint]TempTermResult{},
-						}
-
-						tempResult := r.EvaluateByAttempt(results, courseItemChildren, studentId, &courseItemChildrenTerm.ID)
-						if tempResult != nil {
-							tempTerm.Results[courseItemChildren.ID] = *tempResult
-						}
-						terms = append(terms, &tempTerm)
-					}
-				case enums.EvaluateByAttemptBest:
-					for _, courseItemChildrenTerm := range courseItemChildren.Terms {
-						tempTerm := TempTerm{
-							TermID:        courseItemChildrenTerm.ID,
-							GroupTerm:     false,
-							TermActiveEnd: courseItemChildrenTerm.ActiveFrom,
-							Results:       map[uint]TempTermResult{},
-						}
-
-						tempResult := r.EvaluateByAttempt(results, courseItemChildren, studentId, &courseItemChildrenTerm.ID)
-						if tempResult != nil {
-							tempTerm.Results[courseItemChildren.ID] = *tempResult
-						}
-						terms = append(terms, &tempTerm)
-					}
-				default:
-					panic(fmt.Sprintf("unexpected enums.EvaluateByAttemptEnum: %#v", courseItem.EvaluateByAttempt))
-				}
-			}
-
-			// Sort from oldest to newest
-			slices.SortFunc(terms, func(a, b *TempTerm) int {
-				return a.TermActiveEnd.Compare(b.TermActiveEnd)
+	rootFilters := func(db *gorm.DB) *gorm.DB {
+		query := db.
+			Where(
+				"(created_by_role = ? and created_by_id in ?) or created_by_role = ?",
+				enums.CourseUserRoleTutor,
+				tutorIds,
+				enums.CourseUserRoleGarant,
+			)
+		if termId != nil {
+			return query.Preload("Terms", func(db *gorm.DB) *gorm.DB {
+				return db.
+					Where("id = ?", termId).
+					Preload("Results", func(db *gorm.DB) *gorm.DB {
+						return db.
+							Where("student_id = ?", studentId).
+							Joins("TestInstance")
+					})
 			})
-
-			// Choose the best/newest
-			var finalTempTerm *TempTerm
-
-			switch courseItem.EvaluateByAttempt {
-			case enums.EvaluateByAttemptLast:
-				for _, v := range terms {
-					if finalTempTerm == nil {
-						if v.GroupTerm {
-							finalTempTerm = v
-						}
-					} else {
-						if v.GroupTerm {
-							finalTempTerm = v
-						} else {
-							for v_r_id, v_r := range v.Results {
-								finalTempTerm.Results[v_r_id] = v_r
-							}
-						}
-					}
-				}
-			case enums.EvaluateByAttemptBest:
-				// Combine partial terms into main terms
-				var completeTempTerms []*TempTerm
-				var completeTempTermLast *TempTerm
-
-				for _, v := range terms {
-					if completeTempTermLast == nil {
-						if v.GroupTerm {
-							completeTempTerms = append(completeTempTerms, v)
-							completeTempTermLast = v
-						}
-					} else {
-						if v.GroupTerm {
-							completeTempTerms = append(completeTempTerms, v)
-							completeTempTermLast = v
-						} else {
-							for v_r_id, v_r := range v.Results {
-								val, ok := completeTempTermLast.Results[v_r_id]
-								if !ok || val.Points < v_r.Points {
-									completeTempTermLast.Results[v_r_id] = v_r
-								}
-							}
-						}
-					}
-				}
-
-				// Pick the best effort
-				bestPoints := float64(0)
-				for _, v := range completeTempTerms {
-					pointsSum := float64(0)
-
-					for _, v_r := range v.Results {
-						pointsSum += v_r.Points
-					}
-
-					if pointsSum >= bestPoints {
-						finalTempTerm = v
-						bestPoints = pointsSum
-					}
-				}
-			default:
-				panic(fmt.Sprintf("unexpected enums.EvaluateByAttemptEnum: %#v", courseItem.EvaluateByAttempt))
-			}
-
-			if finalTempTerm != nil {
-				for _, v := range finalTempTerm.Results {
-					if err := dbRef.
-						Model(&models.CourseItemResult{}).
-						Where("id = ?", v.ResultID).
-						Update("selected", true).Error; err != nil {
-						return &common.ErrorResponse{
-							Code:    500,
-							Message: "Failed to unselect results",
-							Details: err.Error(),
-						}
-					}
-				}
-			}
-		}
-	default:
-		panic(fmt.Sprintf("unexpected enums.CourseItemTypeEnum: %#v", courseItem.Type))
-	}
-	return nil
-}
-
-func FindInResults(results *[]*models.CourseItemResult, courseItemID uint, studentId uint, termId *uint, findSelected bool) []*models.CourseItemResult {
-	var result []*models.CourseItemResult
-	for _, v := range *results {
-		if v.CourseItemID == courseItemID && v.StudentID == studentId {
-			if termId == nil || v.TermID == *termId {
-				if !findSelected {
-					result = append(result, v)
-				} else if findSelected && v.Selected {
-					return []*models.CourseItemResult{v}
-				}
-			}
-		}
-	}
-	return result
-}
-
-func EvaluateByAttemptBest(results *[]*models.CourseItemResult, courseItemID uint, studentId uint, termId *uint) (uint, float64) {
-	var bestResID uint
-	var bestResPoints float64
-
-	item_results := FindInResults(results, courseItemID, studentId, termId, false)
-	for _, v := range item_results {
-		if v.Points > bestResPoints {
-			bestResPoints = v.Points
-			bestResID = v.ID
+		} else {
+			return query.Preload("Terms", func(db *gorm.DB) *gorm.DB {
+				return db.
+					Where("id in ?", joinedTerms).
+					Preload("Results", func(db *gorm.DB) *gorm.DB {
+						return db.
+							Where("student_id = ?", studentId).
+							Joins("TestInstance")
+					})
+			})
 		}
 	}
 
-	return bestResID, bestResPoints
+	var rootItem *models.CourseItem
+
+	if courseItemId == nil {
+		rootItem, err = cis.courseItemRepo.LoadTreeCourse(dbRef, courseId, &rootFilters, &rootFilters)
+	} else {
+		rootItem, err = cis.courseItemRepo.LoadTree(dbRef, courseId, *courseItemId, &rootFilters, &rootFilters)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	// Depth first unification of inner terms to the most outer one
+	unifyTreeTerms(rootItem)
+
+	return BuildResultTree(rootItem, studentId), nil
 }
 
-func (r *CourseItemService) EvaluateByAttempt(results *[]*models.CourseItemResult, courseItem *models.CourseItem, studentId uint, termId *uint) *TempTermResult {
+// kde potřebuju počítat body a jak upravit kód:
+// 1. Přepočet bodů v pro všechny položku kurzu
+// Základní kód
+// 2. Výsledky termínu
+// Při načítání přihlášených termínů přidat if aby načet pouze vybraný termín
+// (optimalizace) Jako root item mi stačí použít item toho deného termínu
+// Funkce pro výběr selected termínů nesmí žádný termín označovat
+
+func BuildResultTree(courseItem *models.CourseItem, studentId uint) *CourseItemResult {
+	if len(courseItem.Terms) != 0 {
+		return pickTermResult(courseItem, studentId)
+	} else if len(courseItem.Children) != 0 {
+		itemResult := &CourseItemResult{
+			CourseItem:      courseItem,
+			Points:          0,
+			RequirementsMet: true,
+		}
+		optionalItemsCompleted := uint(0)
+
+		// If type == "group", children are not empty
+		for _, childCourseItem := range courseItem.Children {
+			childResult := BuildResultTree(childCourseItem, studentId)
+			// If not inner object requirements met, its parent reqiurements are also not met
+			if !childResult.RequirementsMet {
+				itemResult.RequirementsMet = false
+			}
+			if childCourseItem.IncludeInResults {
+				itemResult.Points += childResult.Points
+			}
+			// If child is not mandatory and anyresult exists
+			if !childCourseItem.Mandatory && childResult.Results != nil {
+				optionalItemsCompleted++
+			}
+			itemResult.Children = append(itemResult.Children, childResult)
+			itemResult.Results = append(itemResult.Results, childResult.Results...)
+		}
+		itemResult.Points = utils.Round(itemResult.Points, 2)
+		itemResult.Points = min(itemResult.Points, float64(courseItem.PointsMax))
+
+		// Minimum points not met
+		if itemResult.Points < float64(courseItem.PointsMin) {
+			itemResult.RequirementsMet = false
+		}
+
+		// Not enough optional items completed
+		if courseItem.GroupDetail.Choice && optionalItemsCompleted < courseItem.GroupDetail.ChooseMin {
+			itemResult.RequirementsMet = false
+		}
+
+		return itemResult
+	} else {
+		return &CourseItemResult{
+			CourseItem:      courseItem,
+			Points:          0,
+			RequirementsMet: courseItem.PointsMin == 0 && !courseItem.Mandatory,
+		}
+	}
+}
+
+func pickTermResult(courseItem *models.CourseItem, studentId uint) *CourseItemResult {
 	switch courseItem.EvaluateByAttempt {
 	case enums.EvaluateByAttemptBest:
-		bestResID, bestResPoints := EvaluateByAttemptBest(results, courseItem.ID, studentId, termId)
+		var bestTerm *CourseItemResult
+		var bestTermActiveFrom *time.Time
 
-		if bestResID != 0 {
-			return &TempTermResult{
-				ResultID: bestResID,
-				Points:   bestResPoints,
+		for _, term := range courseItem.Terms {
+			termResults := makeCourseItemResults(term.Results, courseItem, studentId)
+
+			if bestTerm == nil {
+				bestTerm = termResults
+				bestTermActiveFrom = &term.ActiveFrom
+			} else {
+				// Replace if points are better, or points are same at later term
+				if termResults.Points > bestTerm.Points || (termResults.Points >= bestTerm.Points && term.ActiveFrom.After(*bestTermActiveFrom)) {
+					// If already found term with met requirements, replace only if better also has requirements met
+					if bestTerm.RequirementsMet {
+						if !termResults.RequirementsMet {
+							continue
+						}
+					}
+
+					bestTerm = termResults
+					bestTermActiveFrom = &term.ActiveFrom
+				}
 			}
 		}
 	case enums.EvaluateByAttemptLast:
-		item_results := FindInResults(results, courseItem.ID, studentId, termId, false)
-		if len(item_results) != 0 {
-			return &TempTermResult{
-				ResultID: item_results[0].ID,
-				Points:   item_results[0].Points,
+		var lastTerm *models.Term
+		for _, term := range courseItem.Terms {
+			if lastTerm == nil || term.ActiveFrom.After(lastTerm.ActiveFrom) {
+				lastTerm = term
 			}
 		}
-	default:
-		panic(fmt.Sprintf("unexpected enums.EvaluateByAttemptEnum: %#v", courseItem.EvaluateByAttempt))
+
+		return makeCourseItemResults(lastTerm.Results, courseItem, studentId)
 	}
 	return nil
+}
+
+func makeCourseItemResults(termResults []*models.CourseItemResult, courseItem *models.CourseItem, studentId uint) *CourseItemResult {
+	if courseItem == nil || termResults == nil {
+		return nil
+	}
+
+	tempTermResult := &CourseItemResult{
+		CourseItem:      courseItem,
+		Points:          0,
+		RequirementsMet: true,
+	}
+
+	switch courseItem.Type {
+	case enums.CourseItemTypeGroup:
+		optionalItemsCompleted := uint(0)
+
+		// If type == "group", children are not empty
+		for _, childCourseItem := range courseItem.Children {
+			innerTempTermResult := makeCourseItemResults(termResults, childCourseItem, studentId)
+			// If not inner object requirements met, its parent reqiurements are also not met
+			if !innerTempTermResult.RequirementsMet {
+				tempTermResult.RequirementsMet = false
+			}
+			if childCourseItem.IncludeInResults {
+				tempTermResult.Points += innerTempTermResult.Points
+			}
+			// If child is not mandatory and anyresult exists
+			if !childCourseItem.Mandatory && innerTempTermResult.Results != nil {
+				optionalItemsCompleted++
+			}
+			tempTermResult.Children = append(tempTermResult.Children, innerTempTermResult)
+			tempTermResult.Results = append(tempTermResult.Results, innerTempTermResult.Results...)
+		}
+
+		tempTermResult.Points = utils.Round(tempTermResult.Points, 2)
+		tempTermResult.Points = min(tempTermResult.Points, float64(courseItem.PointsMax))
+
+		// Minimum points not met
+		if tempTermResult.Points < float64(courseItem.PointsMin) {
+			tempTermResult.RequirementsMet = false
+		}
+
+		// Not enough optional items completed
+		if courseItem.GroupDetail.Choice && optionalItemsCompleted < courseItem.GroupDetail.ChooseMin {
+			tempTermResult.RequirementsMet = false
+		}
+	case enums.CourseItemTypeActivity, enums.CourseItemTypeTest:
+		pickedResult := pickResult(termResults, courseItem.ID, courseItem.EvaluateByAttempt, studentId)
+		if pickedResult == nil {
+			if courseItem.Mandatory {
+				tempTermResult.RequirementsMet = false
+			}
+			tempTermResult.Points = 0.0
+		} else {
+			tempTermResult.Points = utils.Round(pickedResult.Points, 2)
+			tempTermResult.Points = min(tempTermResult.Points, float64(courseItem.PointsMax))
+			if tempTermResult.Points < float64(courseItem.PointsMin) {
+				tempTermResult.RequirementsMet = false
+			}
+			tempTermResult.Results = append(tempTermResult.Results, pickedResult)
+		}
+	}
+
+	return tempTermResult
+}
+
+func pickResult(results []*models.CourseItemResult, courseItemID uint, strategy enums.EvaluateByAttemptEnum, studentId uint) *models.CourseItemResult {
+	var pickedResult *models.CourseItemResult
+	pickedResultPoints := 0.0
+
+	for _, result := range results {
+		if result.StudentID == studentId && result.CourseItemID == courseItemID {
+			resultPoints := result.Points + result.BonusPoints
+			if result.TestInstanceID != nil && result.TestInstance.State != enums.TestInstanceStateFinished {
+				continue
+			}
+
+			if pickedResult == nil {
+				pickedResult = result
+				pickedResultPoints = resultPoints
+			} else {
+				switch strategy {
+				case enums.EvaluateByAttemptBest:
+					if resultPoints > pickedResultPoints {
+						pickedResult = result
+						pickedResultPoints = resultPoints
+					}
+				case enums.EvaluateByAttemptLast:
+					if result.TargetTime.After(pickedResult.TargetTime) {
+						pickedResult = result
+						pickedResultPoints = resultPoints
+					}
+				}
+			}
+		}
+	}
+
+	return pickedResult
+}
+
+func unifyTreeTerms(childItems *models.CourseItem) {
+	if len(childItems.Terms) != 0 {
+		for _, innerChild := range childItems.Children {
+			unifyInnerTreeTerms(innerChild, &childItems.Terms)
+		}
+	} else {
+		for _, innerChild := range childItems.Children {
+			unifyTreeTerms(innerChild)
+		}
+	}
+}
+
+func unifyInnerTreeTerms(childItem *models.CourseItem, copyTo *[]*models.Term) {
+	for _, childTerm := range childItem.Terms {
+		nearestTerm := findNearestTerm(childTerm.ActiveFrom, copyTo)
+		// Ošetření: Pokud termín nenajdeme, ignorujeme (podle zadání)
+		if nearestTerm != nil {
+			nearestTerm.Results = append(nearestTerm.Results, childTerm.Results...)
+		}
+	}
+	for _, innerChild := range childItem.Children {
+		unifyInnerTreeTerms(innerChild, copyTo)
+	}
+}
+
+func findNearestTerm(attemptDate time.Time, groupTerms *[]*models.Term) *models.Term {
+	var bestTerm *models.Term
+	for _, term := range *groupTerms {
+		// Hledáme nejpozdější termín, který je stále PŘED (nebo v den) pokusu
+		if !term.ActiveFrom.After(attemptDate) {
+			if bestTerm == nil || term.ActiveFrom.After(bestTerm.ActiveFrom) {
+				bestTerm = term
+			}
+		}
+	}
+	return bestTerm
 }

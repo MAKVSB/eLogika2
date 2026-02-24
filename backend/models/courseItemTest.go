@@ -11,7 +11,6 @@ type CourseItemTest struct {
 	TestType        enums.QuestionTypeEnum ``
 	TestTemplateID  uint                   ``
 	TimeLimit       uint                   ``
-	ShowResults     bool                   ``
 	ShowTest        bool                   ``
 	ShowCorrectness bool                   ``
 	AllowOffline    bool                   ``

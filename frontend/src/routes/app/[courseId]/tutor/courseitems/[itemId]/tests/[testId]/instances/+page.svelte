@@ -2,11 +2,12 @@
 	import DataTable from '$lib/components/ui/data-table/data-table-component.svelte';
 	import { tableConfig } from './schema';
 	import { API } from '$lib/services/api.svelte';
-	import type {
-		PrintTestRequest,
-		TestEvaluationRequest,
-		TestEvaluationResponse,
-		TestInstanceListItemDTO
+	import {
+		PrintOrderingEnum,
+		type PrintTestRequest,
+		type TestEvaluationRequest,
+		type TestEvaluationResponse,
+		type TestInstanceListItemDTO
 	} from '$lib/api_types';
 	import { page } from '$app/state';
 	import Button, { buttonVariants } from '$lib/components/ui/button/button.svelte';
@@ -17,6 +18,8 @@
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Label } from '$lib/components/ui/label';
 	import { m } from '$lib/paraglide/messages';
+	import { enumToOptions } from '$lib/utils';
+	import * as Form from '$lib/components/ui/form/';
 
 	let rowItems: TestInstanceListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -26,6 +29,7 @@
 	let dialogOpen = $state(false);
 	let printAnswerSheets = $state(true);
 	let separateAnswerSheets = $state(false);
+	let printOrder = $state(PrintOrderingEnum.ALPHABET);
 
 	$effect(() => {
 		data.tests
@@ -52,7 +56,8 @@
 									printAnswerSheets: printAnswerSheets,
 									separateAnswerSheets: separateAnswerSheets,
 									testId: Number(page.params.testId),
-									instanceId: id
+									instanceId: id,
+									order: printOrder
 								}
 							},
 							fetch
@@ -118,7 +123,8 @@
 					courseItemId: Number(page.params.itemId),
 					printAnswerSheets: printAnswerSheets,
 					separateAnswerSheets: separateAnswerSheets,
-					testId: Number(page.params.testId)
+					testId: Number(page.params.testId),
+					order: printOrder
 				}
 			},
 			fetch
@@ -166,17 +172,17 @@
 			{/if}
 		</Dialog.Root>
 	</div>
-		<DataTable data={rowItems} {rowCount} {...tableConfig}/>
+	<DataTable data={rowItems} {rowCount} {...tableConfig} />
 	<div class="flex justify-end gap-4">
 		<Button onclick={() => reevaluate()}>{m.test_reevaluate({ type: 'multi' })}</Button>
 		<Button onclick={() => print()}>{m.print_test({ type: 'multi' })}</Button>
 	</div>
 	<div class="flex flex-col items-end gap-4">
-				<h3 class="text-xl">{m.test_print_settings()}</h3>
+		<h3 class="text-xl">{m.test_print_settings()}</h3>
 		<div class="flex gap-2">
 			<Label for="printAnswerSheets">{m.print_test_printanswersheets()}</Label>
 			<Checkbox
-				class="rounded-md h-9 w-9"
+				class="h-9 w-9 rounded-md"
 				id="printAnswerSheets"
 				bind:checked={printAnswerSheets}
 			/>
@@ -184,10 +190,20 @@
 		<div class="flex gap-2">
 			<Label for="separateAnswerSheets">{m.print_test_separateanswersheets()}</Label>
 			<Checkbox
-				class="rounded-md h-9 w-9"
+				class="h-9 w-9 rounded-md"
 				id="separateAnswerSheets"
 				bind:checked={separateAnswerSheets}
 			/>
+		</div>
+		<div class="flex gap-2">
+			<Label for="printOrder">{m.print_test_ordering()}</Label>
+			<Form.SingleSelect
+				id="printOrder"
+				name="printOrder"
+				bind:value={printOrder}
+				options={enumToOptions(PrintOrderingEnum, m.print_order_enum)}
+				error=""
+			></Form.SingleSelect>
 		</div>
 	</div>
 </div>

@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"encoding/json"
-	"fmt"
 	"time"
 
 	"elogika.vsb.cz/backend/initializers"
@@ -10,11 +9,13 @@ import (
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/modules/tests/helpers"
+	"elogika.vsb.cz/backend/repositories"
+	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 )
+
+type TestInstanceSaveRequest = services_test.TestInstanceQuestionUpdateRequest
 
 type TestInstanceSaveResponse struct {
 }
@@ -25,7 +26,7 @@ type TestInstanceSaveResponse struct {
 // @Accept  json
 // @Produce  json
 // @Param courseId path int true "ID of the corresponding course"
-// @Param body body helpers.TestInstanceQuestion true "Ability to filter results"
+// @Param body body TestInstanceSaveRequest true "Ability to filter results"
 // @Success 200 {object} TestInstanceSaveResponse "Successful operation"
 // @Failure 400 {object} common.ErrorResponse "Invalid resource or patch"
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
@@ -37,7 +38,7 @@ func TestInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 		struct {
 			InstanceID uint `uri:"instanceId" binding:"required"`
 		},
-		helpers.TestInstanceQuestion,
+		TestInstanceSaveRequest,
 	](c)
 	if err != nil {
 		return err
@@ -54,18 +55,11 @@ func TestInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 
 	transaction := initializers.DB.Begin()
 
-	var testInstanceQuestion models.TestInstanceQuestion
+	var testInstance *models.TestInstance
 	if err := transaction.
-		InnerJoins("TestInstance", initializers.DB.Where("TestInstance.participant_id = ? AND TestInstance.id = ? AND TestInstance.state = ?", userData.ID, params.InstanceID, enums.TestInstanceStateActive)).
-		Joins("TestQuestion", initializers.DB.Unscoped()).
-		Joins("TestQuestion.Question", initializers.DB.Unscoped()).
-		Preload("Answers", func(db *gorm.DB) *gorm.DB {
-			return db.Unscoped()
-		}).
-		Preload("Answers.TestQuestionAnswer", func(db *gorm.DB) *gorm.DB {
-			return db.Unscoped()
-		}).
-		First(&testInstanceQuestion, reqData.QuestionID).Error; err != nil {
+		Where("participant_id = ?", userData.ID).
+		Where("state = ?", enums.TestInstanceStateActive).
+		First(&testInstance, params.InstanceID).Error; err != nil {
 		transaction.Rollback()
 		return &common.ErrorResponse{
 			Code:    404,
@@ -77,7 +71,7 @@ func TestInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 	var courseItem *models.CourseItem
 	if err := transaction.
 		InnerJoins("TestDetail").
-		First(&courseItem, testInstanceQuestion.TestInstance.CourseItemID).Error; err != nil {
+		First(&courseItem, testInstance.CourseItemID).Error; err != nil {
 		transaction.Rollback()
 		return &common.ErrorResponse{
 			Code:    404,
@@ -94,7 +88,7 @@ func TestInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 				OccuredAt:      time.Time{},
 				ReceivedAt:     time.Time{},
 				EventSource:    enums.TestInstanceEventSourceServer,
-				EventType:      enums.TestInstanceEventTypeQuestionInvalidIP,
+				EventType:      enums.TestInstanceEventTypeInvalidIP,
 				EventData:      json.RawMessage(c.ClientIP()),
 			}).Error; err != nil {
 				return &common.ErrorResponse{
@@ -109,7 +103,7 @@ func TestInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 		}
 	}
 
-	if testInstanceQuestion.TestInstance.IsExpired(time.Now()) {
+	if testInstance.IsExpired(time.Now()) {
 		transaction.Rollback()
 		return &common.ErrorResponse{
 			Code:    403,
@@ -117,33 +111,20 @@ func TestInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 		}
 	}
 
-	events := make([]*models.TestInstanceEvent, 0)
+	testService := services_test.NewTestService(repositories.NewTestRepository())
+	// Saves current answer to DB and calculates partial points
+	err = testService.UpdateTestQuestion(transaction, testInstance, reqData, userData.ID, false)
+	if err != nil {
+		return err
+	}
 
-	switch testInstanceQuestion.TestQuestion.Question.QuestionFormat {
-	case enums.QuestionFormatOpen:
-		err = helpers.UpdateOpenQuestion(&testInstanceQuestion, reqData, transaction, userData.ID, false, &events)
-		if err != nil {
-			transaction.Rollback()
-			return err
-		}
-	case enums.QuestionFormatTest:
-		err = helpers.UpdateTestQuestion(&testInstanceQuestion, reqData, transaction, userData.ID, &events)
-		if err != nil {
-			transaction.Rollback()
-			return err
-		}
-	default:
-		panic(fmt.Sprintf("unexpected enums.QuestionFormatEnum: %#v", testInstanceQuestion.TestQuestion.Question.QuestionFormat))
+	// Sums all partial points
+	err = testService.EvaluateInstance(transaction, testInstance.ID, nil, false)
+	if err != nil {
+		return err
 	}
-	if len(events) != 0 {
-		if err := transaction.Save(&events).Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to save events",
-			}
-		}
-	}
+
+	// TODO make sure point are not visible when instance active
 
 	if err := transaction.Commit().Error; err != nil {
 		transaction.Rollback()

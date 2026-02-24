@@ -28,6 +28,7 @@
 	import GlobalState from '$lib/shared.svelte';
 	import { deepMerge, enumToOptions } from '$lib/utils';
 	import { m } from '$lib/paraglide/messages';
+	import { globalConfig } from 'zod/v4/core';
 
 	let courseId = $derived<string>(page.params.courseId);
 	let itemId = $derived<string>(page.params.itemId);
@@ -86,6 +87,7 @@
 		const formData: CourseItemDTO & CourseItemInsertRequest = {
 			id: 0,
 			version: 0,
+			createdByRole: CourseUserRoleEnum.TUTOR,
 			name: '',
 			type: type,
 			pointsMin: 0,
@@ -94,13 +96,15 @@
 			studyForm: studyForm,
 			maxAttempts: 1,
 			allowNegative: false,
-			editable: true,
+			isEditable: true,
+			isManagable: false,
 			managedBy:
 				GlobalState.activeRole == CourseUserRoleEnum.TUTOR
 					? CourseUserRoleEnum.TUTOR
 					: CourseUserRoleEnum.GARANT,
 			evaluateByAttempt: EvaluateByAttemptEnum.LAST,
-			includeInResults: true
+			includeInResults: !(GlobalState.activeRole != CourseUserRoleEnum.GARANT),
+			children: []
 		};
 
 		const parentId = parseParentData();
@@ -120,7 +124,6 @@
 					testType: QuestionTypeEnum.EXAM,
 					testTemplateId: 0,
 					timeLimit: 60,
-					showResults: false,
 					showTest: false,
 					showCorrectness: false,
 					allowOffline: false,
@@ -203,18 +206,39 @@
 			bind:form
 			onsubmit={handleSubmit}
 			isCreating={data.creating}
-			hideDefaultbutton={!form.fields.editable}
+			hideDefaultbutton={!form.fields.isEditable}
 		>
 			<div class="flex flex-col gap-4 p-2">
-				<Form.TextInput
-					title={m.courseitem_name()}
-					name="name"
-					id="name"
-					type="text"
-					bind:value={form.fields.name}
-					error={form.errors.name ?? ''}
-					disabled={!form.fields.editable}
-				></Form.TextInput>
+				<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+					<Form.TextInput
+						title={m.courseitem_name()}
+						name="name"
+						id="name"
+						type="text"
+						class="col-span-3"
+						bind:value={form.fields.name}
+						error={form.errors.name ?? ''}
+						disabled={!form.fields.isEditable}
+					></Form.TextInput>
+					<Form.SingleSelect
+						title={m.course_item_managedby()}
+						name="managedBy"
+						id="managedBy"
+						bind:value={form.fields.managedBy}
+						error={form.errors.managedBy}
+						options={[
+							{
+								value: CourseUserRoleEnum.GARANT,
+								display: m.evaluate_by_attempt_enum({ value: CourseUserRoleEnum.GARANT })
+							},
+							{
+								value: CourseUserRoleEnum.TUTOR,
+								display: m.evaluate_by_attempt_enum({ value: CourseUserRoleEnum.TUTOR })
+							}
+						]}
+						disabled={!form.fields.isEditable}
+					></Form.SingleSelect>
+				</div>
 				<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
 					<Form.TextInput
 						title={m.courseitem_min_points()}
@@ -223,7 +247,7 @@
 						type="number"
 						bind:value={form.fields.pointsMin}
 						error={form.errors.pointsMin ?? ''}
-						disabled={!form.fields.editable}
+						disabled={!form.fields.isEditable}
 					></Form.TextInput>
 					<Form.TextInput
 						title={m.courseitem_max_points()}
@@ -232,7 +256,7 @@
 						type="number"
 						bind:value={form.fields.pointsMax}
 						error={form.errors.pointsMax ?? ''}
-						disabled={!form.fields.editable}
+						disabled={!form.fields.isEditable}
 					></Form.TextInput>
 					<Form.Checkbox
 						title={m.courseitem_allownegative()}
@@ -240,7 +264,7 @@
 						id="allowNegative"
 						bind:value={form.fields.allowNegative}
 						error={form.errors.allowNegative}
-						disabled={!form.fields.editable}
+						disabled={!form.fields.isEditable}
 					></Form.Checkbox>
 					<Form.SingleSelect
 						title={m.courseitem_evaluatebyattempt()}
@@ -249,7 +273,7 @@
 						bind:value={form.fields.evaluateByAttempt}
 						error={form.errors.evaluateByAttempt}
 						options={enumToOptions(EvaluateByAttemptEnum, m.evaluate_by_attempt_enum)}
-						disabled={!form.fields.editable}
+						disabled={!form.fields.isEditable}
 					></Form.SingleSelect>
 				</div>
 				<div class="grid grid-cols-4 gap-4">
@@ -261,7 +285,7 @@
 						class="col-span-2"
 						bind:value={form.fields.maxAttempts}
 						error={form.errors.maxAttempts ?? ''}
-						disabled={!form.fields.editable}
+						disabled={!form.fields.isEditable}
 					></Form.TextInput>
 					<Form.Checkbox
 						title={m.course_item_mandatory()}
@@ -269,7 +293,7 @@
 						id="mandatory"
 						bind:value={form.fields.mandatory}
 						error={form.errors.mandatory}
-						disabled={!form.fields.editable}
+						disabled={!form.fields.isEditable}
 					></Form.Checkbox>
 					<Form.Checkbox
 						title={m.course_item_includeinsum()}
@@ -277,26 +301,27 @@
 						id="includeInResults"
 						bind:value={form.fields.includeInResults}
 						error={form.errors.includeInResults}
-						disabled={!form.fields.editable}
+						disabled={!form.fields.isEditable ||
+							GlobalState.activeRole != CourseUserRoleEnum.GARANT}
 					></Form.Checkbox>
 				</div>
 				{#if form.fields.testDetail && form.fields.type == CourseItemTypeEnum.TEST}
 					<TestItem
 						bind:fields={form.fields.testDetail}
 						errors={(form.errors.testDetail ?? {}) as ErrorObject}
-						disabled={!form.fields.editable}
+						disabled={!form.fields.isEditable}
 					></TestItem>
 				{:else if form.fields.activityDetail && form.fields.type == CourseItemTypeEnum.ACTIVITY}
 					<ActivityItem
 						bind:fields={form.fields.activityDetail}
 						errors={(form.errors.activityDetail ?? {}) as ErrorObject}
-						disabled={!form.fields.editable}
+						disabled={!form.fields.isEditable}
 					></ActivityItem>
 				{:else if form.fields.groupDetail && form.fields.type == CourseItemTypeEnum.GROUP}
 					<GroupItem
 						bind:fields={form.fields.groupDetail}
 						errors={(form.errors.groupDetail ?? {}) as ErrorObject}
-						disabled={!form.fields.editable}
+						disabled={!form.fields.isEditable}
 					></GroupItem>
 				{/if}
 			</div>
@@ -308,6 +333,7 @@
 					{courseId}
 					parentId={staticResourceData?.data.id}
 					mode={form.fields.studyForm}
+					isManagable={form.fields.isManagable}
 				></CourseItems>
 			{/if}
 		{/if}

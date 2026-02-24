@@ -12,8 +12,8 @@ type TestInstanceStudentListItemDTO struct {
 	CreatedAt      time.Time                   `json:"createdAt"`
 	State          enums.TestInstanceStateEnum `json:"state"`
 	StartUntil     time.Time                   `json:"startUntil"`
-	StartedAt      time.Time                   `json:"startedAt"`
-	EndsAt         time.Time                   `json:"endsAt"`
+	StartedAt      *time.Time                  `json:"startedAt"`
+	EndsAt         *time.Time                  `json:"endsAt"`
 	TermName       string                      `json:"termName"`
 	CourseItemName string                      `json:"courseItemName"`
 }

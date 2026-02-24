@@ -126,7 +126,7 @@ func (r *CourseRepository) GetUserCoursesByUserID(
 
 		if includeAnnouncements {
 			for _, userCourse := range userCourses {
-				tutorIds, err := r.GetStudentTutorIds(dbRef, 1, 1)
+				tutorIds, err := r.GetStudentTutorIds(dbRef, userCourse.CourseID, userID)
 				if err != nil {
 					return nil, err
 				}

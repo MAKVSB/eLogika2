@@ -28,7 +28,6 @@ type GroupDetailCourseItemInsertRequest struct {
 type TestDetailCourseItemInsertRequest struct {
 	TestType        enums.QuestionTypeEnum `json:"testType"`                           // Further filters questions used for this test
 	TimeLimit       uint                   `json:"timeLimit"`                          // Time limit for this test
-	ShowResults     bool                   `json:"showResults"`                        // Show results to student after finishing test
 	ShowTest        bool                   `json:"showTest"`                           // Show the exact test (questions)
 	ShowCorrectness bool                   `json:"showCorrectness"`                    // Show what answers were correct
 	AllowOffline    bool                   `json:"allowOffline"`                       // Allow offline answer sending
@@ -50,7 +49,7 @@ type CourseItemInsertRequest struct {
 	ParentID          *uint                       `json:"parentId" validate:"optional"` // Id of parent group object
 	EvaluateByAttempt enums.EvaluateByAttemptEnum `json:"evaluateByAttempt"`            // Evaluation mode
 	IncludeInResults  bool                        `json:"includeInResults"`             // Include in overall results
-	// TODO ManagedBy
+	ManagedBy         enums.CourseUserRoleEnum    `json:"managedBy"`                    // Item managed by
 
 	ActivityDetail *ActivityDetailCourseItemInsertRequest `json:"activityDetail" validate:"optional"` // Additional data for type ACTIVITY (homework, project, ...)
 	TestDetail     *TestDetailCourseItemInsertRequest     `json:"testDetail" validate:"optional"`     // Additional data for type TEST
@@ -124,6 +123,17 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 	}
 
+	if reqData.IncludeInResults && userRole != enums.CourseUserRoleGarant {
+		return &common.ErrorResponse{
+			Code:    422,
+			Message: "Validation failed",
+			Details: "Item created by tutor cannot be included in results",
+			FormErrors: common.ErrorObject{
+				"includeInResults": "Item created by tutor cannot be included in results",
+			},
+		}
+	}
+
 	courseItem := &models.CourseItem{
 		Version:           1,
 		CourseID:          params.CourseID,
@@ -132,8 +142,9 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		PointsMin:         reqData.PointsMin,
 		PointsMax:         reqData.PointsMax,
 		Mandatory:         reqData.Mandatory,
-		ManagedBy:         userRole,
+		ManagedBy:         reqData.ManagedBy,
 		CreatedById:       userData.ID,
+		CreatedByRole:     userRole,
 		StudyForm:         reqData.StudyForm,
 		MaxAttempts:       reqData.MaxAttempts,
 		AllowNegative:     reqData.AllowNegative,
@@ -193,7 +204,6 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		innerCourseItem := models.CourseItemTest{
 			TestType:        reqData.TestDetail.TestType,
 			TimeLimit:       reqData.TestDetail.TimeLimit,
-			ShowResults:     reqData.TestDetail.ShowResults,
 			ShowTest:        reqData.TestDetail.ShowTest,
 			ShowCorrectness: reqData.TestDetail.ShowCorrectness,
 			AllowOffline:    reqData.TestDetail.AllowOffline,

@@ -34,8 +34,8 @@ type TMPQ struct {
 }
 
 type GeneratorCacheBlockSegment struct {
-	ReqQuestionCount uint
-	QuestionPool     []*TMPQ
+	ReqQuestionCount uint    // Requested number of questions
+	QuestionPool     []*TMPQ // Pool to pick questions from
 }
 
 type GeneratorCacheBlock struct {

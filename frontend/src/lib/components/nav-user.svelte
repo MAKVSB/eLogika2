@@ -11,10 +11,11 @@
 
 	import GlobalState from '$lib/shared.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
 	import { base } from '$app/paths';
 	import { displayUserName } from '$lib/utils';
+	import { getMessaging, getToken } from 'firebase/messaging';
+	import firebaseApp from '$lib/firebase';
 
 	let {
 		user = $bindable(undefined)
@@ -28,6 +29,38 @@
 		let url = '/api/v2/auth/logout';
 		if (all) {
 			url += '/all';
+		}
+
+		let permissionState = Notification.permission;
+		if (permissionState == 'granted') {
+			const messaging = getMessaging(firebaseApp);
+			try {
+				const registration = await navigator.serviceWorker.register(
+					'/new/firebase-messaging-sw.js'
+				);
+				const token = await getToken(messaging, {
+					vapidKey:
+						'BEMkcRe4pZPY6WsyXudZY3jzBfLWlA5mn52ptUI5W3vTQKujEct5hJ6GZ-PH-kvQKd4STSZBujz0pwJPrfFgyiU',
+					serviceWorkerRegistration: registration
+				});
+
+				if (token) {
+					await API.request<
+						{
+							token: string;
+						},
+						null
+					>('/api/v2/auth/pushtoken', {
+						body: {
+							token: token
+						},
+						method: 'DELETE',
+						credentials: 'include'
+					});
+				}
+			} catch (err) {
+				console.log(err);
+			}
 		}
 
 		await API.request<null, LogoutResponse>(url, {
@@ -52,16 +85,16 @@
 							class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
 							{...props}
 						>
-							<Avatar.Root class="rounded-lg size-8">
+							<Avatar.Root class="size-8 rounded-lg">
 								<Avatar.Fallback class="rounded-lg">
 									{user.firstName.charAt(0)}{user.familyName.charAt(0)}
 								</Avatar.Fallback>
 							</Avatar.Root>
-							<div class="grid flex-1 text-sm leading-tight text-left">
-								<span class="font-medium truncate">
+							<div class="grid flex-1 text-left text-sm leading-tight">
+								<span class="truncate font-medium">
 									{displayUserName(user)}
 								</span>
-								<span class="text-xs truncate">{user.email}</span>
+								<span class="truncate text-xs">{user.email}</span>
 							</div>
 							<ChevronsUpDownIcon class="ml-auto size-4" />
 						</Sidebar.MenuButton>
@@ -75,16 +108,16 @@
 				>
 					<DropdownMenu.Label class="p-0 font-normal">
 						<div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-							<Avatar.Root class="rounded-lg size-8">
+							<Avatar.Root class="size-8 rounded-lg">
 								<Avatar.Fallback class="rounded-lg">
 									{user.firstName.charAt(0)}{user.familyName.charAt(0)}
 								</Avatar.Fallback>
 							</Avatar.Root>
-							<div class="grid flex-1 text-sm leading-tight text-left">
-								<span class="font-medium truncate">
+							<div class="grid flex-1 text-left text-sm leading-tight">
+								<span class="truncate font-medium">
 									{displayUserName(user)}
 								</span>
-								<span class="text-xs truncate">{user.email}</span>
+								<span class="truncate text-xs">{user.email}</span>
 							</div>
 						</div>
 					</DropdownMenu.Label>

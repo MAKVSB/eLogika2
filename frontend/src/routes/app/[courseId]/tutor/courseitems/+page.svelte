@@ -82,24 +82,11 @@
 					sumUp: form.fields.sumUp,
 					roundMode: form.fields.roundMode
 				}
-			}
+			},
+			null,
+			true
 		);
-		return request.then((res) => {
-			try {
-				const a = document.createElement('a');
-				const objectUrl = URL.createObjectURL(res);
-				a.href = objectUrl;
-				a.download = 'export';
-				document.body.appendChild(a);
-				a.click();
-				// Cleanup
-				URL.revokeObjectURL(objectUrl);
-				a.remove();
-			} catch (err) {
-				toast.error('Download failed');
-				console.error(err);
-			}
-
+		return request.then(() => {
 			toast.success('Export succesfull');
 		});
 	}

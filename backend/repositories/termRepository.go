@@ -3,6 +3,7 @@ package repositories
 import (
 	"strconv"
 
+	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"gorm.io/gorm"
@@ -58,48 +59,6 @@ func (r *TermRepository) GetTermByID(
 	return term, nil
 }
 
-// Modifications for ease of writing code later
-func (r *TermRepository) GetTermByIDAdmin(
-	dbRef *gorm.DB,
-	courseID uint,
-	courseItemID uint,
-	termID uint,
-	userID uint,
-	full bool,
-	version *uint,
-) (*models.Term, *common.ErrorResponse) {
-	return r.GetTermByID(dbRef, courseID, courseItemID, termID, userID, nil, full, version)
-}
-
-func (r *TermRepository) GetTermByIDGarant(
-	dbRef *gorm.DB,
-	courseID uint,
-	courseItemID uint,
-	termID uint,
-	userID uint,
-	full bool,
-	version *uint,
-) (*models.Term, *common.ErrorResponse) {
-	// TODO zkontrolovat, že může editovat courseitem
-	return r.GetTermByID(dbRef, courseID, courseItemID, termID, userID, nil, full, version)
-}
-
-func (r *TermRepository) GetTermByIDTutor(
-	dbRef *gorm.DB,
-	courseID uint,
-	courseItemID uint,
-	termID uint,
-	userID uint,
-	full bool,
-	version *uint,
-) (*models.Term, *common.ErrorResponse) {
-	// TODO zkontrolovat, že může editovat courseitem
-	// modifier := func(db *gorm.DB) *gorm.DB {
-	// 	return db.Where("managed_by = ? OR (managed_by = ? AND created_by_id = ?)", enums.CourseUserRoleGarant, enums.CourseUserRoleTutor, userID)
-	// }
-	return r.GetTermByID(dbRef, courseID, courseItemID, termID, userID, nil, full, version)
-}
-
 func (r *TermRepository) ListTerms(
 	dbRef *gorm.DB,
 	courseID uint,
@@ -146,44 +105,6 @@ func (r *TermRepository) ListTerms(
 	}
 
 	return terms, totalCount, nil
-}
-
-func (r *TermRepository) ListTermsAdmin(
-	dbRef *gorm.DB,
-	courseID uint,
-	courseItemID uint,
-	userID uint,
-	full bool,
-	searchParams *common.SearchRequest,
-) ([]*models.Term, int64, *common.ErrorResponse) {
-	return r.ListTerms(dbRef, courseID, courseItemID, userID, nil, full, searchParams)
-}
-
-func (r *TermRepository) ListTermsGarant(
-	dbRef *gorm.DB,
-	courseID uint,
-	courseItemID uint,
-	userID uint,
-	full bool,
-	searchParams *common.SearchRequest,
-) ([]*models.Term, int64, *common.ErrorResponse) {
-	// TODO zkontrolovat, že může editovat courseitem
-	return r.ListTerms(dbRef, courseID, courseItemID, userID, nil, full, searchParams)
-}
-
-func (r *TermRepository) ListTermsTutor(
-	dbRef *gorm.DB,
-	courseID uint,
-	courseItemID uint,
-	userID uint,
-	full bool,
-	searchParams *common.SearchRequest,
-) ([]*models.Term, int64, *common.ErrorResponse) {
-	// TODO zkontrolovat, že může editovat courseitem
-	// modifier := func(db *gorm.DB) *gorm.DB {
-	// 	return db.Where("managed_by = ? OR (managed_by = ? AND created_by_id = ?)", enums.CourseUserRoleGarant, enums.CourseUserRoleTutor, userID)
-	// }
-	return r.ListTerms(dbRef, courseID, courseItemID, userID, nil, full, searchParams)
 }
 
 func (r *TermRepository) ListJoinedStudents(
@@ -240,4 +161,51 @@ func (r *TermRepository) ListJoinedStudents(
 	}
 
 	return terms, totalCount, nil
+}
+
+func (r *TermRepository) ListJoinedStudentsResults(
+	dbRef *gorm.DB,
+	studentId uint,
+	termId uint,
+	filters *(func(*gorm.DB) *gorm.DB),
+) ([]*models.CourseItemResult, *common.ErrorResponse) {
+	query := dbRef.
+		Model(&models.CourseItemResult{}).
+		Where("student_id = ?", studentId).
+		Where("term_id = ?", termId).
+		Preload("CourseItem").
+		Preload("TestInstance").
+		Preload("ActivityInstance")
+
+	if filters != nil {
+		query = (*filters)(query)
+	}
+
+	var results []*models.CourseItemResult
+	if err := query.
+		Find(&results).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    404,
+			Message: "Failed to fetch joined students",
+			Details: err.Error(),
+		}
+	}
+
+	return results, nil
+}
+
+func (r *TermRepository) ListJoinedTermsIDs(
+	dbRef *gorm.DB,
+	studentId uint,
+) ([]uint, *common.ErrorResponse) {
+	// Get all terms that are already joined by student
+	var allJoinedTerms []uint
+	if err := initializers.DB.Model(&models.UserTerm{}).Where("user_id = ?", studentId).Pluck("term_id", &allJoinedTerms).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to load all joined terms",
+			Details: err.Error(),
+		}
+	}
+	return allJoinedTerms, nil
 }

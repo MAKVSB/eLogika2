@@ -124,24 +124,11 @@
 					roundMode: form.fields.roundMode,
 					termId: Number(page.params.termId)
 				}
-			}
+			},
+			null,
+			true
 		);
 		return request.then((res) => {
-			try {
-				const a = document.createElement('a');
-				const objectUrl = URL.createObjectURL(res);
-				a.href = objectUrl;
-				a.download = 'export';
-				document.body.appendChild(a);
-				a.click();
-				// Cleanup
-				URL.revokeObjectURL(objectUrl);
-				a.remove();
-			} catch (err) {
-				toast.error('Download failed');
-				console.error(err);
-			}
-
 			toast.success('Export succesfull');
 		});
 	}
@@ -200,7 +187,7 @@
 				onsubmit={handleSubmit}
 				additionalButtons={exportButton}
 				hideDefaultbutton
-				class="flex text-accent-foreground"
+				class="text-accent-foreground flex"
 			>
 				<Form.MultiSelect
 					title={m.export_items_select()}

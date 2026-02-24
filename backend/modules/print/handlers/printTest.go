@@ -19,12 +19,13 @@ import (
 
 // @Description Request to insert new question
 type PrintTestRequest struct {
-	CourseItemID         uint  `json:"courseItemId" binding:"required"`
-	PrintAnswerSheets    bool  `json:"printAnswerSheets"`
-	SeparateAnswerSheets bool  `json:"separateAnswerSheets"`
-	TestID               *uint `json:"testId"`
-	InstanceID           *uint `json:"instanceId"`
-	TermID               *uint `json:"termId"`
+	CourseItemID         uint                    `json:"courseItemId" binding:"required"`
+	PrintAnswerSheets    bool                    `json:"printAnswerSheets"`
+	SeparateAnswerSheets bool                    `json:"separateAnswerSheets"`
+	TestID               *uint                   `json:"testId"`
+	InstanceID           *uint                   `json:"instanceId"`
+	TermID               *uint                   `json:"termId"`
+	Order                enums.PrintOrderingEnum `json:"order"`
 }
 
 // @Summary Print tests
@@ -129,8 +130,9 @@ func PrintTest(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.C
 		}
 	}
 
-	filepath, err2 := helpers.PrintTests(printData, courseItem, reqData.PrintAnswerSheets, reqData.SeparateAnswerSheets, workDir, tmpFolder)
-	if err2 != nil {
+	filepath, err := helpers.PrintTests(printData, courseItem, reqData.PrintAnswerSheets, reqData.SeparateAnswerSheets, workDir, tmpFolder, reqData.Order)
+
+	if err != nil {
 		zipData, err := utils.ZipFolderError(tmpFolder)
 		if err != nil {
 			return err
@@ -139,7 +141,6 @@ func PrintTest(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.C
 		return &common.ErrorResponse{
 			Code:     500,
 			Message:  "Failed to print questions",
-			Details:  err2.Error(),
 			FileData: zipData,
 		}
 	}

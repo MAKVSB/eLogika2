@@ -16,10 +16,10 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/recognizer/helpers"
-	testHandlers "elogika.vsb.cz/backend/modules/tests/handlers"
 	testHelpers "elogika.vsb.cz/backend/modules/tests/helpers"
 	"elogika.vsb.cz/backend/repositories"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -242,16 +242,10 @@ func RecognizerTestSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 			}
 		}
 
-		switch instanceData.State {
-		case enums.TestInstanceStateReady:
-			instanceData.StartedAt = time.Now()
-			instanceData.EndsAt = time.Now()
-			instanceData.EndedAt = time.Now()
-			instanceData.State = enums.TestInstanceStateFinished
-		case enums.TestInstanceStateActive:
-			instanceData.EndedAt = time.Now()
-			instanceData.State = enums.TestInstanceStateFinished
-		}
+		instanceData.StartedAt = &instanceData.Term.ActiveFrom
+		instanceData.EndsAt = &instanceData.Term.ActiveTo
+		instanceData.EndedAt = &instanceData.Term.ActiveTo
+		instanceData.State = enums.TestInstanceStateFinished
 
 		if err := transaction.Save(&instanceData).Error; err != nil {
 			transaction.Rollback()
@@ -262,7 +256,8 @@ func RecognizerTestSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 			}
 		}
 
-		err = testHandlers.EvaluateTestInstance(transaction, instanceData.ID, &userData, false)
+		testService := services_test.NewTestService(repositories.NewTestRepository())
+		err = testService.EvaluateInstance(transaction, instanceData.ID, &userData.ID, true)
 		if err != nil {
 			transaction.Rollback()
 			return &common.ErrorResponse{
@@ -273,7 +268,7 @@ func RecognizerTestSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		}
 
 		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		err = courseItemService.UpdateSelectedResults(transaction, testIdentifierData.CourseID, testData.CourseItemID, instanceData.ParticipantID)
+		err = courseItemService.RepickAllResults(transaction, testIdentifierData.CourseID, instanceData.ParticipantID)
 		if err != nil {
 			transaction.Rollback()
 			return err
@@ -470,6 +465,7 @@ func GetQuestionsByInstanceID(dbRef *gorm.DB, testInstanceID uint, Type helpers.
 			tmp := db.
 				InnerJoins("TestQuestion").
 				InnerJoins("TestQuestion.Question", initializers.DB.Select("id", "QuestionFormat")).
+				InnerJoins("Term").
 				Preload("Answers", func(db *gorm.DB) *gorm.DB {
 					return db.InnerJoins("TestQuestionAnswer").Order("\"TestQuestionAnswer\".\"order\" ASC")
 				}).

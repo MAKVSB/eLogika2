@@ -3,11 +3,11 @@ package handlers
 import (
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
-	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
@@ -49,18 +49,10 @@ func ActivityInstanceDelete(c *gin.Context, userData authdtos.LoggedUserDTO, use
 		return err
 	}
 
-	var activityInstance *models.ActivityInstance
-	if err := initializers.DB.
-		InnerJoins("Term").
-		InnerJoins("CourseItem").
-		InnerJoins("CourseItem.ActivityDetail").
-		InnerJoins("Result").
-		First(&activityInstance, params.InstanceID).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    404,
-			Message: "Activity instance does not exists",
-			Details: err.Error(),
-		}
+	activityService := services.NewActivityService(repositories.NewActivityRepository())
+	activityInstance, err := activityService.GetActivityInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true)
+	if err != nil {
+		return err
 	}
 
 	// Check if tutor/garant can view/modify courseItem
@@ -69,7 +61,7 @@ func ActivityInstanceDelete(c *gin.Context, userData authdtos.LoggedUserDTO, use
 	if err != nil {
 		return err
 	}
-	if !courseItem.Editable {
+	if !courseItem.IsManagable {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",

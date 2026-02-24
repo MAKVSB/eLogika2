@@ -19,12 +19,14 @@
 		mode,
 		courseId,
 		parentId,
-		canGroup = false
+		canGroup = false,
+		isManagable = true
 	}: {
 		mode: StudyFormEnum;
 		parentId?: number;
 		courseId: string;
 		canGroup: boolean;
+		isManagable?: boolean;
 	} = $props();
 
 	let data: CourseItemDTO[] = $state([]);
@@ -98,17 +100,20 @@
 	{#if canGroup}
 		<Button
 			href={`${base}/app/${courseId}/tutor/courseitems/0?studyForm=${mode}&type=${CourseItemTypeEnum.GROUP}${parentId ? `&parentId=${parentId}` : ''}`}
+			disabled={!isManagable}
 		>
 			{m.course_add_group()}
 		</Button>
 	{/if}
 	<Button
 		href={`${base}/app/${courseId}/tutor/courseitems/0?studyForm=${mode}&type=${CourseItemTypeEnum.ACTIVITY}${parentId ? `&parentId=${parentId}` : ''}`}
+		disabled={!isManagable}
 	>
 		{m.course_add_activity()}
 	</Button>
 	<Button
 		href={`${base}/app/${courseId}/tutor/courseitems/0?studyForm=${mode}&type=${CourseItemTypeEnum.TEST}${parentId ? `&parentId=${parentId}` : ''}`}
+		disabled={!isManagable}
 	>
 		{m.course_add_test()}
 	</Button>

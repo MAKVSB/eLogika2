@@ -1,10 +1,8 @@
 <script lang="ts">
-	import {
-		type TestInstanceDTO
-	} from '$lib/api_types.js';
+	import { type TestInstanceDTO } from '$lib/api_types.js';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { m } from '$lib/paraglide/messages';
-	import InstanceEditor from './InstanceEditor.svelte';
+	import InstanceEditor from '$lib/components/instance-editor/IntanceEditor.svelte';
 	import InstanceEvents from './InstanceEvents.svelte';
 
 	let { data } = $props();
@@ -16,7 +14,6 @@
 		data.test
 			.then((res) => {
 				instanceData = res.instanceData;
-				instanceData.points = instanceData.points- instanceData.bonusPoints; 
 				loading = false;
 			})
 			.catch(() => {});
@@ -39,8 +36,12 @@
 			<InstanceEvents></InstanceEvents>
 		</Tabs.Content>
 		<Tabs.List direction="up">
-			<Tabs.Trigger value="instanceEditor" direction="up">{m.testinstance_tabs_text()}</Tabs.Trigger>
-			<Tabs.Trigger value="events" direction="up">{m.testinstance_tabs_events()}</Tabs.Trigger>
+			<Tabs.Trigger value="instanceEditor" direction="up">
+				{m.testinstance_tabs_text()}
+			</Tabs.Trigger>
+			<Tabs.Trigger value="events" direction="up">
+				{m.testinstance_tabs_events()}
+			</Tabs.Trigger>
 		</Tabs.List>
 	</Tabs.Root>
 {/if}

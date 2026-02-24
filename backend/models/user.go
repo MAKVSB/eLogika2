@@ -7,6 +7,13 @@ import (
 	"gorm.io/gorm"
 )
 
+type NotificationSettings struct { // TODO finish
+	Discord   []enums.NotificationEventEnum
+	DiscordID string
+	Email     []enums.NotificationEventEnum
+	Push      []enums.NotificationEventEnum
+}
+
 type NotificationLevel struct {
 	Results  bool `json:"results"`
 	Messages bool `json:"messages"`
@@ -24,7 +31,6 @@ type NotificationEmail struct {
 
 type NotificationPush struct {
 	Level NotificationLevel `json:"level"`
-	Token string
 }
 
 type UserNotification struct {
@@ -53,6 +59,7 @@ type User struct {
 	IdentityProvider   enums.IdentityProviderEnum ``                       // Provider to link user data with
 	IdentityProviderID string                     ``                       // Data to link provider entity
 
+	PushTokens  []*PushToken  ``
 	UserCourses []*CourseUser ``
 
 	// Temp helper data

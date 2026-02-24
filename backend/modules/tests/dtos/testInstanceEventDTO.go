@@ -30,7 +30,7 @@ func (m TestInstanceEventDTO) From(d *models.TestInstanceEvent) TestInstanceEven
 		EventData:   d.EventData,
 		PageID:      d.PageID,
 
-		User: TestParticipantDTO{}.From(&d.User),
+		User: TestParticipantDTO{}.From(d.User),
 	}
 
 	return dto

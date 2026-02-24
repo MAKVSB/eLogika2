@@ -44,8 +44,9 @@ import (
 )
 
 func init() {
-	initializers.LoadEnvVariables()
+	initializers.LoadEnvVariables(nil)
 	initializers.ConnectToDB(true)
+	initializers.ConnectToFirebase()
 	if initializers.GlobalAppConfig.ACCESS_TOKEN_REVOKE_SYNC {
 		helpers.StartRevokedTokenSync(initializers.DB, 10*time.Minute)
 	}
@@ -53,7 +54,7 @@ func init() {
 
 // @title           eLogika public API
 // @version         1.0
-// @description     Public api for e-learning system eLogika developer at VŠB-TUO
+// @description     Public api for e-learning system eLogika developed at VŠB-TUO
 
 // @contact.name   Daniel Makovský
 // @contact.url    https://www.makovsky.dev/contact
@@ -80,10 +81,10 @@ func main() {
 	r.Use(middlewares.CustomRecoveryMiddleware())
 	r.Use(middlewares.AccessLogMiddleware())
 	r.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"http://localhost:5173", "http://localhost:8000", "https://elogika.vsb.cz", "http://elogika.vsb.cz"},
+		AllowOrigins:     []string{"https://127.0.0.1:5173", "https://localhost:5173", "https://localhost:8000", "https://elogika.vsb.cz", "http://elogika.vsb.cz"},
 		AllowMethods:     []string{"PUT", "PATCH", "POST", "GET", "DELETE"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization", "X-AS-ROLE", "X-URL"},
-		ExposeHeaders:    []string{"Content-Length"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization", "X-AS-ROLE", "X-URL", "Accept", "X-Requested-With"},
+		ExposeHeaders:    []string{"Content-Length", "Content-Type", "Content-Disposition"},
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
 	}))

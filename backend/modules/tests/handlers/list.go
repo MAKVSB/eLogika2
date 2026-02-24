@@ -8,8 +8,8 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/tests/dtos"
 	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -61,7 +61,7 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 	if err != nil {
 		return err
 	}
-	if !courseItem.Editable {
+	if !courseItem.IsManagable {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
@@ -69,7 +69,7 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 	}
 
 	// Load data
-	testService := services.NewTestService(repositories.NewTestRepository())
+	testService := services_test.NewTestService(repositories.NewTestRepository())
 	tests, testsCount, err := testService.ListTests(initializers.DB, params.CourseID, params.CourseItemId, params.TermId, userData.ID, userRole, nil, false, searchParams)
 	if err != nil {
 		return err

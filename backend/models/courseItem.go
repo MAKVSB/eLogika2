@@ -12,13 +12,14 @@ import (
 
 type CourseItem struct {
 	CommonModel
-	ID          uint           `gorm:"primarykey"`
-	CreatedAt   time.Time      ``
-	CreatedById uint           ``
-	CreatedBy   *User          ``
-	UpdatedAt   time.Time      `gorm:"autoUpdateTime"`
-	DeletedAt   gorm.DeletedAt ``
-	Version     uint           ``
+	ID            uint                     `gorm:"primarykey"`
+	CreatedAt     time.Time                ``
+	CreatedById   uint                     ``
+	CreatedByRole enums.CourseUserRoleEnum ``
+	CreatedBy     *User                    ``
+	UpdatedAt     time.Time                `gorm:"autoUpdateTime"`
+	DeletedAt     gorm.DeletedAt           ``
+	Version       uint                     ``
 
 	Name              string                      ``
 	Type              enums.CourseItemTypeEnum    ``
@@ -46,8 +47,38 @@ type CourseItem struct {
 	Parent         *CourseItem         ``
 
 	// Temp values for querying
+	IsViewable  bool `gorm:"-"`
+	IsManagable bool `gorm:"-"`
+	IsEditable  bool `gorm:"-"`
+	Results     []*CourseItemResult
+}
 
-	Editable bool `gorm:"-"`
+func (item *CourseItem) AssignCoursePermissions(
+	userID uint,
+	userRole enums.CourseUserRoleEnum,
+) {
+	switch userRole {
+	case enums.CourseUserRoleAdmin:
+		item.IsViewable = true
+		item.IsManagable = true
+		item.IsEditable = true
+	case enums.CourseUserRoleGarant:
+		item.IsViewable = item.CreatedByRole == enums.CourseUserRoleGarant
+		item.IsManagable = item.IsViewable
+		item.IsEditable = item.IsViewable
+	case enums.CourseUserRoleTutor:
+		item.IsViewable = item.CreatedByRole == enums.CourseUserRoleGarant || item.CreatedById == userID
+		if item.CreatedByRole == enums.CourseUserRoleGarant {
+			item.IsManagable = item.ManagedBy == enums.CourseUserRoleTutor
+		} else {
+			item.IsManagable = item.CreatedById == userID
+		}
+		item.IsEditable = false
+	default:
+		item.IsViewable = false
+		item.IsManagable = false
+		item.IsEditable = false
+	}
 }
 
 func (ci *CourseItem) RecursiveLoadParent(tx *gorm.DB) error {

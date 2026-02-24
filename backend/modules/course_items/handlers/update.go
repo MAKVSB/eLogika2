@@ -28,7 +28,6 @@ type GroupDetailCourseItemUpdateRequest struct {
 type TestDetailCourseItemUpdateRequest struct {
 	TestType        enums.QuestionTypeEnum `json:"testType"`        // Further filters questions used for this test
 	TimeLimit       uint                   `json:"timeLimit"`       // Time limit for this test
-	ShowResults     bool                   `json:"showResults"`     // Show results to student after finishing test
 	ShowTest        bool                   `json:"showTest"`        // Show the exact test (questions)
 	ShowCorrectness bool                   `json:"showCorrectness"` // Show what answers were correct
 	AllowOffline    bool                   `json:"allowOffline"`    // Allow offline answer sending
@@ -48,7 +47,7 @@ type CourseItemUpdateRequest struct {
 	AllowNegative     bool                        `json:"allowNegative"`     // Allow passing negative points outside of this item
 	EvaluateByAttempt enums.EvaluateByAttemptEnum `json:"evaluateByAttempt"` // Evaluation mode
 	IncludeInResults  bool                        `json:"includeInResults"`  // Include in overall results
-	// TODO ManagedBy
+	ManagedBy         enums.CourseUserRoleEnum    `json:"managedBy"`         // Item managed by
 
 	ActivityDetail *ActivityDetailCourseItemUpdateRequest `json:"activityDetail"` // Additional data for type ACTIVITY (homework, project, ...)
 	TestDetail     *TestDetailCourseItemUpdateRequest     `json:"testDetail"`     // Additional data for type TEST
@@ -108,7 +107,7 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		return err
 	}
 
-	if !courseItem.Editable {
+	if !courseItem.IsEditable {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
@@ -130,6 +129,17 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 	}
 
+	if reqData.IncludeInResults && userRole != enums.CourseUserRoleGarant {
+		return &common.ErrorResponse{
+			Code:    422,
+			Message: "Validation failed",
+			Details: "Item created by tutor cannot be included in results",
+			FormErrors: common.ErrorObject{
+				"includeInResults": "Item created by tutor cannot be included in results",
+			},
+		}
+	}
+
 	courseItem.Version = courseItem.Version + 1
 	courseItem.Name = reqData.Name
 	courseItem.PointsMin = reqData.PointsMin
@@ -139,6 +149,7 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 	courseItem.AllowNegative = reqData.AllowNegative
 	courseItem.EvaluateByAttempt = reqData.EvaluateByAttempt
 	courseItem.IncludeInResults = reqData.IncludeInResults
+	courseItem.ManagedBy = reqData.ManagedBy
 
 	transaction := initializers.DB.Begin()
 
@@ -176,7 +187,6 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 	case enums.CourseItemTypeTest:
 		courseItem.TestDetail.TestType = reqData.TestDetail.TestType
 		courseItem.TestDetail.TimeLimit = reqData.TestDetail.TimeLimit
-		courseItem.TestDetail.ShowResults = reqData.TestDetail.ShowResults
 		courseItem.TestDetail.ShowTest = reqData.TestDetail.ShowTest
 		courseItem.TestDetail.ShowCorrectness = reqData.TestDetail.ShowCorrectness
 		courseItem.TestDetail.AllowOffline = reqData.TestDetail.AllowOffline

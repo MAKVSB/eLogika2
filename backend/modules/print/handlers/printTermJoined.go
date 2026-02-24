@@ -65,6 +65,7 @@ func PrintTermJoined(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 		nil,
 		false,
 		false,
+		false,
 	)
 	if err != nil {
 		return err

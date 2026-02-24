@@ -18,6 +18,8 @@ type TestInstanceQuestionDTO struct {
 	Content              *models.TipTapContent           `json:"content,omitempty"`
 	QuestionFormat       enums.QuestionFormatEnum        `json:"questionFormat"`
 	QuestionID           uint                            `json:"questionId"`
+	IPointsMax           int                             `json:"iPointsMax"`
+	IPointsEarned        int                             `json:"iPointsEarned"`
 }
 
 func (m TestInstanceQuestionDTO) From(
@@ -51,6 +53,8 @@ func (m TestInstanceQuestionDTO) From(
 		for a_i, a := range d.TestQuestion.OpenAnswers {
 			dto.OpenAnswers[a_i] = TestInstanceOpenAnswerDTO{}.From(a)
 		}
+		dto.IPointsMax = d.TestQuestion.QuestionIPoints
+		dto.IPointsEarned = d.EarnedIPoints
 	}
 
 	return dto

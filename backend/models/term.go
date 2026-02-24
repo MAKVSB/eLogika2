@@ -33,6 +33,9 @@ type Term struct {
 	Students   []UserTerm  ``
 	Course     *Course     ``
 	CourseItem *CourseItem ``
+
+	// Result calculation
+	Results []*CourseItemResult
 }
 
 func (Term) TableName() string {

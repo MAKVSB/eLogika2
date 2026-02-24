@@ -49,26 +49,27 @@ func UserJoin(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 		return err
 	}
 
-	// // TODO validate from here
 	// Check role validity
 	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
 		return err
 	}
 
-	userId := userData.ID
-	// If not admin, garant, or tutor
-	if userRole == enums.CourseUserRoleAdmin {
+	// // TODO validate from here
+	userToJoin := userData.ID
+
+	switch userRole {
+	case enums.CourseUserRoleAdmin:
 		if reqData.UserID != nil {
-			userId = *reqData.UserID
+			userToJoin = *reqData.UserID
 		} else {
 			return &common.ErrorResponse{
 				Code:    422,
 				Message: "Student not specified",
 			}
 		}
-	} else if userRole == enums.CourseUserRoleGarant {
+	case enums.CourseUserRoleGarant:
 		if reqData.UserID != nil {
-			userId = *reqData.UserID
+			userToJoin = *reqData.UserID
 		} else {
 			return &common.ErrorResponse{
 				Code:    422,
@@ -85,9 +86,9 @@ func UserJoin(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 				Message: "Not enough permission for this item",
 			}
 		}
-	} else if userRole == enums.CourseUserRoleTutor {
+	case enums.CourseUserRoleTutor:
 		if reqData.UserID != nil {
-			userId = *reqData.UserID
+			userToJoin = *reqData.UserID
 		} else {
 			return &common.ErrorResponse{
 				Code:    422,
@@ -97,19 +98,19 @@ func UserJoin(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 
 		var courseItem models.CourseItem
 		if err := initializers.DB.
-			Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userId).
+			Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userToJoin).
 			Find(&courseItem, params.CourseItemID).Error; err != nil {
 			return &common.ErrorResponse{
 				Code:    403,
 				Message: "Not enough permission for this item",
 			}
 		}
-	} else if userRole == enums.CourseUserRoleStudent {
+	case enums.CourseUserRoleStudent:
 		// Get all students classes
 		var studentClassIds []uint
 		if err := initializers.DB.
 			Model(&models.ClassStudent{}).
-			Where("user_id = ?", userId).
+			Where("user_id = ?", userToJoin).
 			Pluck("class_id", &studentClassIds).Error; err != nil {
 			return &common.ErrorResponse{
 				Code:    500,
@@ -123,7 +124,7 @@ func UserJoin(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 		if err := initializers.DB.
 			Model(&models.ClassTutor{}).
 			InnerJoins("INNER JOIN classes on classes.id = class_tutors.class_id AND classes.type = ?", enums.ClassTypeC).
-			InnerJoins("INNER JOIN class_students on class_students.class_id = classes.id AND class_students.user_id = ? AND class_students.deleted_at is NULL", userId).
+			InnerJoins("INNER JOIN class_students on class_students.class_id = classes.id AND class_students.user_id = ? AND class_students.deleted_at is NULL", userToJoin).
 			Pluck("class_tutors.id", &studentTutorIds).Error; err != nil {
 			return &common.ErrorResponse{
 				Code:    500,
@@ -145,7 +146,7 @@ func UserJoin(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 			}
 		}
 		// TODO Check if user can modify courseItem
-	} else {
+	default:
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
@@ -156,7 +157,7 @@ func UserJoin(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 	var courseUser models.CourseUser
 	if err := initializers.DB.
 		Where("course_id = ?", params.CourseID).
-		Where("user_id = ?", userId).
+		Where("user_id = ?", userToJoin).
 		Where("roles like ?", "%"+enums.CourseUserRoleStudent+"%").
 		Find(&courseUser, params.CourseItemID).Error; err != nil {
 		return &common.ErrorResponse{
@@ -184,7 +185,7 @@ func UserJoin(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 	var studentClassIds []uint
 	if err := transaction.
 		Model(&models.ClassStudent{}).
-		Where("user_id = ?", userId).
+		Where("user_id = ?", userToJoin).
 		Pluck("class_id", &studentClassIds).Error; err != nil {
 		transaction.Rollback()
 		return &common.ErrorResponse{
@@ -199,7 +200,7 @@ func UserJoin(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 	if err := transaction.
 		Model(&models.ClassTutor{}).
 		InnerJoins("INNER JOIN classes on classes.id = class_tutors.class_id AND classes.type = ?", enums.ClassTypeC).
-		InnerJoins("INNER JOIN class_students on class_students.class_id = classes.id AND class_students.user_id = ? AND class_students.deleted_at is NULL", userId).
+		InnerJoins("INNER JOIN class_students on class_students.class_id = classes.id AND class_students.user_id = ? AND class_students.deleted_at is NULL", userToJoin).
 		Pluck("class_tutors.id", &studentTutorIds).Error; err != nil {
 		transaction.Rollback()
 		return &common.ErrorResponse{
@@ -218,7 +219,7 @@ func UserJoin(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 	var studentJoinedCheck models.UserTerm
 	if err := transaction.
 		Model(&models.UserTerm{}).
-		Where("user_id = ?", userId).
+		Where("user_id = ?", userToJoin).
 		Where("term_id = ?", params.TermID).
 		Find(&studentJoinedCheck).Error; err != nil {
 		transaction.Rollback()
@@ -246,7 +247,7 @@ func UserJoin(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 
 	var alreadyJoinedTerm []models.UserTerm
 	if err := transaction.
-		Where("user_id = ?", userId).
+		Where("user_id = ?", userToJoin).
 		InnerJoins("Term", initializers.DB.Where("active_to > ?", time.Now())).
 		InnerJoins("Term.CourseItem", initializers.DB.Where("Term__CourseItem.id = ?", term.CourseItemID)).
 		Find(&alreadyJoinedTerm).Error; err != nil {
@@ -291,7 +292,7 @@ func UserJoin(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 	termJoin := models.UserTerm{
 		ID:          0,
 		CreatedByID: userData.ID,
-		UserID:      userId,
+		UserID:      userToJoin,
 		TermID:      params.TermID,
 	}
 

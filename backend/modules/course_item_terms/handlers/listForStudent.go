@@ -12,6 +12,7 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_item_terms/dtos"
 	"elogika.vsb.cz/backend/modules/course_item_terms/helpers"
+	"elogika.vsb.cz/backend/repositories"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -132,14 +133,10 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		}
 	}
 
-	// Get all terms that are already joined by student
-	var allJoinedTerms []models.UserTerm
-	if err := initializers.DB.Where("user_id = ?", userData.ID).Find(&allJoinedTerms).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to load all joined courses",
-			Details: err.Error(),
-		}
+	termRepo := repositories.NewTermRepository()
+	joinedTermsIDs, err := termRepo.ListJoinedTermsIDs(initializers.DB, userData.ID)
+	if err != nil {
+		return err
 	}
 
 	// Convert to DTOs
@@ -153,8 +150,8 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 				Details: err,
 			}
 		}
-		isJoined := slices.ContainsFunc(allJoinedTerms, func(jt models.UserTerm) bool {
-			return jt.TermID == term.ID
+		isJoined := slices.ContainsFunc(joinedTermsIDs, func(jt uint) bool {
+			return jt == term.ID
 		})
 		canJoin := helpers.CanJoin(isJoined, term, joinedStudentsCount) == nil
 		canLeave := helpers.CanLeave(isJoined, term) == nil
