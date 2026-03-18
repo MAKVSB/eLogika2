@@ -140,9 +140,6 @@ importers:
       svelte-tiptap:
         specifier: ^3.0.0
         version: 3.0.0(@floating-ui/dom@1.7.2)(@tiptap/core@3.0.7(@tiptap/pm@3.0.7))(@tiptap/extension-bubble-menu@2.12.0(@tiptap/core@3.0.7(@tiptap/pm@3.0.7))(@tiptap/pm@3.0.7))(@tiptap/extension-floating-menu@2.12.0(@tiptap/core@3.0.7(@tiptap/pm@3.0.7))(@tiptap/pm@3.0.7))(@tiptap/pm@3.0.7)(svelte@5.36.8)
-      unpack:
-        specifier: link:@rrweb/packer/unpack
-        version: link:@rrweb/packer/unpack
       zod:
         specifier: ^3.25.76
         version: 3.25.76
