@@ -3,7 +3,6 @@ package handlers
 import (
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
-	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/classes/dtos"
 	"elogika.vsb.cz/backend/modules/common"
@@ -12,6 +11,7 @@ import (
 	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert user into class as tutor
@@ -56,75 +56,33 @@ func AddStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.
 		return err
 	}
 
-	classService := services.NewClassService(repositories.NewClassRepository())
-	_, err = classService.GetClassByID(initializers.DB, params.CourseID, params.ClassID, userData.ID, userRole, nil, false, nil)
+	// If not admin or garant
+	if userRole != enums.CourseUserRoleAdmin && userRole != enums.CourseUserRoleGarant {
+		return &common.ErrorResponse{
+			Code:    403,
+			Message: "Not enough permissions",
+		}
+	}
+
+	classRepo := repositories.NewClassRepository()
+	classSrv := services.NewClassService(classRepo)
+
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		return classSrv.AddStudent(tx, params.CourseID, params.ClassID, reqData.UserID)
+	})
 	if err != nil {
 		return err
 	}
 
-	var courseUser models.CourseUser
-	if err := initializers.DB.
-		Where("user_id = ?", reqData.UserID).
-		Where("course_id = ?", params.CourseID).
-		First(&courseUser).Error; err != nil {
-		// TODO is specific error = "User not in course"
-		return &common.ErrorResponse{
-			Code:    404,
-			Message: "User not in course",
-		}
-	}
-	if courseUser.NotHasRole(enums.CourseUserRoleStudent) {
-		return &common.ErrorResponse{
-			Code:    409,
-			Message: "User does not have student role",
-		}
-	}
-
-	var classStudent *models.ClassStudent
-	if err := initializers.DB.
-		Where("user_id = ?", reqData.UserID).
-		Where("class_id = ?", params.ClassID).
-		Find(&classStudent).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to validate if user already is student of specific class",
-			Details: err.Error(),
-		}
-	}
-	if classStudent != nil && classStudent.ID != 0 {
-		return &common.ErrorResponse{
-			Code:    409,
-			Message: "User already is student for this class",
-		}
-	}
-
-	classStudent = &models.ClassStudent{
-		UserID:  reqData.UserID,
-		ClassID: params.ClassID,
-	}
-
-	if err := initializers.DB.Save(&classStudent).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert class student",
-		}
-	}
-
-	var classStudents []models.ClassStudent
-	if err := initializers.DB.
-		Where("class_id = ?", params.ClassID).
-		InnerJoins("User").
-		Find(&classStudents).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch class student",
-		}
+	classStudents, _, err := classRepo.ListClassStudents(initializers.DB, params.CourseID, params.ClassID, reqData.UserID, nil, true, nil)
+	if err != nil {
+		return err
 	}
 
 	// Convert to DTOs
 	dtoList := make([]dtos.ClassUserDTO, len(classStudents))
 	for i, c := range classStudents {
-		dtoList[i] = dtos.ClassUserDTO{}.From(c.User)
+		dtoList[i] = dtos.ClassUserDTO{}.From(c)
 	}
 
 	c.JSON(200, AddStudentResponse{

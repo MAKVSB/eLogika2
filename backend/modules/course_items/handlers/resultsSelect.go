@@ -8,10 +8,11 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/repositories"
-	services_autobonus "elogika.vsb.cz/backend/services/autobonusService"
+	services_autobonus "elogika.vsb.cz/backend/services/autobonus"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Newly created courseItem
@@ -51,69 +52,79 @@ func SelectResult(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enum
 		return err
 	}
 
-	courseItemService := services_course_item.CourseItemService{}
+	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+	autobonusService := services_autobonus.NewAutobonusService(repositories.NewAutobonusRepository())
+
+	// Check if user can manage course item
 	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}
 
-	transaction := initializers.DB.Begin()
-
-	var nowActiveResult *models.CourseItemResult
-	if err := transaction.
-		Where("course_item_id = ?", courseItem.ID).
-		First(&nowActiveResult, params.ResultID).Error; err != nil {
-		transaction.Rollback()
+	if !courseItem.IsManagable {
 		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to find result",
-			Details: err.Error(),
+			Code:    401,
+			Message: "Not enough permissions",
 		}
 	}
 
-	if nowActiveResult.Selected {
-		nowActiveResult.Selected = false
-	} else {
-		if err := transaction.
-			Model(&models.CourseItemResult{}).
-			Where("course_item_id = ?", params.CourseItemID).
-			Where("student_id = ?", nowActiveResult.StudentID).
-			Update("selected", false).Error; err != nil {
-			transaction.Rollback()
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+
+		var thisResult *models.CourseItemResult
+		if err := tx.
+			Where("course_item_id = ?", courseItem.ID).
+			First(&thisResult, params.ResultID).Error; err != nil {
 			return &common.ErrorResponse{
 				Code:    500,
-				Message: "Failed to unselect all other results",
+				Message: "Failed to find result",
 				Details: err.Error(),
 			}
 		}
 
-		nowActiveResult.Selected = true
-	}
+		if thisResult.Selected {
+			// Results that is tried to be selected is already selected => unselect it
+			thisResult.Selected = false
+			if err := tx.
+				Save(&thisResult).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to unselect result",
+					Details: err.Error(),
+				}
+			}
+		} else {
+			// Result is trying to be newly selected => unselect all, select this
+			if err := tx.
+				Model(&models.CourseItemResult{}).
+				Where("course_item_id = ?", params.CourseItemID).
+				Where("student_id = ?", thisResult.StudentID).
+				Update("selected", false).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to unselect all other results",
+					Details: err.Error(),
+				}
+			}
 
-	if err := transaction.
-		Save(&nowActiveResult).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to select result",
-			Details: err.Error(),
+			thisResult.Selected = true
+			if err := tx.
+				Save(&thisResult).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to select result",
+					Details: err.Error(),
+				}
+			}
 		}
-	}
 
-	autobonusService := services_autobonus.NewAutobonusService(repositories.NewAutobonusRepository())
-	err = autobonusService.SplitBonusPointsAllStudents(transaction, params.CourseID)
-	if err != nil {
+		err = autobonusService.SplitBonusPointsAllStudents(tx, params.CourseID)
+		if err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
 		return err
-	}
-
-	if err := transaction.
-		Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-			Details: err.Error(),
-		}
 	}
 
 	c.JSON(200, CourseItemSelectResultResponse{

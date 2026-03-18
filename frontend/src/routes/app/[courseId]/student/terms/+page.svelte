@@ -65,12 +65,6 @@
 	};
 
 	const joinTerm = async (term: StudentTermDTO) => {
-		if (term.willSignOut) {
-			if (!confirm(m.signout_warning())) {
-				return;
-			}
-		}
-
 		await API.request<any, TermsJoinResponse>(
 			`/api/v2/courses/${courseId}/items/${term.courseItemId}/terms/${term.id}/students`,
 			{
@@ -137,7 +131,7 @@
 			</div>
 
 			<Table.Root>
-				<Table.Header class="font-medium border-t bg-muted/50">
+				<Table.Header class="bg-muted/50 border-t font-medium">
 					{@render TableHeader()}
 				</Table.Header>
 				<Table.Body>
@@ -151,16 +145,13 @@
 								<Table.Cell>{item.name}</Table.Cell>
 								<Table.Cell>{item.courseItemName}</Table.Cell>
 								<Table.Cell>
-									<DateRange start={item.activeFrom} end={item.activeTo}
-									></DateRange>
+									<DateRange start={item.activeFrom} end={item.activeTo}></DateRange>
 								</Table.Cell>
 								<Table.Cell>
-									<DateRange start={item.signInFrom} end={item.signInTo}
-									></DateRange>
+									<DateRange start={item.signInFrom} end={item.signInTo}></DateRange>
 								</Table.Cell>
 								<Table.Cell>
-									<DateRange start={item.signOutFrom} end={item.signOutTo}
-									></DateRange>
+									<DateRange start={item.signOutFrom} end={item.signOutTo}></DateRange>
 								</Table.Cell>
 								<Table.Cell>{item.classroom}</Table.Cell>
 								<Table.Cell>

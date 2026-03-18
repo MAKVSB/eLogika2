@@ -11,6 +11,7 @@ import (
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert new support ticket
@@ -49,13 +50,11 @@ func SupportTicketCommentInsert(c *gin.Context, userData authdtos.LoggedUserDTO,
 	}
 
 	isAdmin := userRole == enums.CourseUserRoleAdmin && userData.Type == enums.UserTypeAdmin
-	supportTicketService := services.NewSupportTicketService(repositories.NewSupportTicketRepository())
-	ticket, err := supportTicketService.GetSupportTicketByID(initializers.DB, params.TicketID, userData.ID, isAdmin, nil, false)
+	supportTicketSrv := services.NewSupportTicketService(repositories.NewSupportTicketRepository())
+	ticket, err := supportTicketSrv.GetSupportTicketByID(initializers.DB, params.TicketID, userData.ID, isAdmin, nil, false)
 	if err != nil {
 		return err
 	}
-
-	transaction := initializers.DB.Begin()
 
 	comment := &models.SupportTicketComment{
 		Content:         reqData.Content,
@@ -63,35 +62,30 @@ func SupportTicketCommentInsert(c *gin.Context, userData authdtos.LoggedUserDTO,
 		SupportTicketID: ticket.ID,
 	}
 
-	if err := transaction.Save(&comment).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to save ticket comment",
-			Details: err.Error(),
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		if err := tx.Save(&comment).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to save ticket comment",
+				Details: err.Error(),
+			}
 		}
-	}
 
-	err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.Content, &comment, "ContentFiles")
-	if err != nil {
-		transaction.Rollback()
+		err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.Content, &comment, "ContentFiles")
+		if err != nil {
+			return err
+		}
+
+		if err := tx.Save(&comment).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update support ticket",
+			}
+		}
+
+		return nil
+	}); err != nil {
 		return err
-	}
-
-	if err := transaction.Save(&comment).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update support ticket",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
 	}
 
 	c.JSON(200, SupportTicketCommentInsertResponse{

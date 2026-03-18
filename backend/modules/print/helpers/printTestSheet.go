@@ -336,8 +336,20 @@ func DrawParticipantQR(pdf *fpdf.Fpdf, toprightX float64, toprightY float64, siz
 		pdf.ImageOptions(identifier, topleftXQR, toprightY, size, size, false, imgOpts, 0, "")
 
 		participantLines := []string{}
-		participantLines = append(participantLines, testInstance.Participant.DegreeBefore+" "+testInstance.Participant.FirstName)
-		participantLines = append(participantLines, testInstance.Participant.FamilyName+" "+testInstance.Participant.DegreeAfter)
+		participantLines = append(participantLines, testInstance.Participant.FirstName)
+		participantLines = append(participantLines, testInstance.Participant.FamilyName)
+
+		degrees := []string{}
+		if testInstance.Participant.DegreeBefore != "" {
+			degrees = append(degrees, testInstance.Participant.DegreeBefore)
+		}
+		if testInstance.Participant.DegreeAfter != "" {
+			degrees = append(degrees, testInstance.Participant.DegreeAfter)
+		}
+		if len(degrees) != 0 {
+			participantLines = append(participantLines, "("+strings.Join(degrees, ", ")+")")
+		}
+
 		participantLines = append(participantLines, testInstance.Participant.Username)
 
 		pdf.SetXY(topleftX+10, toprightY+10)

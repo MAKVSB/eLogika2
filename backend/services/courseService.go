@@ -1,16 +1,10 @@
 package services
 
 import (
-	"fmt"
-
-	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/modules/course_items/dtos"
 	"elogika.vsb.cz/backend/repositories"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
-	"elogika.vsb.cz/backend/utils"
 	"gorm.io/gorm"
 )
 
@@ -37,7 +31,7 @@ func (r *CourseService) GetCourseByID(
 	case enums.CourseUserRoleStudent:
 
 		var courseUser *models.CourseUser
-		if err := initializers.DB.
+		if err := dbRef.
 			Where("course_id = ?", courseID).
 			Where("user_id = ?", userID).
 			First(&courseUser).Error; err != nil {
@@ -76,7 +70,7 @@ func (s *CourseService) GetTutoredClassIDs(
 	case enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant:
 		if err := dbRef.
 			Model(&models.ClassTutor{}).
-			InnerJoins("Class", initializers.DB.Where("course_id = ?", courseID).Where("type != ?", enums.ClassTypeP)).
+			InnerJoins("Class", dbRef.Where("course_id = ?", courseID)).
 			Pluck("class_id", &tutoredClasses).Error; err != nil {
 			return nil, &common.ErrorResponse{
 				Code:    404,
@@ -87,7 +81,7 @@ func (s *CourseService) GetTutoredClassIDs(
 	case enums.CourseUserRoleTutor:
 		if err := dbRef.
 			Model(&models.ClassTutor{}).
-			InnerJoins("Class", initializers.DB.Where("course_id = ?", courseID).Where("type != ?", enums.ClassTypeP)).
+			InnerJoins("Class", dbRef.Where("course_id = ?", courseID)).
 			Where("user_id = ?", userID).
 			Pluck("class_id", &tutoredClasses).Error; err != nil {
 			return nil, &common.ErrorResponse{
@@ -224,97 +218,16 @@ func (s *CourseService) IsStudentTeached(
 	}
 }
 
-// Returns dto, points to count to parent, passed, optional
-func (s *CourseService) CalculateItemResult(ci *models.CourseItem, studentId uint, allResults *[]*models.CourseItemResult, returnResults bool, forceInclude bool) (dtos.StudentCourseItemDTO, float64, bool, bool, []*dtos.CourseItemResultDTO) {
-	dto := dtos.StudentCourseItemDTO{}.From(ci)
-	passed := true
-	points := float64(0)
-	passedOptionalCount := 0
-	resultDtos := make([]*dtos.CourseItemResultDTO, 0)
-
-	switch ci.Type {
-	case enums.CourseItemTypeActivity, enums.CourseItemTypeTest:
-		var selectedResult *models.CourseItemResult
-		if returnResults {
-			itemResults := services_course_item.FindInResults(allResults, ci.ID, studentId, nil, false)
-
-			dto.Results = make([]*dtos.CourseItemResultDTO, len(itemResults))
-			for _, itemResult := range itemResults {
-				irDto := dtos.CourseItemResultDTO{}.From(itemResult)
-				resultDtos = append(resultDtos, &irDto)
-			}
-
-			selectedResults := services_course_item.FindInResults(&itemResults, ci.ID, studentId, nil, true)
-			if len(selectedResults) != 0 {
-				selectedResult = selectedResults[0]
-			}
-		} else {
-			selectedResults := services_course_item.FindInResults(allResults, ci.ID, studentId, nil, true)
-			if len(selectedResults) != 0 {
-				selectedResult = selectedResults[0]
+func FindInResults(results *[]*models.CourseItemResult, courseItemID uint, studentId uint, findSelected bool) []*models.CourseItemResult {
+	var result []*models.CourseItemResult
+	for _, v := range *results {
+		if v.CourseItemID == courseItemID && v.StudentID == studentId {
+			if !findSelected {
+				result = append(result, v)
+			} else if findSelected && v.Selected {
+				return []*models.CourseItemResult{v}
 			}
 		}
-
-		if selectedResult == nil {
-			if ci.Mandatory {
-				passed = false
-			}
-		} else {
-			points = selectedResult.PointsTotal
-			if ci.Mandatory {
-				if points < float64(ci.PointsMin) {
-					passed = false
-				}
-			}
-		}
-	case enums.CourseItemTypeGroup:
-		for _, ciChildren := range ci.Children {
-			innerDto, innerPoints, innerPassed, innerMandatory, innerResults := s.CalculateItemResult(ciChildren, studentId, allResults, returnResults, forceInclude)
-
-			if returnResults && innerResults != nil {
-				resultDtos = append(resultDtos, innerResults...)
-			}
-
-			if innerMandatory {
-				if !innerPassed {
-					passed = false
-				}
-			} else {
-				if innerPassed {
-					passedOptionalCount += 1
-				}
-			}
-
-			points += innerPoints
-			dto.Childs = append(dto.Childs, &innerDto)
-		}
-
-		if ci.GroupDetail.Choice {
-			if passedOptionalCount < int(ci.GroupDetail.ChooseMin) {
-				passed = false
-			}
-		}
-
-		if ci.Mandatory {
-			if points < float64(ci.PointsMin) {
-				passed = false
-			}
-		}
-	default:
-		panic(fmt.Sprintf("unexpected enums.CourseItemTypeEnum: %#v", ci.Type))
 	}
-
-	points = utils.RoundToEven(points, 2)
-	dto.Passed = passed
-	dto.Points = points
-	dto.Results = resultDtos
-
-	if !ci.AllowNegative {
-		points = max(points, 0)
-	}
-	if !ci.IncludeInResults && !forceInclude {
-		points = 0
-	}
-
-	return dto, points, passed, ci.Mandatory, resultDtos
+	return result
 }

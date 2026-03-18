@@ -96,7 +96,7 @@ func ImportStudents(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		transaction.Rollback()
 		return &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to remove student from class",
+			Message: "Failed to commit changes",
 		}
 	}
 
@@ -116,7 +116,7 @@ func ImportByConcreteActivity(dbRef *gorm.DB, course *models.Course, userRole en
 		Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to remove student from class",
+			Message: "Failed to list classes (1)",
 		}
 	}
 
@@ -192,12 +192,14 @@ func ImportPartTimeStudents(dbRef *gorm.DB, course *models.Course, userRole enum
 	if err := dbRef.
 		Where("course_id = ?", course.ID).
 		Where("type != ?", enums.ClassTypeP).
+		Where("study_form = ?", enums.StudyFormCombined).
 		Where("id != ?", class.ID).
 		Find(&courseClasses).
 		Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to remove student from class",
+			Message: "Failed to list classes (2)",
+			Details: err.Error(),
 		}
 	}
 
@@ -259,7 +261,7 @@ func UpsertUser(dbRef *gorm.DB, activityStudent *inbus.StudyRelation) (*models.U
 		Find(&user).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to remove student from class",
+			Message: "Failed to load user",
 		}
 	}
 
@@ -295,7 +297,6 @@ func UpsertUser(dbRef *gorm.DB, activityStudent *inbus.StudyRelation) (*models.U
 					Messages: true,
 					Terms:    true,
 				},
-				Token: "",
 			},
 		}
 		user.Type = enums.UserTypeNormal
@@ -320,7 +321,7 @@ func UpsertCourseUser(dbRef *gorm.DB, courseId uint, userId uint, studyFormCode 
 		Find(&courseUser).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to remove student from class",
+			Message: "Failed to load course user",
 		}
 	}
 
@@ -404,7 +405,7 @@ func UpsertClassUser(dbRef *gorm.DB, user *models.User, courseClassIDs []uint, c
 		Find(&classUser).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to remove student from class",
+			Message: "Failed to load class student ",
 		}
 	}
 

@@ -86,15 +86,56 @@ func ListResults(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		}
 	}
 
+	var courseItemIds []uint
+
 	// Convert to DTOs
 	dtoList := make([]dtos.CourseItemResultsDTO, len(users))
 	for i, u := range users {
-		dtoList[i] = dtos.CourseItemResultsDTO{}.From(u)
+		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+		itemTree, err := courseItemService.ViewResults(initializers.DB, params.CourseID, u.ID, &params.CourseItemID, userData.ID, userRole)
+		if err != nil {
+			return err
+		}
 
-		_, innerPoints, innerPassed, _, innerResults := courseService.CalculateItemResult(courseItem, u.ID, &results, true, courseItem.Type != enums.CourseItemTypeGroup)
-		dtoList[i].Points = innerPoints
-		dtoList[i].Passed = innerPassed
-		dtoList[i].Results = innerResults
+		if len(courseItemIds) == 0 {
+			var walk func(*services_course_item.CourseItemResult)
+			walk = func(node *services_course_item.CourseItemResult) {
+				courseItemIds = append(courseItemIds, node.CourseItem.ID)
+				for _, child := range node.Children {
+					walk(child)
+				}
+			}
+
+			walk(itemTree)
+		}
+
+		var results []*models.CourseItemResult
+		if err := initializers.DB.
+			InnerJoins("Term").
+			Preload("CourseItem").
+			Preload("CourseItem.Parent").
+			Preload("TestInstance").
+			Preload("ActivityInstance").
+			Order("course_item_results.course_item_id, Term.active_from, course_item_results.created_at DESC").
+			Where("course_item_results.course_item_id in ?", courseItemIds).
+			Where("course_item_results.student_id = ?", u.ID).
+			Find(&results).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to fetch student results",
+				Details: err.Error(),
+			}
+		}
+
+		dtoList[i] = dtos.CourseItemResultsDTO{}.From(u)
+		dtoList[i].Points = itemTree.Points
+		dtoList[i].Passed = itemTree.RequirementsMet
+
+		dtoList[i].Results = make([]*dtos.CourseItemResultDTO, len(results))
+		for j, result := range results {
+			res := dtos.CourseItemResultDTO{}.From(result)
+			dtoList[i].Results[j] = &res
+		}
 	}
 
 	c.JSON(200, CourseItemListResultsResponse{

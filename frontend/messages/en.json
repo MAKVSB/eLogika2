@@ -40,8 +40,12 @@
 	"menu_tutor_categories": "Categories management",
 	"conjunctions_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=NC": "Necessary conjunction",
 				"value=SC": "Sufficient conjunction",
@@ -53,8 +57,12 @@
 	],
 	"conjunctions_enum_description": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=NC": "Only questions that use all the selected steps and no others",
 				"value=SC": "Only questions that use all the selected steps, and others",
@@ -99,8 +107,12 @@
 	"answer_add": "Add answer",
 	"block_category_filter_steps_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=ALL": "All questions",
 				"value=S": "Selected steps",
@@ -139,8 +151,12 @@
 	"template_loading": "Loading data for template creation",
 	"study_form_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=FULLTIME": "Fulltime",
 				"value=COMBINED": "Combined",
@@ -181,8 +197,12 @@
 	"template_block_answerdistribution": "Answer distribution",
 	"question_format_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=ABCD": "Selection",
 				"value=OPEN": "Open answer"
@@ -191,8 +211,12 @@
 	],
 	"answer_distribution_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=EXACTLY_ONE_CORRECT": "Exactly 1 correct",
 				"value=MINIMUM_ONE_CORRECT": "Minimum 1 correct",
@@ -208,8 +232,12 @@
 	"question_assignment": "Assignment",
 	"question_type_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=EXAM": "Main",
 				"value=PRACTISE": "Practise",
@@ -228,8 +256,12 @@
 	"menu_tutor_classes": "Classes",
 	"class_type_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=P": "Lecture",
 				"value=C": "Excercise",
@@ -240,8 +272,12 @@
 	],
 	"week_day_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=1": "Monday",
 				"value=2": "Tuesday",
@@ -263,8 +299,12 @@
 	],
 	"week_parity_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=BOTH": "Every week",
 				"value=EVEN": "Even weeks",
@@ -275,8 +315,12 @@
 	],
 	"semester_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=SUMMER": "Summer",
 				"value=WINTER": "Winter",
@@ -286,8 +330,12 @@
 	],
 	"test_instance_state_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=READY": "Ready",
 				"value=ACTIVE": "Active",
@@ -299,8 +347,12 @@
 	],
 	"user_type_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=NORMAL": "Normal",
 				"value=ADMIN": "Admin",
@@ -310,8 +362,12 @@
 	],
 	"course_item_type_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=GROUP": "Group",
 				"value=TEST": "Test",
@@ -322,8 +378,12 @@
 	],
 	"test_instance_event_type_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=PAGELOAD": "Page load",
 				"value=NETWORKERROR": "Network error",
@@ -344,16 +404,22 @@
 				"value=TABHIDDEN": "Tab closed",
 				"value=PRINTSCREEN": "Printscreen",
 				"value=SHORTCUT": "Shortcut",
-				"value=QUESTIONUPDATE": "Question updated",
+				"value=ANSWERCHANGED": "Answer changed",
 				"value=QUESTIONSWITCHED": "Question switched",
+				"value=TESTOPENREQUEST": "Test opened",
+				"value=SESSIONCLASH": "Access form alternative session",
 				"value=*": "{value}"
 			}
 		}
 	],
 	"course_user_role_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=ADMIN": "Admin",
 				"value=SECRETARY": "Secretary",
@@ -448,8 +514,12 @@
 	"course_item_points_min_max": "Points",
 	"yes_no": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=true": "Yes",
 				"value=false": "No"
@@ -480,8 +550,12 @@
 	"term_allowed_tries": "Number of allowed tries",
 	"evaluate_by_attempt_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=BEST": "Best",
 				"value=LAST": "Last",
@@ -495,7 +569,7 @@
 	"no_items_found": "No items found",
 	"courseite_group_test_show_correctness": "Show correctness",
 	"courseitem_group_test_show_results_tooltip": "Shows the results during the active term. If selected, the user sees the result immediately after the test is completed and does not have to wait for the end of the term.",
-	"courseitem_group_test_ispaper_tooltip": "Disables generating and filling the test online. Also shows the scanned image and parsed boxes to student.",
+	"courseitem_group_test_ispaper_tooltip": "Disables generating and filling the test online. Also shows the scanned image and parsed boxes to student if available.",
 	"courseitem_group_test_offline_tooltip": "Allows students to download test data beforehand and fill in without the need to access internet (currently not implemented).",
 	"courseitem_group_test_show_correctness_tooltip": "Shows, which answers were correct and which incorrect. Has no effect when 'Show test' is not selected.",
 	"courseitem_group_test_show_test_tooltip": "Shows the text of questions and answers to the student after the test is finished.",
@@ -504,8 +578,12 @@
 	"menu_tutor_courseitems": "Tests and activities",
 	"print_test": [
 		{
-			"declarations": ["input type"],
-			"selectors": ["type"],
+			"declarations": [
+				"input type"
+			],
+			"selectors": [
+				"type"
+			],
 			"match": {
 				"type=single": "Print test",
 				"type=*": "Print tests"
@@ -514,8 +592,12 @@
 	],
 	"test_reevaluate": [
 		{
-			"declarations": ["input type"],
-			"selectors": ["type"],
+			"declarations": [
+				"input type"
+			],
+			"selectors": [
+				"type"
+			],
 			"match": {
 				"type=single": "Reevaluate test",
 				"type=*": "Reevaluate tests"
@@ -527,7 +609,7 @@
 	"tests_generate": "Generate tests",
 	"test_generate_number": "Number of tests to generate",
 	"test_print_settings": "Print settings",
-	"test_instance_create": "Create instance",
+	"test_instance_create": "Add solver",
 	"test_generate_signed": "Generate for signed students",
 	"template_block_allowemptyanswers": "Allow empty answers",
 	"template_block_allowemptyanswers_tooltip": "Does not reduce points when student does not select answer (all boxes empty or all boxes full)",
@@ -573,8 +655,12 @@
 	"testinstance_editor_answers_correct": "Correct answers",
 	"testinstance_editor_recognizer_toggle": [
 		{
-			"declarations": ["input open"],
-			"selectors": ["open"],
+			"declarations": [
+				"input open"
+			],
+			"selectors": [
+				"open"
+			],
 			"match": {
 				"open=true": "Hide answer sheets",
 				"open=false": "Show answer sheets"
@@ -596,17 +682,21 @@
 	"user_role_remove_confirm": "User role will be removed.",
 	"class_delete_confirm": "Question will be deleted permanently.",
 	"term_delete_confirm": "Term will be deleted permanently.",
-	"test_delete_confirm": "Test and all its instances will be deleted permanently.",
+	"test_delete_confirm": "Test and all its solvers will be deleted permanently.",
 	"test_instance_delete_confirm": "Instance will be deleted permanently.",
-	"activity_instance_delete_confirm": "Activity instance will be deleted.",
+	"activity_instance_delete_confirm": "Activity solver will be deleted.",
 	"course_delete_confirm": "Course item will be deleted permanently.",
 	"question_delete_confirm": "Question will be deleted permanently.",
 	"template_delete_confirm": "Template will be deleted permanently.",
 	"user_token_revoke_confirm": "All external aplications using this token will stop working.",
 	"test_instance_form_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=OFFLINE": "Paper test",
 				"value=ONLINE": "Online test",
@@ -658,8 +748,12 @@
 	"term_print_signed_students": "Print a list of signed students",
 	"rounding_mode_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=NOROUNDING": "No rounding",
 				"value=ROUND": "Round",
@@ -683,8 +777,12 @@
 	"course_description": "Course description",
 	"color": [
 		{
-			"declarations": ["input color"],
-			"selectors": ["color"],
+			"declarations": [
+				"input color"
+			],
+			"selectors": [
+				"color"
+			],
 			"match": {
 				"color=red": "Red",
 				"color=green": "Green",
@@ -731,5 +829,139 @@
 	"questions_add": "Add question",
 	"menu_support_create": "Create support ticket",
 	"menu_support_view": "View support tickets",
-	"courseitem": "Test/Activity"
+	"courseitem": "Test/Activity",
+	"test_started_at": "Started at",
+	"points": "Points",
+	"term": "Termín",
+	"course_item_createdByRole": "Created by",
+	"print_test_ordering": "Printing order",
+	"print_order_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=JOINEDTIME": "Join time",
+				"value=ALPHABET": "Alphabetically",
+				"value=*": "{value}"
+			}
+		}
+	],
+	"term_leave_multi_mode_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=REQUIREMENTS_NOT_MET": "Did not met requirements",
+				"value=POINTS_BELOW": "Have below"
+			}
+		}
+	],
+	"term_signout_running": "Signing out",
+	"term_signout_multi": "Sign out",
+	"term_signout_multi_points": "points",
+	"term_signout_multi_header": "Sign out student which:",
+	"warning_question_may_be_used": "This question may be already used in test. \nSaving without new version will override already generated tests and change assigned points.",
+	"courseitem_group_test_rrweb": "Session replay",
+	"courseitem_group_test_rrweb_tooltip": "Records students behavior exactly",
+	"email_send": "Send email",
+	"email_subject": "Subject",
+	"email_scheduled_for": "Scheduled for",
+	"email_body": "Body",
+	"email_recipient": "Recipient",
+	"email_status": "Status",
+	"email_recipient_add": "Add recipient",
+	"email_recipient_modal_title": "Add recipient",
+	"email_modal_select_course": "Select course",
+	"email_modal_select_class": "Select class",
+	"email_recipient_modal_entitytype": "Add entity",
+	"email_modal_username": "Username",
+	"recipient_entity_type_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=USER": "User",
+				"value=CLASS": "Class",
+				"value=COURSE": "Course"
+			}
+		}
+	],
+	"email_modal_search": "Search",
+	"email_modal_add": "Add",
+	"email_modal_add_close": "Add and close",
+	"class_btn_contant": "Contact",
+	"email_recipients": "Recipients",
+	"email_status_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=NEW": "Added",
+				"value=PENDING": "Pending",
+				"value=PROCESSING": "Processing",
+				"value=SENT": "Sent",
+				"value=FAILED": "Failed",
+				"value=DELETED": "Deleted"
+			}
+		}
+	],
+	"menu_tutor_emails": "Email messages",
+	"email_last_try": "Last try",
+	"activity_instance_assignment": "Assignment:",
+	"activity_instance_assignment_missing": "Assignment is empty",
+	"activity_instance_expectation": "Expected result:",
+	"activity_editable_until": "Editable until",
+	"attempts_left": "Attempts left",
+	"activities_submitted": "Submitted activities",
+	"activities_available": "Activities to submit",
+	"activity_submit": "Submit activity",
+	"activity_modify": "Modify submission",
+	"test_title_listing": "Name",
+	"activity_title_listing": "Activity",
+	"test_active_until": "Active until",
+	"activity_instance_submission": "Submission",
+	"activity_title": "Activity name",
+	"activity_instance_points": "Points (Min: {min}, Max: {max})",
+	"testinstance_tabs_recording": "Session recording",
+	"testwriter_test_ready": "Your test is ready",
+	"testwriter_test_ready_timelimit": "Time limit for this test is: {x} minutes",
+	"testwriter_test_ready_startbtn": "Start test",
+	"testwriter_test_finished": "Test has finished",
+	"testwriter_test_finished_close": "You can now close this window. Results will be soon available in eLogika",
+	"testwriter_test_finished_limit": "Time limit for this test was: {x} minutes",
+	"academic_years": "Academic years",
+	"attachment": "Attachment",
+	"attachment_source": "File source",
+	"attachment_label": "File label",
+	"file_download": "Download file",
+	"file_delete": "Delete file",
+	"created_at": "Created at",
+	"updated_at": "Updated at",
+	"questions": "Questions",
+	"role": "Role",
+	"role_no_available": "No role available",
+	"email_no_events": "No events recoded",
+	"emails_recipient_retry": "Retry",
+	"term_tutor_sign_in": "Sign in student",
+	"profile": "Profile",
+	"refresh_user_data": "Refresh user data",
+	"template_preview_title": "Template preview",
+	"template_preview_nodata": "Failed to load preview data",
+	"template_preview": "Preview"
 }

@@ -9,43 +9,35 @@ import (
 
 func (r *CourseItemService) GetCourseItemByID(
 	dbRef *gorm.DB,
-	courseID uint,
-	courseItemID uint,
-	userID uint,
+	courseId uint,
+	courseItemId uint,
+	userId uint,
 	userRole enums.CourseUserRoleEnum,
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
 	version *uint,
 ) (*models.CourseItem, *common.ErrorResponse) {
-	switch userRole {
-	case enums.CourseUserRoleAdmin:
-		item, err := r.courseItemRepo.GetCourseItemByID(dbRef, courseID, courseItemID, userID, filters, full, version)
-		if err != nil {
-			item.Editable = true
-		}
-		return item, err
-	case enums.CourseUserRoleGarant:
-		item, err := r.courseItemRepo.GetCourseItemByID(dbRef, courseID, courseItemID, userID, filters, full, version)
-		if err == nil {
-			item.Editable = item.ManagedBy == enums.CourseUserRoleGarant
-		}
-		return item, err
-	case enums.CourseUserRoleTutor:
-		modifier := func(db *gorm.DB) *gorm.DB {
-			if filters != nil {
-				db = (*filters)(db)
-			}
-			return db.Where("managed_by = ? OR (managed_by = ? AND created_by_id = ?)", enums.CourseUserRoleGarant, enums.CourseUserRoleTutor, userID)
-		}
-		item, err := r.courseItemRepo.GetCourseItemByID(dbRef, courseID, courseItemID, userID, &modifier, full, version)
-		if err == nil {
-			item.Editable = item.ManagedBy == enums.CourseUserRoleTutor
-		}
-		return item, err
-	default:
-		return nil, &common.ErrorResponse{
-			Code:    403,
-			Message: "Not enough permissions",
-		}
+	roleBasedModfifier, err := r.RoleBasedFilter(dbRef, courseId, userRole, userId)
+	if err != nil {
+		return nil, err
 	}
+
+	combinedModifier := func(db *gorm.DB) *gorm.DB {
+		if filters != nil {
+			db = (*filters)(db)
+		}
+		if roleBasedModfifier != nil {
+			db = (*roleBasedModfifier)(db)
+		}
+		return db
+	}
+
+	item, err := r.courseItemRepo.GetCourseItemByID(dbRef, courseId, courseItemId, userId, &combinedModifier, full, version)
+	if err != nil {
+		return nil, err
+	}
+
+	item.AssignCoursePermissions(userId, userRole)
+
+	return item, err
 }

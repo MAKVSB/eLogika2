@@ -2,13 +2,15 @@ package handlers
 
 import (
 	"elogika.vsb.cz/backend/initializers"
-	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/classes/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
+	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert user into class as tutor
@@ -56,83 +58,25 @@ func AddTutor(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 		}
 	}
 
-	transaction := initializers.DB.Begin()
+	classRepo := repositories.NewClassRepository()
+	classSrv := services.NewClassService(classRepo)
 
-	var courseUser models.CourseUser
-	if err := transaction.
-		Where("user_id = ?", reqData.UserID).
-		Where("course_id = ?", params.CourseID).
-		First(&courseUser).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    404,
-			Message: "User not in course",
-		}
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		return classSrv.AddTutor(tx, params.CourseID, params.ClassID, reqData.UserID)
+	})
+	if err != nil {
+		return err
 	}
 
-	if courseUser.NotHasRole(enums.CourseUserRoleTutor) && courseUser.NotHasRole(enums.CourseUserRoleGarant) {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    409,
-			Message: "User does not have tutor or garant role",
-		}
-	}
-
-	var classTutor *models.ClassTutor
-	if err := transaction.
-		Where("user_id = ?", reqData.UserID).
-		Where("class_id = ?", params.ClassID).
-		Find(&classTutor).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to validate if user already is tutor",
-		}
-	}
-	if classTutor != nil && classTutor.ID != 0 {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    409,
-			Message: "User already is tutor for this class",
-		}
-	}
-
-	classTutor = &models.ClassTutor{
-		UserID:  reqData.UserID,
-		ClassID: params.ClassID,
-	}
-
-	if err := transaction.Save(&classTutor).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert class tutor",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
-	}
-
-	var classTutors []models.ClassTutor
-	if err := initializers.DB.
-		Where("class_id = ?", params.ClassID).
-		InnerJoins("User").
-		Find(&classTutors).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch class tutors",
-		}
+	classTutors, _, err := classRepo.ListClassTutors(initializers.DB, params.CourseID, params.ClassID, userData.ID, nil, true, nil)
+	if err != nil {
+		return err
 	}
 
 	// Convert to DTOs
 	dtoList := make([]dtos.ClassUserDTO, len(classTutors))
 	for i, c := range classTutors {
-		dtoList[i] = dtos.ClassUserDTO{}.From(c.User)
+		dtoList[i] = dtos.ClassUserDTO{}.From(c)
 	}
 
 	c.JSON(200, AddTutorResponse{

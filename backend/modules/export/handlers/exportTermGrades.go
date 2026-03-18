@@ -11,7 +11,6 @@ import (
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/modules/course_items/dtos"
 	"elogika.vsb.cz/backend/repositories"
 	"elogika.vsb.cz/backend/services"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
@@ -64,7 +63,7 @@ func ExportTermGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 			return err
 		}
 
-		if !courseItem.Editable {
+		if !courseItem.IsManagable {
 			return &common.ErrorResponse{
 				Code:    401,
 				Message: "Cannot access specified item",
@@ -72,7 +71,6 @@ func ExportTermGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 		}
 	}
 
-	courseService := services.NewCourseService(repositories.NewCourseRepository())
 	var users []*models.User
 
 	termService := services.NewTermService(repositories.NewTermRepository())
@@ -80,7 +78,8 @@ func ExportTermGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 		return db.
 			Order("\"User\".family_name")
 	}
-	joinedStudents, _, err := termService.ListJoinedStudents(initializers.DB, reqData.TermID, userData.ID, userRole, &modifier, false, nil, false, false)
+
+	joinedStudents, _, err := termService.ListJoinedStudents(initializers.DB, reqData.TermID, userData.ID, userRole, &modifier, false, nil, false, false, false)
 	if err != nil {
 		return err
 	}
@@ -99,58 +98,16 @@ func ExportTermGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 
 	// TODO Předělat
 
-	var results []*models.CourseItemResult
-	if err := initializers.DB.
-		InnerJoins("Term").
-		Preload("CourseItem").
-		Preload("CourseItem.Parent").
-		Preload("TestInstance").
-		Preload("ActivityInstance").
-		Where("term_id = ?", reqData.TermID).
-		Find(&results).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch student restuls",
-			Details: err.Error(),
-		}
-	}
-
-	for _, v := range results {
-		v.Selected = true // temporary fix since there i only one instance of the test per term
-	}
-
-	childFilters := func(db *gorm.DB) *gorm.DB {
-		return db.
-			Joins("ActivityDetail").
-			Joins("GroupDetail").
-			Joins("TestDetail")
-	}
-
-	courseItemRepo := repositories.NewCourseItemRepository()
-	rootCourseItems, err := courseItemRepo.LoadTreeCourse(initializers.DB, params.CourseID, nil, &childFilters)
-	if err != nil {
-		return err
-	}
-
 	rows := make([]string, 0)
 
 	// Convert to DTOs
 	for _, u := range users {
-		pointsPerItem := make(map[uint]float64)
-		var walk func(n *dtos.StudentCourseItemDTO)
-		walk = func(n *dtos.StudentCourseItemDTO) {
-			pointsPerItem[n.ID] = n.Points
-
-			for _, c := range n.Childs {
-				walk(c)
-			}
+		test, err := courseItemService.PickResults(initializers.DB, params.CourseID, u.ID, &reqData.TermID, nil)
+		if err != nil {
+			return err
 		}
 
-		for _, rootCourseItem := range rootCourseItems {
-			courseItemPoints, _, _, _, _ := courseService.CalculateItemResult(rootCourseItem, u.ID, &results, true, false)
-			walk(&courseItemPoints)
-		}
-
+		pointsPerItem := test.Flatten()
 		stringParts := []string{u.Username}
 
 		if reqData.SumUp {
@@ -158,23 +115,24 @@ func ExportTermGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 			for _, courseItemID := range reqData.CourseItemIDs {
 				val, ok := pointsPerItem[courseItemID]
 				if ok {
-					points += val
+					points += val.Points
 				}
 			}
 			stringParts = append(stringParts, utils.Float64ToString(points, reqData.RoundMode, 2))
 		} else {
 			for _, courseItemID := range reqData.CourseItemIDs {
 				val, ok := pointsPerItem[courseItemID]
-				if !ok {
-					val = 0
+				if ok {
+					stringParts = append(stringParts, utils.Float64ToString(val.Points, reqData.RoundMode, 2))
+				} else {
+					stringParts = append(stringParts, utils.Float64ToString(0, reqData.RoundMode, 2))
 				}
-				stringParts = append(stringParts, utils.Float64ToString(val, reqData.RoundMode, 2))
 			}
 		}
 		rows = append(rows, strings.Join(stringParts, ";"))
 	}
 
-	filename := fmt.Sprintf("gin_export%s.csv", time.Now().Format("20060102_1504"))
+	filename := fmt.Sprintf("elogika_export_%s.csv", time.Now().Format("200601021504"))
 	c.Writer.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", filename))
 	c.Data(200, "text/csv", []byte(strings.Join(rows, "\n")))
 	return nil

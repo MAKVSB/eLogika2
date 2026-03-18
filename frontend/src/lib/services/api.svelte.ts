@@ -88,7 +88,8 @@ class Api {
 	public async request<T = any, U = any>(
 		url: string,
 		options: RequestOptions<T> = {},
-		fetchFunc?: any
+		fetchFunc?: any,
+		download?: boolean
 	): Promise<U> {
 		let f = fetch;
 		if (fetchFunc) {
@@ -137,20 +138,66 @@ class Api {
 				throw new ApiError(`API error`, errResBody);
 			}
 		}
+
 		const contentType = res.headers.get('Content-Type') || '';
 
-		if (contentType && contentType.includes('application/json')) {
-			return res.json() as unknown as U;
-		}
+		if (download) {
+			// Prepare blob and other objects
+			const blob = await res.blob();
+			const a = document.createElement('a');
+			const objectUrl = URL.createObjectURL(blob);
+			a.href = objectUrl;
 
-		if (
-			contentType.startsWith('image/') ||
-			contentType.includes('application/') ||
-			contentType == 'text/csv'
-		) {
-			return (await res.blob()) as unknown as U;
+			// Get file name
+			const contentDisposition = res.headers.get('content-disposition');
+			console.log(res.headers.entries().toArray());
+			let fileName = 'elogika-download';
+			if (contentDisposition) {
+				const fileNameMatch = contentDisposition.match(/filename="?(.+?)"?$/);
+				if (fileNameMatch?.[1]) {
+					fileName = fileNameMatch[1];
+				}
+			}
+			a.download = fileName;
+
+			// Download and cleanup
+			document.body.appendChild(a);
+			a.click();
+			URL.revokeObjectURL(objectUrl);
+			a.remove();
+			return blob as unknown as U;
+		} else {
+			if (contentType && contentType.includes('application/json')) {
+				return res.json() as unknown as U;
+			}
+
+			if (
+				contentType.startsWith('image/') ||
+				contentType.includes('application/') ||
+				contentType == 'text/csv'
+			) {
+				return (await res.blob()) as unknown as U;
+			}
+			return res.text() as unknown as U;
 		}
-		return res.text() as unknown as U;
+	}
+
+	public async sendTrackingData(path?: string) {
+		try {
+			await fetch(this.baseUrl + '/track', {
+				method: 'POST',
+				headers: {
+					'X-URL': path ?? window.location.href,
+					...(GlobalState.accessToken ? { Authorization: `Bearer ${GlobalState.accessToken}` } : {})
+				},
+				body: JSON.stringify({
+					path: path,
+					timestamp: new Date().toISOString()
+				})
+			});
+		} catch (err) {
+			console.error('Tracking failed', err);
+		}
 	}
 }
 

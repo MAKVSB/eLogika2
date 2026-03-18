@@ -23,7 +23,7 @@ type ActivityListRequest struct {
 	common.SearchRequest
 }
 
-// @Summary List all available activities of specific course item
+// @Summary List all activity instances of a specific course item
 // @Tags Activities
 // @Security ApiKeyAuth
 // @Accept  json
@@ -62,7 +62,7 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 	if err != nil {
 		return err
 	}
-	if !courseItem.Editable {
+	if !courseItem.IsManagable {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
@@ -71,7 +71,7 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 
 	// Load data
 	activityService := services.NewActivityService(repositories.NewActivityRepository())
-	activities, activitiesCount, err := activityService.ListActivityInstances(initializers.DB, params.CourseItemId, &params.TermId, userData.ID, userRole, nil, false, searchParams)
+	activities, activitiesCount, err := activityService.ListActivityInstances(initializers.DB, params.CourseItemId, &params.TermId, userData.ID, userRole, nil, true, searchParams)
 	if err != nil {
 		return err
 	}

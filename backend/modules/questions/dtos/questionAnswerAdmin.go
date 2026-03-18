@@ -12,6 +12,7 @@ type QuestionAnswerAdminDTO struct {
 	Explanation *models.TipTapContent `json:"explanation" ts_type:"JSONContent"`
 	TimeToSolve int                   `json:"timeToSolve"`
 	Correct     bool                  `json:"correct"`
+	Deleted     bool                  `json:"deleted"`
 }
 
 func (m QuestionAnswerAdminDTO) From(d *models.Answer) QuestionAnswerAdminDTO {
@@ -23,6 +24,11 @@ func (m QuestionAnswerAdminDTO) From(d *models.Answer) QuestionAnswerAdminDTO {
 		Explanation: d.Explanation,
 		TimeToSolve: d.TimeToSolve,
 		Correct:     d.Correct,
+		Deleted:     false,
+	}
+
+	if d.DeletedAt.Valid {
+		dto.Deleted = true
 	}
 
 	return dto

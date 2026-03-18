@@ -9,6 +9,7 @@ import (
 	"elogika.vsb.cz/backend/modules/tests/dtos"
 	"elogika.vsb.cz/backend/repositories"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -56,15 +57,15 @@ func TestInstanceTutorGet(c *gin.Context, userData authdtos.LoggedUserDTO, userR
 	if err != nil {
 		return err
 	}
-	if !courseItem.Editable {
+	if !courseItem.IsManagable {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
 		}
 	}
 
-	testRepo := repositories.NewTestRepository()
-	testInstance, err := testRepo.GetTestInstanceByID(initializers.DB, params.InstanceID, userData.ID, nil, true, true, &courseItem.ID, nil)
+	testService := services_test.NewTestService(repositories.NewTestRepository())
+	testInstance, err := testService.GetTestInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true, true, &courseItem.ID, nil)
 	if err != nil {
 		return err
 	}

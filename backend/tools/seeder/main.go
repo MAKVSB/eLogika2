@@ -8,7 +8,7 @@ import (
 )
 
 func init() {
-	initializers.LoadEnvVariables()
+	initializers.LoadEnvVariables(nil)
 	initializers.ConnectToDB(false)
 }
 

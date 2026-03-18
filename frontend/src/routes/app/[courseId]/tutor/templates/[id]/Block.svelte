@@ -10,6 +10,7 @@
 	import * as Form from '$lib/components/ui/form';
 	import { type ErrorObject } from '$lib/components/ui/form/types';
 	import { m } from '$lib/paraglide/messages';
+	import type { TemplateBlockSegmentDTO } from '$lib/schemas';
 	import { enumToOptions } from '$lib/utils';
 	import BlockSegment from './BlockSegment.svelte';
 
@@ -24,7 +25,8 @@
 	} = $props();
 
 	function addSegment() {
-		fields.segments.push({
+		const emptyObject: TemplateBlockSegmentDTO = {
+			id: 0,
 			questionCount: 1,
 			chapterId: null,
 			categoryId: null,
@@ -33,9 +35,9 @@
 			stepsMode: StepSelectionEnum.NC,
 			filterBy: CategoryFilterEnum.ALL,
 			deleted: false
-		});
+		};
 
-		console.log(fields.segments);
+		fields.segments.push(emptyObject);
 	}
 
 	let questionCountDeriver = $derived.by(() => {
@@ -58,7 +60,7 @@
 	});
 </script>
 
-<div class="grid grid-cols-12 max-w-160 gap-x-4 gap-y-2">
+<div class="grid max-w-160 grid-cols-12 gap-x-4 gap-y-2">
 	<Form.TextInput
 		title={m.template_block_title()}
 		name="title"

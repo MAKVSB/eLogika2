@@ -11,7 +11,7 @@
 		closeButton
 		duration={7000}
 		richColors
-		position={page.url.pathname.endsWith("/login") ? "bottom-right" : "top-center"}
+		position={page.url.pathname.endsWith('/login') ? 'bottom-right' : 'top-center'}
 		expand
 		theme={mode.current}
 		class="toaster group"
@@ -19,4 +19,3 @@
 		{...restProps}
 	/>
 </div>
-

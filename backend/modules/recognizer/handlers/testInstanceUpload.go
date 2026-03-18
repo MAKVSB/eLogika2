@@ -16,10 +16,10 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/recognizer/helpers"
-	testHandlers "elogika.vsb.cz/backend/modules/tests/handlers"
 	testHelpers "elogika.vsb.cz/backend/modules/tests/helpers"
 	"elogika.vsb.cz/backend/repositories"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -150,233 +150,146 @@ func RecognizerTestSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 			return err
 		}
 
-		transaction := initializers.DB.Begin()
-		events := make([]*models.TestInstanceEvent, 0)
+		if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+			events := make([]*models.TestInstanceEvent, 0)
 
-		instanceData, err := GetQuestionsByInstanceID(transaction, instanceId, testIdentifierData.Type, testIdentifierData.SheetOrder)
-		if err != nil {
-			transaction.Rollback()
-			return err
-		}
-
-		if len(instanceData.Questions) != len(reqData.Questions) {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    0,
-				Message: "Failed to save recognized data",
-				Details: "Question count does not match",
+			instanceData, err := GetQuestionsByInstanceID(tx, instanceId, testIdentifierData.Type, testIdentifierData.SheetOrder)
+			if err != nil {
+				return err
 			}
-		}
 
-		for rq_i, rq := range reqData.Questions {
-			iq := instanceData.Questions[rq_i]
-
-			switch iq.TestQuestion.Question.QuestionFormat {
-			case enums.QuestionFormatOpen:
-				iq.TextAnswerPercentage = CalculatePercentage(rq.Answers)
-				iq.TextAnswerReviewedByID = &userData.ID
-
-				eventData, _ := json.Marshal(map[string]interface{}{
-					"QuestionOrder": iq.TestQuestion.Order,
-				})
-
-				events = append(events, &models.TestInstanceEvent{
-					TestInstanceID: iq.TestInstanceID,
-					UserID:         userData.ID,
-					OccuredAt:      time.Now(),
-					ReceivedAt:     time.Now(),
-					EventSource:    enums.TestInstanceEventSourceServer,
-					EventType:      enums.TestInstanceEventTypeQuestionUpdate,
-					EventData:      eventData,
-				})
-
-				if err := transaction.Save(&iq).Error; err != nil {
-					transaction.Rollback()
-					return &common.ErrorResponse{
-						Code:    500,
-						Message: "Failed to save answers for question",
-						Details: err.Error(),
-					}
+			if len(instanceData.Questions) != len(reqData.Questions) {
+				return &common.ErrorResponse{
+					Code:    0,
+					Message: "Failed to save recognized data",
+					Details: "Question count does not match",
 				}
-			case enums.QuestionFormatTest:
-				if len(rq.Answers) != len(iq.Answers) {
-					transaction.Rollback()
-					return &common.ErrorResponse{
-						Code:    0,
-						Message: "Failed to save recognized data",
-						Details: "Answer box count does not match",
-					}
-				}
+			}
 
-				for checked_i, checked := range rq.Answers {
-					iq.Answers[checked_i].Selected = checked
+			for rq_i, rq := range reqData.Questions {
+				iq := instanceData.Questions[rq_i]
+
+				switch iq.TestQuestion.Question.QuestionFormat {
+				case enums.QuestionFormatOpen:
+					iq.TextAnswerPercentage = CalculatePercentage(rq.Answers)
+					iq.TextAnswerReviewedByID = &userData.ID
 
 					eventData, _ := json.Marshal(map[string]interface{}{
-						"QuestionOrder": iq.TestQuestion.Order,
-						"AnswerOrder":   rq.Order,
-						"AnswerData":    checked,
+						"type":          iq.TestQuestion.QuestionFormat,
+						"questionId":    iq.ID,
+						"questionOrder": iq.TestQuestion.Order,
+						"textValue":     iq.TextAnswer,
 					})
 
 					events = append(events, &models.TestInstanceEvent{
-						TestInstanceID: instanceData.ID,
+						TestInstanceID: iq.TestInstanceID,
 						UserID:         userData.ID,
 						OccuredAt:      time.Now(),
 						ReceivedAt:     time.Now(),
 						EventSource:    enums.TestInstanceEventSourceServer,
-						EventType:      enums.TestInstanceEventTypeQuestionUpdate,
+						EventType:      enums.TestInstanceEventTypeAnswerChanged,
 						EventData:      eventData,
 					})
 
-					if err := transaction.Save(&iq.Answers[checked_i]).Error; err != nil {
-						transaction.Rollback()
+					if err := tx.Save(&iq).Error; err != nil {
 						return &common.ErrorResponse{
 							Code:    500,
 							Message: "Failed to save answers for question",
 							Details: err.Error(),
 						}
 					}
+				case enums.QuestionFormatTest:
+					if len(rq.Answers) != len(iq.Answers) {
+						return &common.ErrorResponse{
+							Code:    0,
+							Message: "Failed to save recognized data",
+							Details: "Answer box count does not match",
+						}
+					}
+
+					for checked_i, checked := range rq.Answers {
+						iq.Answers[checked_i].Selected = checked
+
+						eventData, _ := json.Marshal(map[string]interface{}{
+							"type":          iq.TestQuestion.QuestionFormat,
+							"questionId":    iq.ID,
+							"questionOrder": iq.TestQuestion.Order,
+							"answerOrder":   checked_i,
+							"answerId":      iq.Answers[checked_i].ID,
+							"boolvalue":     checked,
+						})
+
+						events = append(events, &models.TestInstanceEvent{
+							TestInstanceID: instanceData.ID,
+							UserID:         userData.ID,
+							OccuredAt:      time.Now(),
+							ReceivedAt:     time.Now(),
+							EventSource:    enums.TestInstanceEventSourceServer,
+							EventType:      enums.TestInstanceEventTypeAnswerChanged,
+							EventData:      eventData,
+						})
+
+						if err := tx.Save(&iq.Answers[checked_i]).Error; err != nil {
+							return &common.ErrorResponse{
+								Code:    500,
+								Message: "Failed to save answers for question",
+								Details: err.Error(),
+							}
+						}
+					}
+
+				default:
+					panic(fmt.Sprintf("unexpected enums.QuestionFormatEnum: %#v", iq.TestQuestion.Question.QuestionFormat))
 				}
-
-			default:
-				panic(fmt.Sprintf("unexpected enums.QuestionFormatEnum: %#v", iq.TestQuestion.Question.QuestionFormat))
 			}
-		}
 
-		switch instanceData.State {
-		case enums.TestInstanceStateReady:
-			instanceData.StartedAt = time.Now()
-			instanceData.EndsAt = time.Now()
-			instanceData.EndedAt = time.Now()
+			instanceData.StartedAt = &instanceData.Term.ActiveFrom
+			instanceData.EndsAt = &instanceData.Term.ActiveTo
+			instanceData.EndedAt = &instanceData.Term.ActiveTo
 			instanceData.State = enums.TestInstanceStateFinished
-		case enums.TestInstanceStateActive:
-			instanceData.EndedAt = time.Now()
-			instanceData.State = enums.TestInstanceStateFinished
-		}
 
-		if err := transaction.Save(&instanceData).Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to save instance",
-				Details: err.Error(),
-			}
-		}
-
-		err = testHandlers.EvaluateTestInstance(transaction, instanceData.ID, &userData, false)
-		if err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to evaluate test",
-				Details: err,
-			}
-		}
-
-		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		err = courseItemService.UpdateSelectedResults(transaction, testIdentifierData.CourseID, testData.CourseItemID, instanceData.ParticipantID)
-		if err != nil {
-			transaction.Rollback()
-			return err
-		}
-
-		if len(events) != 0 {
-			if err := transaction.Save(&events).Error; err != nil {
-				transaction.Rollback()
+			if err := tx.Save(&instanceData).Error; err != nil {
 				return &common.ErrorResponse{
 					Code:    500,
-					Message: "Failed to save events for question",
+					Message: "Failed to save instance",
 					Details: err.Error(),
 				}
 			}
-		}
 
-		// Append parser file
-		file, header, file_err := c.Request.FormFile("file")
-		if file_err == nil {
-			defer file.Close()
-
-			ext := strings.ToLower(filepath.Ext(header.Filename))
-			if ext == "" || len(ext) > 10 {
-				transaction.Rollback()
-				return &common.ErrorResponse{
-					Code:    400,
-					Message: "Invalid file extension",
-				}
-			}
-
-			// Generate a random UUID filename
-			newFileName, err := utils.GenerateFileName(transaction, ext)
+			testService := services_test.NewTestService(repositories.NewTestRepository())
+			err = testService.EvaluateInstance(tx, instanceData.ID, &userData.ID, true)
 			if err != nil {
 				return &common.ErrorResponse{
 					Code:    500,
-					Message: err.Error(),
+					Message: "Failed to evaluate test",
+					Details: err,
 				}
 			}
 
-			// Create file
-			out, err2 := os.Create(filepath.Join(initializers.GlobalAppConfig.UPLOADS_DESTINATION, newFileName))
-			if err2 != nil {
-				transaction.Rollback()
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Could not save file",
-				}
+			courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+			err = courseItemService.RepickAllResults(tx, testIdentifierData.CourseID, instanceData.ParticipantID)
+			if err != nil {
+				return err
 			}
-			defer out.Close()
 
-			// Copy data
-			size, err2 := io.Copy(out, file)
-			if err2 != nil {
-				transaction.Rollback()
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to save file",
+			if len(events) != 0 {
+				if err := tx.Save(&events).Error; err != nil {
+					return &common.ErrorResponse{
+						Code:    500,
+						Message: "Failed to save events for question",
+						Details: err.Error(),
+					}
 				}
 			}
 
-			if err := transaction.
-				Model(&models.RecognizerFile{}).
-				Where("test_instance_id = ?", instanceData.ID).
-				Where("unique_ident = ?", reqData.Variant).
-				Delete(&models.RecognizerFile{}).Error; err != nil {
-				transaction.Rollback()
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to remove old recognizer file",
-					Details: err.Error(),
-				}
+			// Append parser file
+			if err := AppendRecognizerFiles(tx, c, instanceData.ID, reqData.Variant, userData.ID); err != nil {
+				return err
 			}
 
-			recoFile := models.RecognizerFile{
-				File: &models.File{
-					UserID:       userData.ID,
-					OriginalName: header.Filename,
-					StoredName:   newFileName,
-					MIMEType:     header.Header.Get("Content-Type"),
-					SizeBytes:    size,
-					UploadedAt:   time.Now(),
-				},
-				UniqueIdent:    reqData.Variant,
-				TestInstanceID: instanceData.ID,
-			}
-
-			// Save to database for later linking
-			if err := transaction.Create(&recoFile).Error; err != nil {
-				transaction.Rollback()
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "DB save failed",
-				}
-			}
-		}
-
-		if err := transaction.Commit().Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to commit changes",
-				Details: err.Error(),
-			}
+			return nil
+		}); err != nil {
+			return err
 		}
 
 		c.JSON(200, RecognizerTestSaveResponse{
@@ -392,6 +305,85 @@ func RecognizerTestSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 	}
 }
 
+func AppendRecognizerFiles(dbRef *gorm.DB, c *gin.Context, instanceId uint, variantString string, uploaderId uint) *common.ErrorResponse {
+	file, header, file_err := c.Request.FormFile("file")
+	if file_err != nil {
+		return nil
+	}
+
+	defer file.Close()
+
+	ext := strings.ToLower(filepath.Ext(header.Filename))
+	if ext == "" || len(ext) > 10 {
+		return &common.ErrorResponse{
+			Code:    400,
+			Message: "Invalid file extension",
+		}
+	}
+
+	// Generate a random UUID filename
+	newFileName, err := utils.GenerateFileName(dbRef, ext)
+	if err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to verify file name uniqueness",
+		}
+	}
+
+	// Create file
+	out, err2 := os.Create(filepath.Join(initializers.GlobalAppConfig.UPLOADS_DESTINATION, newFileName))
+	if err2 != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Could not save file",
+		}
+	}
+	defer out.Close()
+
+	// Copy data
+	size, err2 := io.Copy(out, file)
+	if err2 != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to save file",
+		}
+	}
+
+	// Delete old recognizer files
+	if err := dbRef.
+		Model(&models.RecognizerFile{}).
+		Where("test_instance_id = ?", instanceId).
+		Where("unique_ident = ?", variantString).
+		Delete(&models.RecognizerFile{}).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to remove old recognizer file",
+			Details: err.Error(),
+		}
+	}
+
+	// Save to database for later linking
+	if err := dbRef.Create(&models.RecognizerFile{
+		File: &models.File{
+			UserID:       uploaderId,
+			OriginalName: header.Filename,
+			StoredName:   newFileName,
+			MIMEType:     header.Header.Get("Content-Type"),
+			SizeBytes:    size,
+			UploadedAt:   time.Now(),
+		},
+		UniqueIdent:    variantString,
+		TestInstanceID: instanceId,
+	}).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "DB save failed",
+		}
+	}
+
+	return nil
+}
+
 func CreateOrVerifyInstance(dbRef *gorm.DB, courseId uint, testId uint, username string, instanceId uint) (uint, *common.ErrorResponse) {
 	var testInstance *models.TestInstance
 	if instanceId != 0 {
@@ -399,7 +391,7 @@ func CreateOrVerifyInstance(dbRef *gorm.DB, courseId uint, testId uint, username
 		if err := dbRef.
 			Select("test_instances.id").
 			Where("test_id = ?", testId).
-			InnerJoins("Participant", initializers.DB.Select("Participant.id").Where("Participant.username = ?", username)).
+			InnerJoins("Participant", dbRef.Select("Participant.id").Where("Participant.username = ?", username)).
 			Find(&testInstance, instanceId).Error; err != nil {
 			return 0, &common.ErrorResponse{
 				Code:    500,
@@ -412,7 +404,7 @@ func CreateOrVerifyInstance(dbRef *gorm.DB, courseId uint, testId uint, username
 		if err := dbRef.
 			Select("test_instances.id").
 			Where("test_id = ?", testId).
-			InnerJoins("Participant", initializers.DB.Where("Participant.username = ?", username)).
+			InnerJoins("Participant", dbRef.Where("Participant.username = ?", username)).
 			Find(&testInstance).Error; err != nil {
 			return 0, &common.ErrorResponse{
 				Code:    500,
@@ -433,7 +425,7 @@ func CreateOrVerifyInstance(dbRef *gorm.DB, courseId uint, testId uint, username
 		if err := dbRef.
 			Model(models.CourseUser{}).
 			Where("course_id = ?", courseId).
-			InnerJoins("User", initializers.DB.Where("\"User\".\"username\" = ?", username)).
+			InnerJoins("User", dbRef.Where("\"User\".\"username\" = ?", username)).
 			Pluck("User.id", &courseUserId).Error; err != nil {
 			return 0, &common.ErrorResponse{
 				Code:    404,
@@ -469,7 +461,8 @@ func GetQuestionsByInstanceID(dbRef *gorm.DB, testInstanceID uint, Type helpers.
 		Preload("Questions", func(db *gorm.DB) *gorm.DB {
 			tmp := db.
 				InnerJoins("TestQuestion").
-				InnerJoins("TestQuestion.Question", initializers.DB.Select("id", "QuestionFormat")).
+				InnerJoins("TestQuestion.Question", dbRef.Select("id", "QuestionFormat")).
+				InnerJoins("Term").
 				Preload("Answers", func(db *gorm.DB) *gorm.DB {
 					return db.InnerJoins("TestQuestionAnswer").Order("\"TestQuestionAnswer\".\"order\" ASC")
 				}).

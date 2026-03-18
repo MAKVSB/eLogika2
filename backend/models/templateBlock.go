@@ -28,7 +28,7 @@ type TemplateBlock struct {
 	MixInsideBlock        bool                         ``
 	TemplateID            uint                         ``
 
-	Segments []TemplateBlockSegment `gorm:"foreignKey:TemplateBlockID"`
+	Segments []*TemplateBlockSegment `gorm:"foreignKey:TemplateBlockID"`
 }
 
 func (TemplateBlock) TableName() string {

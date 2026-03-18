@@ -65,15 +65,6 @@
 		{disabled}
 	></Form.TextInput>
 	<Form.Checkbox
-		title={m.courseitem_group_test_show_results()}
-		name="showResults"
-		id="showResults"
-		bind:value={fields.showResults}
-		error={errors.showResults}
-		tooltip={m.courseitem_group_test_show_results_tooltip()}
-		{disabled}
-	></Form.Checkbox>
-	<Form.Checkbox
 		title={m.courseitem_group_test_show_test()}
 		name="showTest"
 		id="showTest"
@@ -107,6 +98,15 @@
 		bind:value={fields.isPaper}
 		error={errors.isPaper}
 		tooltip={m.courseitem_group_test_ispaper_tooltip()}
+		{disabled}
+	></Form.Checkbox>
+	<Form.Checkbox
+		title={m.courseitem_group_test_rrweb()}
+		name="rrweb"
+		id="rrweb"
+		bind:value={fields.rrweb}
+		error={errors.rrweb}
+		tooltip={m.courseitem_group_test_rrweb_tooltip()}
 		{disabled}
 	></Form.Checkbox>
 	<Form.TextInput

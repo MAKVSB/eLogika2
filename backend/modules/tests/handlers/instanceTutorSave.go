@@ -11,17 +11,18 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/tests/dtos"
-	"elogika.vsb.cz/backend/modules/tests/helpers"
 	"elogika.vsb.cz/backend/repositories"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type TestInstanceTutorSaveRequest struct {
-	Questions         []helpers.TestInstanceQuestion `json:"questions" binding:"required"`
-	BonusPoints       float64                        `json:"bonusPoints"`
-	BonusPointsReason string                         `json:"bonusPointsReason"`
+	Questions         []*services_test.TestInstanceQuestionUpdateRequest `json:"questions" binding:"required"`
+	BonusPoints       float64                                            `json:"bonusPoints"`
+	BonusPointsReason string                                             `json:"bonusPointsReason"`
 }
 
 type TestInstanceTutorSaveResponse struct {
@@ -67,7 +68,7 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 	if err != nil {
 		return err
 	}
-	if !courseItem.Editable {
+	if !courseItem.IsManagable {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
@@ -76,101 +77,48 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 
 	transaction := initializers.DB.Begin()
 
-	testRepo := repositories.NewTestRepository()
-	testInstance, err := testRepo.GetTestInstanceByID(transaction, params.InstanceID, userData.ID, nil, true, false, &params.CourseItemID, nil)
+	testService := services_test.NewTestService(repositories.NewTestRepository())
+	testInstance, err := testService.GetTestInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true, true, &courseItem.ID, nil)
 	if err != nil {
 		transaction.Rollback()
 		return err
 	}
 
-	events := make([]*models.TestInstanceEvent, 0)
+	timeNow := time.Now()
 
-	if testInstance.Result.BonusPoints != reqData.BonusPoints || testInstance.Result.BonusPointsReason != reqData.BonusPointsReason {
-
-		data := map[string]interface{}{
-			"points": reqData.BonusPoints,
-			"reason": reqData.BonusPointsReason,
+	switch testInstance.Form {
+	case enums.TestInstanceFormOffline:
+		testInstance.StartedAt = &testInstance.Term.ActiveFrom
+		testInstance.EndsAt = &testInstance.Term.ActiveTo
+		testInstance.EndedAt = &testInstance.Term.ActiveTo
+		testInstance.State = enums.TestInstanceStateFinished
+	case enums.TestInstanceFormOnline:
+		if (testInstance.State == enums.TestInstanceStateExpired || testInstance.State == enums.TestInstanceStateReady) && timeNow.After(testInstance.Term.ActiveTo) {
+			testInstance.State = enums.TestInstanceStateFinished
+			testInstance.StartedAt = &timeNow
+			testInstance.EndsAt = &timeNow
+			testInstance.EndedAt = &timeNow
 		}
-		rawData, _ := json.Marshal(data)
-
-		events = append(events, &models.TestInstanceEvent{
-			TestInstanceID: testInstance.ID,
-			UserID:         userData.ID,
-			OccuredAt:      time.Now(),
-			ReceivedAt:     time.Now(),
-			EventSource:    enums.TestInstanceEventSourceServer,
-			EventType:      enums.TestInstanceEventTypeBonusPointsModified,
-			EventData:      rawData,
-		})
 	}
 
-	testInstance.Result.BonusPoints = reqData.BonusPoints
-	testInstance.Result.BonusPointsReason = reqData.BonusPointsReason
-
-	switch testInstance.State {
-	case enums.TestInstanceStateReady:
-		testInstance.StartedAt = time.Now()
-		testInstance.EndsAt = time.Now()
-		testInstance.EndedAt = time.Now()
-		testInstance.State = enums.TestInstanceStateFinished
-	case enums.TestInstanceStateActive:
-		testInstance.EndedAt = time.Now()
-		testInstance.State = enums.TestInstanceStateFinished
+	// Save bonus points
+	err = saveBonusPoints(transaction, testInstance, reqData, userData.ID)
+	if err != nil {
+		return err
 	}
 
 	for _, rd_q := range reqData.Questions {
-		ti_q := helpers.FindQuestion(testInstance, rd_q.QuestionID)
-		if ti_q == nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to find question",
-			}
-		}
-
-		switch ti_q.TestQuestion.Question.QuestionFormat {
-		case enums.QuestionFormatOpen:
-			err = helpers.UpdateOpenQuestion(ti_q, &rd_q, transaction, userData.ID, true, &events)
-			if err != nil {
-				transaction.Rollback()
-				return err
-			}
-			if rd_q.TextAnswerReviewed != nil {
-				ti_q.TextAnswerReviewedByID = &userData.ID
-				ti_q.TextAnswerPercentage = *rd_q.TextAnswerPercentage
-			}
-		case enums.QuestionFormatTest:
-			err = helpers.UpdateTestQuestion(ti_q, &rd_q, transaction, userData.ID, &events)
-			if err != nil {
-				transaction.Rollback()
-				return err
-			}
-		default:
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Invalid question format",
-				Details: ti_q.TestQuestion.Question.QuestionFormat,
-			}
-		}
-	}
-	if len(events) != 0 {
-		if err := transaction.Save(&events).Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to save events for question",
-				Details: err.Error(),
-			}
+		// Saves current answer to DB and calculates partial points
+		err = testService.UpdateTestQuestion(transaction, testInstance, rd_q, userData.ID, true)
+		if err != nil {
+			return err
 		}
 	}
 
-	if err := transaction.Save(&testInstance.Result).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to save answers for question",
-			Details: err.Error(),
-		}
+	// Sums all partial points
+	err = testService.EvaluateInstance(transaction, testInstance.ID, nil, true)
+	if err != nil {
+		return err
 	}
 
 	if err := transaction.Save(&testInstance).Error; err != nil {
@@ -182,18 +130,7 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 		}
 	}
 
-	err = EvaluateTestInstance(transaction, params.InstanceID, &userData, false)
-	if err != nil {
-		transaction.Rollback()
-		return err
-	}
-
-	rootCourseItem := courseItem.ID
-	if courseItem.ParentID != nil {
-		rootCourseItem = *courseItem.ParentID
-	}
-
-	err = courseItemService.UpdateSelectedResults(transaction, params.CourseID, rootCourseItem, testInstance.ParticipantID)
+	err = courseItemService.RepickAllResults(transaction, params.CourseID, testInstance.ParticipantID)
 	if err != nil {
 		transaction.Rollback()
 		return err
@@ -207,8 +144,7 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 			Details: err.Error(),
 		}
 	}
-
-	testInstance, err = testRepo.GetTestInstanceByID(initializers.DB, params.InstanceID, userData.ID, nil, true, true, &params.CourseItemID, nil)
+	testInstance, err = testService.GetTestInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true, true, &courseItem.ID, nil)
 	if err != nil {
 		return err
 	}
@@ -219,6 +155,45 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 			true,
 		),
 	})
+
+	return nil
+}
+
+func saveBonusPoints(dbRef *gorm.DB, testInstance *models.TestInstance, reqData *TestInstanceTutorSaveRequest, userId uint) *common.ErrorResponse {
+	// Save bonus points
+	if testInstance.Result.BonusPoints != reqData.BonusPoints || testInstance.Result.BonusPointsReason != reqData.BonusPointsReason {
+		data := map[string]interface{}{
+			"points": reqData.BonusPoints,
+			"reason": reqData.BonusPointsReason,
+		}
+		rawData, _ := json.Marshal(data)
+
+		if err := dbRef.Save(&models.TestInstanceEvent{
+			TestInstanceID: testInstance.ID,
+			UserID:         userId,
+			OccuredAt:      time.Now(),
+			ReceivedAt:     time.Now(),
+			EventSource:    enums.TestInstanceEventSourceServer,
+			EventType:      enums.TestInstanceEventTypeBonusPointsModified,
+			EventData:      rawData,
+		}).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to commit changes",
+				Details: err.Error(),
+			}
+		}
+	}
+	testInstance.Result.BonusPoints = reqData.BonusPoints
+	testInstance.Result.BonusPointsReason = reqData.BonusPointsReason
+
+	if err := dbRef.Save(&testInstance.Result).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to save bonus points",
+			Details: err.Error(),
+		}
+	}
 
 	return nil
 }

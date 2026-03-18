@@ -1,7 +1,6 @@
 package repositories
 
 import (
-	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
@@ -52,46 +51,6 @@ func (r *TestRepository) GetTestByID(
 	return test, nil
 }
 
-// // Modifications for ease of writing code later
-// func (r *TestRepository) GetTestByIDAdmin(
-// 	transaction *gorm.DB,
-// 	courseID uint,
-// 	testID uint,
-// 	userID uint,
-// 	full bool,
-// 	version *uint,
-// ) (*models.Test, *common.ErrorResponse) {
-// 	return r.GetTestByID(transaction, courseID, testID, userID, nil, full, version)
-// }
-
-// func (r *TestRepository) GetTestByIDGarant(
-// 	transaction *gorm.DB,
-// 	courseID uint,
-// 	testID uint,
-// 	userID uint,
-// 	full bool,
-// 	version *uint,
-// ) (*models.Test, *common.ErrorResponse) {
-// 	modifier := func(db *gorm.DB) *gorm.DB {
-// 		return db.Where("managed_by = ?", enums.CourseUserRoleGarant)
-// 	}
-// 	return r.GetTestByID(transaction, courseID, testID, userID, &modifier, full, version)
-// }
-
-// func (r *TestRepository) GetTestByIDTutor(
-// 	transaction *gorm.DB,
-// 	courseID uint,
-// 	testID uint,
-// 	userID uint,
-// 	full bool,
-// 	version *uint,
-// ) (*models.Test, *common.ErrorResponse) {
-// 	modifier := func(db *gorm.DB) *gorm.DB {
-// 		return db.Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userID)
-// 	}
-// 	return r.GetTestByID(transaction, courseID, testID, userID, &modifier, full, version)
-// }
-
 func (r *TestRepository) GetTestInstanceByID(
 	dbRef *gorm.DB,
 	testInstanceID uint,
@@ -134,15 +93,15 @@ func (r *TestRepository) GetTestInstanceByID(
 			Preload("Questions", func(db *gorm.DB) *gorm.DB {
 				return db.
 					Unscoped().
-					Joins("TestQuestion", initializers.DB.Unscoped()).
-					Joins("TestQuestion.Question", initializers.DB.Unscoped()).
+					Joins("TestQuestion", dbRef.Unscoped()).
+					Joins("TestQuestion.Question", dbRef.Unscoped()).
 					Order("TestQuestion__order ASC")
 			}).
 			Preload("Questions.Answers", func(db *gorm.DB) *gorm.DB {
 				return db.
 					Unscoped().
-					Joins("TestQuestionAnswer", initializers.DB.Unscoped()).
-					Joins("TestQuestionAnswer.Answer", initializers.DB.Unscoped()).
+					Joins("TestQuestionAnswer", dbRef.Unscoped()).
+					Joins("TestQuestionAnswer.Answer", dbRef.Unscoped()).
 					Order("TestQuestionAnswer__order ASC")
 			}).
 			Preload("RecognizerFiles", func(db *gorm.DB) *gorm.DB {
@@ -163,8 +122,8 @@ func (r *TestRepository) GetTestInstanceByID(
 		for i, question := range testInstance.Questions {
 			if question.TestQuestion.Question.QuestionFormat == enums.QuestionFormatOpen {
 				var openAnswers []*models.Answer
-				if err := initializers.DB.
-					InnerJoins("Question", initializers.DB.Where("question_id = ?", question.TestQuestion.QuestionID)).
+				if err := dbRef.
+					InnerJoins("Question", dbRef.Where("question_id = ?", question.TestQuestion.QuestionID)).
 					Find(&openAnswers).Error; err != nil {
 					return nil, &common.ErrorResponse{
 						Code:    500,
@@ -287,4 +246,60 @@ func (r *TestRepository) ListTestInstances(
 	}
 
 	return tests, totalCount, nil
+}
+
+func (r *TestRepository) CheckNoInstanceActive(
+	dbRef *gorm.DB,
+	courseItemId uint,
+	userId uint,
+) *common.ErrorResponse {
+	var runningUserInstances int64
+	if err := dbRef.
+		Where("course_item_id = ?", courseItemId).
+		Where("participant_id = ?", userId).
+		Where("state = ?", enums.TestInstanceStateActive).
+		Count(&runningUserInstances).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to check for running instances",
+			Details: err.Error(),
+		}
+	}
+
+	if runningUserInstances == 0 {
+		return nil
+	} else {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Another test instance is already running",
+		}
+	}
+}
+
+func (r *TestRepository) CheckNoInstanceReady(
+	dbRef *gorm.DB,
+	courseItemId uint,
+	userId uint,
+) *common.ErrorResponse {
+	var runningUserInstances int64
+	if err := dbRef.
+		Where("course_item_id = ?", courseItemId).
+		Where("participant_id = ?", userId).
+		Where("state = ?", enums.TestInstanceStateReady).
+		Count(&runningUserInstances).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to check for running instances",
+			Details: err.Error(),
+		}
+	}
+
+	if runningUserInstances == 0 {
+		return nil
+	} else {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Another test instance is already running",
+		}
+	}
 }

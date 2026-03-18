@@ -9,6 +9,7 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert user into class as tutor
@@ -61,67 +62,57 @@ func AddCourseUser(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 		}
 	}
 
-	transaction := initializers.DB.Begin()
-
-	var courseUser *models.CourseUser
-	if err := transaction.
-		Where("user_id = ?", reqData.UserID).
-		Where("course_id = ?", params.CourseID).
-		Find(&courseUser).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch course user",
-		}
-	}
-
-	if courseUser == nil || courseUser.ID == 0 {
-		courseUser = &models.CourseUser{
-			CourseID: params.CourseID,
-			UserID:   reqData.UserID,
-		}
-	}
-
-	if reqData.Role == enums.CourseUserRoleStudent {
-		if reqData.StudyForm == nil {
-			transaction.Rollback()
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		var courseUser *models.CourseUser
+		if err := tx.
+			Where("user_id = ?", reqData.UserID).
+			Where("course_id = ?", params.CourseID).
+			Find(&courseUser).Error; err != nil {
 			return &common.ErrorResponse{
-				Code:    409,
-				Message: "Student must have studyForm attribute set",
-				Details: "User already has role",
+				Code:    500,
+				Message: "Failed to fetch course user",
 			}
 		}
-		courseUser.StudyForm = reqData.StudyForm
-	}
 
-	alreadyHasRole := false
-	for _, v := range courseUser.Roles {
-		if v == reqData.Role {
-			alreadyHasRole = true
+		if courseUser == nil || courseUser.ID == 0 {
+			courseUser = &models.CourseUser{
+				CourseID: params.CourseID,
+				UserID:   reqData.UserID,
+			}
 		}
-	}
 
-	if !alreadyHasRole {
-		courseUser.Roles = append(courseUser.Roles, reqData.Role)
-	}
-
-	utils.DebugPrintJSON(courseUser)
-
-	if err := transaction.Save(&courseUser).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert course user",
-			Details: err.Error(),
+		if reqData.Role == enums.CourseUserRoleStudent {
+			if reqData.StudyForm == nil {
+				return &common.ErrorResponse{
+					Code:    409,
+					Message: "Student must have studyForm attribute set",
+					Details: "User already has role",
+				}
+			}
+			courseUser.StudyForm = reqData.StudyForm
 		}
-	}
 
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
+		alreadyHasRole := false
+		for _, v := range courseUser.Roles {
+			if v == reqData.Role {
+				alreadyHasRole = true
+			}
 		}
+		if !alreadyHasRole {
+			courseUser.Roles = append(courseUser.Roles, reqData.Role)
+		}
+
+		if err := tx.Save(&courseUser).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert course user",
+				Details: err.Error(),
+			}
+		}
+
+		return nil
+	}); err != nil {
+		return err
 	}
 
 	c.JSON(200, AddCourseUserResponse{

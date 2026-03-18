@@ -15,6 +15,10 @@
 	import { base } from '$app/paths';
 	import { toast } from 'svelte-sonner';
 	import Loader from '$lib/components/ui/loader/loader.svelte';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: ClassListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -30,8 +34,10 @@
 			clickEventHandler: async (event: string, id: number) => {
 				switch (event) {
 					case 'delete':
-						if (!confirm(m.class_delete_confirm())) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm(m.class_delete_confirm())) {
+								return;
+							}
 						}
 						API.request<any, Blob>(
 							`/api/v2/courses/${page.params.courseId}/classes/${id}`,

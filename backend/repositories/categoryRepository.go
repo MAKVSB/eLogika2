@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"elogika.vsb.cz/backend/models"
+	"elogika.vsb.cz/backend/modules/categories/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"gorm.io/gorm"
 )
@@ -88,4 +89,86 @@ func (r *CategoryRepository) ListCategories(
 	}
 
 	return categories, totalCount, nil
+}
+
+func (r *CategoryRepository) IsStepUsed(
+	dbRef *gorm.DB,
+	stepId uint,
+) (bool, *common.ErrorResponse) {
+	var usedCount int64
+	if err := dbRef.
+		Model(&models.CourseQuestion{}).
+		Preload("steps", func(db *gorm.DB) *gorm.DB {
+			return db.Where("step_id = ?", stepId)
+		}).
+		Count(&usedCount).Error; err != nil {
+		return false, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to get number of step uses",
+			Details: err.Error(),
+		}
+	}
+
+	if usedCount != 0 {
+		return true, nil
+	}
+	return false, nil
+}
+
+func (r *CategoryRepository) SyncSteps(
+	dbRef *gorm.DB,
+	category *models.Category,
+	newSteps []dtos.StepDTO,
+) *common.ErrorResponse {
+	for _, step := range newSteps {
+		if step.Deleted {
+			if step.ID != 0 {
+				IsStepUsed, err := r.IsStepUsed(dbRef, step.ID)
+				if err != nil {
+					return err
+				}
+				if IsStepUsed {
+					return &common.ErrorResponse{
+						Code:    409,
+						Message: "Cannot delete step",
+						Details: "Step is used",
+					}
+				}
+
+				if err := dbRef.Delete(&models.Step{}, step.ID).Error; err != nil {
+					return &common.ErrorResponse{
+						Code:    500,
+						Message: "Failed to delete answer",
+					}
+				}
+			}
+		} else {
+			var stepData models.Step
+			if step.ID == 0 {
+				stepData = models.Step{
+					ID:         0,
+					Name:       step.Name,
+					Difficulty: step.Difficulty,
+					CategoryID: category.ID,
+				}
+			} else {
+				if err := dbRef.First(&stepData, step.ID).Error; err != nil {
+					return &common.ErrorResponse{
+						Code:    404,
+						Message: "Failed to load answer",
+					}
+				}
+				stepData.Name = step.Name
+				stepData.Difficulty = step.Difficulty
+			}
+			if err := dbRef.Save(&stepData).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to create or update answer",
+					Details: step,
+				}
+			}
+		}
+	}
+	return nil
 }

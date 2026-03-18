@@ -146,6 +146,17 @@ type ConcreteActivity struct {
 	StudyGroupIds []uint `json:"studyGroupIds"`
 }
 
+type UserIdentity struct {
+	PersonId     uint   `json:"personId"`
+	Login        string `json:"login"`
+	FullName     string `json:"fullName"`
+	FirstName    string `json:"firstName"`
+	SecondName   string `json:"secondName"`
+	DegreeBefore string `json:"degreeBefore"`
+	DegreeAfter  string `json:"debreeAfter"`
+	// Email        string `json:"email"`
+}
+
 func (c *ConcreteActivity) ImportCode() string {
 	return fmt.Sprintf("%s/%02d", c.Template, c.Order)
 }

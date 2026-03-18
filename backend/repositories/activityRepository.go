@@ -12,109 +12,14 @@ func NewActivityRepository() *ActivityRepository {
 	return &ActivityRepository{}
 }
 
-// func (r *ActivityRepository) GetActivityByID(
-// 	transaction *gorm.DB,
-// 	courseID uint,
-// 	activityID uint,
-// 	userID uint,
-// 	filters *(func(*gorm.DB) *gorm.DB),
-// 	full bool,
-// ) (*models.Activity, *common.ErrorResponse) {
-// 	query := transaction
-
-// 	if filters != nil {
-// 		query = (*filters)(query)
-// 	}
-
-// 	if full {
-// 		query = query.
-// 			Preload("CourseItem").
-// 			Preload("Term").
-// 			Preload("CreatedBy").
-// 			Preload("Blocks").
-// 			Preload("Questions").
-// 			Preload("Instances")
-// 	}
-
-// 	var activity *models.Activity
-// 	if err := query.
-// 		First(&activity, activityID).Error; err != nil {
-// 		transaction.Rollback()
-// 		return nil, &common.ErrorResponse{
-// 			Code:    404,
-// 			Message: "Failed to fetch activity",
-// 			Details: err.Error(),
-// 		}
-// 	}
-
-// 	return activity, nil
-// }
-
-// // // Modifications for ease of writing code later
-// // func (r *ActivityRepository) GetActivityByIDAdmin(
-// // 	transaction *gorm.DB,
-// // 	courseID uint,
-// // 	activityID uint,
-// // 	userID uint,
-// // 	full bool,
-// // 	version *uint,
-// // ) (*models.Activity, *common.ErrorResponse) {
-// // 	return r.GetActivityByID(transaction, courseID, activityID, userID, nil, full, version)
-// // }
-
-// // func (r *ActivityRepository) GetActivityByIDGarant(
-// // 	transaction *gorm.DB,
-// // 	courseID uint,
-// // 	activityID uint,
-// // 	userID uint,
-// // 	full bool,
-// // 	version *uint,
-// // ) (*models.Activity, *common.ErrorResponse) {
-// // 	modifier := func(db *gorm.DB) *gorm.DB {
-// // 		return db.Where("managed_by = ?", enums.CourseUserRoleGarant)
-// // 	}
-// // 	return r.GetActivityByID(transaction, courseID, activityID, userID, &modifier, full, version)
-// // }
-
-// // func (r *ActivityRepository) GetActivityByIDTutor(
-// // 	transaction *gorm.DB,
-// // 	courseID uint,
-// // 	activityID uint,
-// // 	userID uint,
-// // 	full bool,
-// // 	version *uint,
-// // ) (*models.Activity, *common.ErrorResponse) {
-// // 	modifier := func(db *gorm.DB) *gorm.DB {
-// // 		return db.Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userID)
-// // 	}
-// // 	return r.GetActivityByID(transaction, courseID, activityID, userID, &modifier, full, version)
-// // }
-
 func (r *ActivityRepository) GetActivityInstanceByID(
 	dbRef *gorm.DB,
 	activityInstanceID uint,
 	userID uint,
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
-	courseItemID *uint,
-	participantID *uint,
 ) (*models.ActivityInstance, *common.ErrorResponse) {
-	if courseItemID == nil && participantID == nil {
-		return nil, &common.ErrorResponse{
-			Code:    500,
-			Message: "Instance ownership must be check using CourseItem or Participant",
-		}
-	}
-
 	query := dbRef
-
-	if courseItemID != nil {
-		query = query.Where("course_item_id = ?", *courseItemID)
-	}
-
-	if participantID != nil {
-		query = query.Where("participant_id = ?", *participantID)
-	}
 
 	if filters != nil {
 		query = (*filters)(query)
@@ -124,7 +29,8 @@ func (r *ActivityRepository) GetActivityInstanceByID(
 		query = query.
 			InnerJoins("CourseItem").
 			InnerJoins("CourseItem.ActivityDetail").
-			InnerJoins("Result")
+			InnerJoins("Result").
+			InnerJoins("Term")
 	}
 
 	var activityInstance *models.ActivityInstance
@@ -164,6 +70,9 @@ func (r *ActivityRepository) ListActivityInstances(
 	}
 
 	if full {
+		query = query.
+			Preload("Term").
+			Preload("Result")
 	}
 
 	if searchParams != nil {

@@ -11,8 +11,6 @@ type File struct {
 	MIMEType     string    ``
 	SizeBytes    int64     ``
 	UploadedAt   time.Time ``
-
-	Chapters []*File `gorm:"many2many:chapter_files;"`
 }
 
 func (File) TableName() string {

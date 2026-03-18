@@ -8,7 +8,6 @@
 	import {
 		QuestionTypeEnum,
 		QuestionFormatEnum,
-		type QuestionAdminDTO,
 		type QuestionCheckedByDTO,
 		type QuestionCheckResponse,
 		type QuestionGetByIdResponse,
@@ -48,9 +47,7 @@
 		}
 	});
 
-	const defaultFormData: QuestionAdminDTO = {
-		id: 0,
-		version: 0,
+	const defaultFormData: QuestionInsertRequest = {
 		title: '',
 		content: TipTapDefaultContent,
 		timeToRead: 30,
@@ -58,13 +55,11 @@
 		questionType: QuestionTypeEnum.EXAM,
 		questionFormat: QuestionFormatEnum.ABCD,
 		includeAnswerSpace: false,
-		createdBy: GlobalState.loggedUser!,
 		active: true,
 		chapterId: 0,
 		categoryId: 0,
 		steps: [],
-		answers: [],
-		checkedBy: []
+		answers: []
 	};
 	let form = $state(Form.createForm(QuestionInsertRequestSchema, defaultFormData));
 
@@ -90,11 +85,7 @@
 			);
 		} else {
 			if (!e.submitter.dataset.newVersion) {
-				if (
-					!window.confirm(
-						'This question may be already used in test. Saving without new version will override already generated tests.'
-					)
-				) {
+				if (!window.confirm(m.warning_question_may_be_used())) {
 					return;
 				}
 			}
@@ -135,7 +126,7 @@
 	}
 
 	function printUserName(user: QuestionCheckedByDTO, last: boolean) {
-		return  displayUserName(user) + `${last ? '' : ', '}`;
+		return displayUserName(user) + `${last ? '' : ', '}`;
 	}
 </script>
 
@@ -151,7 +142,7 @@
 			text={m.question_btn_save()}
 			textSubmiting={m.save_progress()}
 		></Form.Button>
-		{#if form.fields.checkedBy.find((usr) => usr.id == GlobalState.loggedUser?.id)}
+		{#if form.fields.checkedBy.find((user: QuestionCheckedByDTO) => user.id == GlobalState.loggedUser?.id)}
 			<Button variant="destructive" onclick={() => toggleCheck(false)}
 				>{m.question_check_action_uncheck()}</Button
 			>
@@ -199,7 +190,7 @@
 					<TabSteps bind:form {courseId}></TabSteps>
 				</Tabs.Content>
 				<Tabs.Content value="preview">
-					<TabPreview question={data.question}></TabPreview>
+					<TabPreview question={form.fields}></TabPreview>
 				</Tabs.Content>
 				<Tabs.List direction="up">
 					<Tabs.Trigger direction="up" value="question">{m.question_tab_main()}</Tabs.Trigger>
@@ -212,7 +203,7 @@
 
 		<div class="flex flex-col gap-8 p-2">
 			{#if staticResourceData?.data.id}
-				<div class="flex gap-4 p-4 my-4 border rounded-md grow">
+				<div class="my-4 flex grow gap-4 rounded-md border p-4">
 					{m.question_check_checkedby()}:
 					{#each form.fields.checkedBy as user, index}
 						{printUserName(user, staticResourceData?.data.checkedBy.length - 1 == index)}

@@ -9,8 +9,8 @@
 		showTime = true,
 		showLabel = false
 	}: {
-		start: StringDate;
-		end: StringDate;
+		start?: StringDate;
+		end?: StringDate;
 		showTime?: boolean;
 		showLabel?: boolean;
 	} = $props();
@@ -19,27 +19,46 @@
 <Tooltip.Provider>
 	<Tooltip.Root>
 		<Tooltip.Trigger class="w-full text-left">
-			<p> {showLabel ? "From" : ""}
-				{new Date(start).toLocaleString('cs', {
-					dateStyle: 'short',
-					timeStyle: showTime ? 'short' : undefined
-				})}
+			<p>
+				{showLabel ? 'From' : ''}
+				{#if start}
+					{new Date(start).toLocaleString(getLocale(), {
+						dateStyle: 'short',
+						timeStyle: showTime ? 'short' : undefined
+					})}
+				{:else}
+					-
+				{/if}
 			</p>
-			<p> {showLabel ? "To" : ""}
-				{new Date(end).toLocaleString('cs', {
-					dateStyle: 'short',
-					timeStyle: showTime ? 'short' : undefined
-				})}
+			<p>
+				{showLabel ? ', To' : ''}
+				{#if end}
+					{new Date(end).toLocaleString(getLocale(), {
+						dateStyle: 'short',
+						timeStyle: showTime ? 'short' : undefined
+					})}
+				{:else}
+					-
+				{/if}
 			</p>
 		</Tooltip.Trigger>
 		<Tooltip.Content class="grid grid-cols-2">
-			<p>From</p>
 			<p>
-				{new Date(start).toLocaleString(getLocale())}
+				{showLabel ? 'From' : ''}
+				{#if start}
+					{new Date(start).toLocaleString(getLocale())}
+				{:else}
+					-
+				{/if}
 			</p>
-			<p>To</p>
-			<p> 
-				{new Date(end).toLocaleString(getLocale())}
+			&nbsp;
+			<p>
+				{showLabel ? 'To' : ''}
+				{#if end}
+					{new Date(end).toLocaleString(getLocale())}
+				{:else}
+					-
+				{/if}
 			</p>
 		</Tooltip.Content>
 	</Tooltip.Root>

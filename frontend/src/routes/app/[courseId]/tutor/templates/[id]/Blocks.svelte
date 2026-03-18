@@ -7,15 +7,15 @@
 	} from '$lib/api_types';
 	import { Button } from '$lib/components/ui/button';
 	import { type ErrorObject } from '$lib/components/ui/form/types';
-	import { Input } from '$lib/components/ui/input';
 	import { onMount } from 'svelte';
 	import Block from './Block.svelte';
 	import { API } from '$lib/services/api.svelte';
-	import { toast } from 'svelte-sonner';
 	import { page } from '$app/state';
 	import * as Accordion from '$lib/components/ui/accordion/index.js';
 	import { m } from '$lib/paraglide/messages';
 	import Loader from '$lib/components/ui/loader/loader.svelte';
+	import type { TemplateBlockDTO } from '$lib/schemas';
+	import * as NumberField from '$lib/components/ui/number-field';
 
 	let {
 		form = $bindable()
@@ -26,7 +26,8 @@
 	let blocksCount = $state(0);
 
 	function addBlock() {
-		form.fields.blocks.push({
+		const emptyObject: TemplateBlockDTO = {
+			id: 0,
 			title: '',
 			showName: true,
 			difficultyFrom: 0,
@@ -39,8 +40,10 @@
 			wrongAnswerPercentage: 100,
 			allowEmptyAnswers: false,
 			mixInsideBlock: true,
-			segments: []
-		});
+			segments: [],
+			deleted: false
+		};
+		form.fields.blocks.push(emptyObject);
 	}
 
 	function setBlockCount(requestedCount: number) {
@@ -84,33 +87,29 @@
 	{m.template_loading()}
 	<Loader></Loader>
 {:else}
-	<div class="flex items-center gap-4 pb-4">
+	<div class="flex items-center justify-between gap-4 pb-4">
 		<h1 class="text-xl text-nowrap">{m.template_blocks()}</h1>
-		<div class="flex-1"></div>
-		<div class="flex flex-col">
-			<Input
-				type="number"
-				bind:value={blocksCount}
-				onchange={() => {
-					if (blocksCount < 0) {
-						blocksCount = 0;
-					}
+		<div class="flex gap-4">
+			<NumberField.Root min={0} max={1000} bind:value={blocksCount}>
+				<NumberField.Group class="flex">
+					<NumberField.Decrement />
+					<NumberField.Input />
+					<NumberField.Increment />
+				</NumberField.Group>
+			</NumberField.Root>
+			<Button
+				variant="outline"
+				onclick={() => {
+					setBlockCount(blocksCount);
 				}}
-			></Input>
-			{#if form.errors.blocks && typeof form.errors.blocks == 'string'}
-				<p class="text-sm text-red-500">{form.errors.blocks}</p>
-			{/if}
+			>
+				{m.question_answer_count_set()}
+			</Button>
 		</div>
-		<Button
-			variant="outline"
-			onclick={() => {
-				setBlockCount(blocksCount);
-			}}>Set</Button
-		>
 	</div>
-	<!-- TODO fix any -->
-	{#if form.fields.blocks.filter((b: any) => !b.deleted).length > 0}
-		<Accordion.Root type="single" class="w-full border rounded-md">
+
+	{#if form.fields.blocks.filter((b: TemplateBlockDTO) => !b.deleted).length > 0}
+		<Accordion.Root type="single" class="w-full rounded-md border">
 			{#each form.fields.blocks as block, index}
 				{@const err = (form?.errors?.blocks as ErrorObject) ?? {}}
 				{@const blockErr = err[index] ?? {}}
@@ -118,7 +117,7 @@
 				{#if !block.deleted}
 					<Accordion.Item value={String(index)}>
 						<Accordion.Trigger class="items-center px-4 py-2">
-							<div class="flex items-center justify-between w-full">
+							<div class="flex w-full items-center justify-between">
 								<p>{m.template_block()} {index + 1}</p>
 								<Button
 									variant="destructive"
@@ -128,7 +127,7 @@
 								>
 							</div>
 						</Accordion.Trigger>
-						<Accordion.Content class="flex flex-col gap-2 p-4 border-t rounded-none">
+						<Accordion.Content class="flex flex-col gap-2 rounded-none border-t p-4">
 							<Block bind:fields={form.fields.blocks[index]} errors={blockErr} {templateCreatorData}
 							></Block>
 						</Accordion.Content>

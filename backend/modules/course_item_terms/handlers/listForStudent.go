@@ -1,9 +1,6 @@
 package handlers
 
 import (
-	"slices"
-	"time"
-
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
@@ -11,7 +8,9 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_item_terms/dtos"
-	"elogika.vsb.cz/backend/modules/course_item_terms/helpers"
+	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
+	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -45,10 +44,6 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		return err
 	}
 
-	// TODO validate from here
-
-	// m := models.Term{}
-
 	// Check role validity
 	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
 		return err
@@ -60,6 +55,8 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 			Message: "Not enough permissions",
 		}
 	}
+
+	// TODO validate from here
 
 	// Get student studyForm
 	var studentData models.CourseUser
@@ -75,117 +72,55 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		}
 	}
 
-	// Get all students classes
-	var studentClassIds []uint
-	if err := initializers.DB.
-		Model(&models.ClassStudent{}).
-		Where("user_id = ?", userData.ID).
-		Pluck("class_id", &studentClassIds).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch student tutors",
-			Details: err.Error(),
+	//Get visible items to student (in flatten version, not in tree)
+	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+	termSrv := services.NewTermService(repositories.NewTermRepository())
+
+	roleModif, err := courseItemSrv.RoleBasedFilter(initializers.DB, params.CourseID, userRole, userData.ID)
+	if err != nil {
+		return err
+	}
+
+	// PADÁ TADY
+	courseItems, _, err := courseItemSrv.ListCourseItems(initializers.DB, params.CourseID, userData.ID, userRole, roleModif, false, nil, false, "", string(*studentData.StudyForm))
+	if err != nil {
+		if err.Code == 403 && err.Message == "Not enough permissions" && courseItems != nil {
+			// Special case, pass
+		} else {
+			return err
 		}
 	}
 
-	// Get all tutors that teach the student
-	var studentTutorIds []uint
-	if err := initializers.DB.
-		Model(&models.ClassTutor{}).
-		InnerJoins("INNER JOIN classes on classes.id = class_tutors.class_id AND classes.type = ?", enums.ClassTypeC).
-		InnerJoins("INNER JOIN class_students on class_students.class_id = classes.id AND class_students.user_id = ? AND class_students.deleted_at is NULL", userData.ID).
-		Pluck("class_tutors.id", &studentTutorIds).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch student tutors",
-			Details: err.Error(),
-		}
-	}
-
-	// Get all course items available for student
-	var courseItemIds []uint
-	if err := initializers.DB.
-		Model(&models.CourseItem{}).
-		Where("managed_by = ? OR (managed_by = ? AND created_by_id in ?)", enums.CourseUserRoleGarant, enums.CourseUserRoleTutor, studentTutorIds).
-		Pluck("id", &courseItemIds).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch course items",
-			Details: err.Error(),
-		}
+	courseItemIds := make([]uint, len(courseItems))
+	for i, v := range courseItems {
+		courseItemIds[i] = v.ID
 	}
 
 	// Get all terms that are linked to available course items
-	var terms []models.Term
-	query := initializers.DB.
-		Model(&models.Term{}).
-		InnerJoins("CourseItem", initializers.DB.Where("study_form = ?", studentData.StudyForm)).
-		Preload("CourseItem.Parent").
-		Where("terms.course_id = ?", params.CourseID).
-		Where("terms.course_item_id in ?", courseItemIds)
-
-	if err := query.Find(&terms).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch terms",
-			Details: err.Error(),
-		}
+	terms, err := termSrv.GetAvailableTerms(initializers.DB, params.CourseID, courseItemIds, userData.ID, *studentData.StudyForm)
+	if err != nil {
+		return err
 	}
 
-	// Get all terms that are already joined by student
-	var allJoinedTerms []models.UserTerm
-	if err := initializers.DB.Where("user_id = ?", userData.ID).Find(&allJoinedTerms).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to load all joined courses",
-			Details: err.Error(),
-		}
-	}
-
-	// Convert to DTOs
+	// Loop over terms and validate (and also convert to dto)
 	dtoList := make([]dtos.StudentTermDTO, len(terms))
 	for i, term := range terms {
-		joinedStudentsCount, err := helpers.GetJoinedLocking(initializers.DB, term.ID, term.PerClass, studentClassIds, true)
-		if err != nil {
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to fetch numbers of joined students",
-				Details: err,
-			}
-		}
-		isJoined := slices.ContainsFunc(allJoinedTerms, func(jt models.UserTerm) bool {
-			return jt.TermID == term.ID
-		})
-		canJoin := helpers.CanJoin(isJoined, term, joinedStudentsCount) == nil
-		canLeave := helpers.CanLeave(isJoined, term) == nil
-		willSignOut := false
-
-		if canJoin {
-			var alreadyJoinedTerm []models.UserTerm
-			if err := initializers.DB.
-				Where("user_id = ?", userData.ID).
-				InnerJoins("Term", initializers.DB.Where("active_to > ?", time.Now())).
-				InnerJoins("Term.CourseItem", initializers.DB.Where("Term__CourseItem.id = ?", term.CourseItemID)).
-				Find(&alreadyJoinedTerm).Error; err != nil {
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to get already joined info",
-					Details: err.Error(),
-				}
-			}
-
-			if len(alreadyJoinedTerm) != 0 {
-				willSignOut = true
-			}
-
-			for _, ajt := range alreadyJoinedTerm {
-				if ajt.Term.SignOutTo.Before(time.Now()) {
-					canJoin = false
-				}
-			}
+		isJoined := false
+		if term.Joined != nil {
+			isJoined = true
 		}
 
-		dtoList[i] = dtos.StudentTermDTO{}.From(term, joinedStudentsCount, isJoined, canJoin, canLeave, willSignOut)
+		freeSpaces, canJoinErr, canJoinErrCritical := termSrv.CanJoin(initializers.DB, term.Joined, term, userData.ID, false)
+		if canJoinErrCritical != nil {
+			return canJoinErrCritical
+		}
+
+		canLeaveErr, canLeaveErrCritical := termSrv.CanLeave(initializers.DB, term.Joined, term, userData.ID, userRole)
+		if canLeaveErrCritical != nil {
+			return canLeaveErrCritical
+		}
+
+		dtoList[i] = dtos.StudentTermDTO{}.From(term, freeSpaces, isJoined, canJoinErr == nil, canJoinErr, canLeaveErr == nil, canLeaveErr)
 	}
 
 	c.JSON(200, StudentTermsListResponse{

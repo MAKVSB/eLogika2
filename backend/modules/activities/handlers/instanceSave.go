@@ -11,6 +11,7 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
@@ -53,57 +54,44 @@ func ActivityInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userR
 		return err
 	}
 
-	transaction := initializers.DB.Begin()
+	// Check role validity
+	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
+		return err
+	}
 
 	// TODO validate from here
-	var activityInstance *models.ActivityInstance
-	if err := transaction.
-		Preload("Result").
-		Preload("CourseItem").
-		Preload("CourseItem.ActivityDetail").
-		InnerJoins("Term").
-		First(&activityInstance, params.InstanceID).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    404,
-			Message: "Activity instance does not exists",
-			Details: err.Error(),
-		}
+
+	transaction := initializers.DB.Begin()
+
+	activityService := services.NewActivityService(repositories.NewActivityRepository())
+	activityInstance, err := activityService.GetActivityInstanceByID(transaction, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true)
+	if err != nil {
+		return err
 	}
 
 	editable := false
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		transaction.Rollback()
-		return err
-	}
-	if userRole == enums.CourseUserRoleAdmin || userRole == enums.CourseUserRoleGarant || userRole == enums.CourseUserRoleTutor {
+	switch userRole {
+	case enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant, enums.CourseUserRoleTutor:
 		editable = false
 		err = elevatedSave(transaction, activityInstance, reqData, userRole, params.CourseID, userData.ID)
 		if err != nil {
 			transaction.Rollback()
 			return err
 		}
-	} else if userRole == enums.CourseUserRoleStudent {
+	case enums.CourseUserRoleStudent:
 		editable = true
 		err = studentSave(transaction, activityInstance, reqData, userData.ID)
 		if err != nil {
 			transaction.Rollback()
 			return err
 		}
-	} else {
+	default:
 		transaction.Rollback()
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
 		}
-	}
-
-	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	err = courseItemService.UpdateSelectedResults(transaction, params.CourseID, activityInstance.CourseItemID, activityInstance.ParticipantID)
-	if err != nil {
-		return err
 	}
 
 	if err := transaction.Commit().Error; err != nil {
@@ -142,10 +130,30 @@ func elevatedSave(dbRef *gorm.DB, activityInstance *models.ActivityInstance, req
 	if err != nil {
 		return err
 	}
-	if !courseItem.Editable {
+	if !courseItem.IsManagable {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permission for this item",
+		}
+	}
+
+	if reqData.Points == nil {
+		return &common.ErrorResponse{
+			Code:    409,
+			Message: "Points must be assigned",
+			FormErrors: common.ErrorObject{
+				"points": "Points must be assigned",
+			},
+		}
+	}
+
+	if *reqData.Points > float64(courseItem.PointsMax) {
+		return &common.ErrorResponse{
+			Code:    409,
+			Message: "Points cannot be larger than maxPoints",
+			FormErrors: common.ErrorObject{
+				"points": "Points cannot be larger than maxPoints",
+			},
 		}
 	}
 
@@ -165,6 +173,13 @@ func elevatedSave(dbRef *gorm.DB, activityInstance *models.ActivityInstance, req
 			Message: "Points not specified and is required",
 		}
 	}
+
+	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+	err = courseItemService.RepickAllResults(dbRef, courseId, activityInstance.ParticipantID)
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -176,7 +191,7 @@ func studentSave(dbRef *gorm.DB, activityInstance *models.ActivityInstance, reqD
 		}
 	}
 
-	if activityInstance.Term.ActiveTo.Compare(time.Now()) < 0 {
+	if activityInstance.Term.ActiveTo.Before(time.Now()) {
 		return &common.ErrorResponse{
 			Code:    409,
 			Message: "Time expired",

@@ -129,7 +129,22 @@ func (t *RefreshToken) Invalidate() *common.ErrorResponse {
 func (t *RefreshToken) InvalidateByUser() *common.ErrorResponse {
 	if err := initializers.DB.
 		Model(&models.AuthToken{}).
-		Where("user_id = ?, token_type = ?", t.UserID, t.TokenType).
+		Where("user_id = ? AND token_type = ?", t.UserID, t.TokenType).
+		Update("revoked_at", time.Now()).
+		Update("revoked_for", enums.RevokedForUser).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to invalidate token",
+		}
+	}
+
+	return nil
+}
+
+func (RefreshToken) InvalidateByUserID(userId uint) *common.ErrorResponse {
+	if err := initializers.DB.
+		Model(&models.AuthToken{}).
+		Where("user_id = ? AND token_type = ?", userId, enums.JWTTokenTypeAccess).
 		Update("revoked_at", time.Now()).
 		Update("revoked_for", enums.RevokedForUser).Error; err != nil {
 		return &common.ErrorResponse{

@@ -9,8 +9,8 @@ import (
 
 func (r *CourseItemService) ListCourseItems(
 	dbRef *gorm.DB,
-	courseID uint,
-	userID uint,
+	courseId uint,
+	userId uint,
 	userRole enums.CourseUserRoleEnum,
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
@@ -19,43 +19,33 @@ func (r *CourseItemService) ListCourseItems(
 	parentSearch string,
 	studyForm string,
 ) ([]*models.CourseItem, int64, *common.ErrorResponse) {
-	switch userRole {
-	case enums.CourseUserRoleAdmin:
-		items, itemcount, err := r.courseItemRepo.ListCourseItems(dbRef, courseID, userID, filters, full, searchParams, recursive, parentSearch, studyForm)
-		for _, item := range items {
-			item.Editable = true
-		}
-		return items, itemcount, err
-	case enums.CourseUserRoleGarant:
-		modifier := func(db *gorm.DB) *gorm.DB {
-			if filters != nil {
-				db = (*filters)(db)
-			}
-			return db.Where("managed_by = ?", enums.CourseUserRoleGarant)
-		}
-		items, itemcount, err := r.courseItemRepo.ListCourseItems(dbRef, courseID, userID, &modifier, full, searchParams, recursive, parentSearch, studyForm)
+	roleBasedModfifier, err := r.RoleBasedFilter(dbRef, courseId, userRole, userId)
+	if err != nil {
+		return nil, 0, err
+	}
 
-		for _, item := range items {
-			item.Editable = item.ManagedBy == enums.CourseUserRoleGarant
+	combinedModifier := func(db *gorm.DB) *gorm.DB {
+		if filters != nil {
+			db = (*filters)(db)
 		}
-		return items, itemcount, err
-	case enums.CourseUserRoleTutor:
-		modifier := func(db *gorm.DB) *gorm.DB {
-			if filters != nil {
-				db = (*filters)(db)
-			}
-			return db.Where("managed_by = ? OR (managed_by = ? AND created_by_id = ?)", enums.CourseUserRoleGarant, enums.CourseUserRoleTutor, userID)
+		if roleBasedModfifier != nil {
+			db = (*roleBasedModfifier)(db)
 		}
-		items, itemcount, err := r.courseItemRepo.ListCourseItems(dbRef, courseID, userID, &modifier, full, searchParams, recursive, parentSearch, studyForm)
+		return db
+	}
 
-		for _, item := range items {
-			item.Editable = item.ManagedBy == enums.CourseUserRoleTutor
-		}
-		return items, itemcount, err
-	default:
-		return nil, 0, &common.ErrorResponse{
+	items, itemcount, err := r.courseItemRepo.ListCourseItems(dbRef, courseId, userId, &combinedModifier, full, searchParams, recursive, parentSearch, studyForm)
+
+	for _, item := range items {
+		item.AssignCoursePermissions(userId, userRole)
+	}
+
+	if userRole == enums.CourseUserRoleStudent {
+		return items, itemcount, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
 		}
 	}
+
+	return items, itemcount, err
 }

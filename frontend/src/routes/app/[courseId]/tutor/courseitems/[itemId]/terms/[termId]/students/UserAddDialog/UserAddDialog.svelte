@@ -1,0 +1,110 @@
+<script lang="ts">
+	import {
+		CourseUserRoleEnum,
+		StudyFormEnum,
+		type CourseUserDTO,
+		type ListCourseUsersResponse,
+		type TermsJoinRequest,
+		type TermsJoinResponse
+	} from '$lib/api_types';
+	import * as Dialog from '$lib/components/ui/dialog/index.js';
+	import { API } from '$lib/services/api.svelte';
+	import { tableConfig } from './schema.svelte';
+	import { DataTable } from '$lib/components/ui/data-table';
+	import { invalidate } from '$app/navigation';
+	import * as Form from '$lib/components/ui/form';
+	import { enumToOptions } from '$lib/utils';
+	import { m } from '$lib/paraglide/messages';
+	import { page } from '$app/state';
+	import { toast } from 'svelte-sonner';
+	import { DataTableSearchParams } from '$lib/api_types_static';
+
+	let newUserRole: CourseUserRoleEnum = $state(CourseUserRoleEnum.STUDENT);
+	let newUserStudyForm: StudyFormEnum | null = $state(StudyFormEnum.FULLTIME);
+
+	let rowItems: CourseUserDTO[] = $state([]);
+	let rowCount: number = $state(0);
+
+	const actionsColumn = tableConfig.columns.find((c) => c.id == 'actions');
+	if (actionsColumn) {
+		actionsColumn.meta = {
+			...(actionsColumn.meta ?? {}),
+			clickEventHandler: async (id: number) => {
+				await API.request<TermsJoinRequest, TermsJoinResponse>(
+					`/api/v2/courses/${page.params.courseId}/items/${page.params.itemId}/terms/${page.params.termId}/students`,
+					{
+						method: 'POST',
+						body: {
+							userId: id
+						}
+					}
+				)
+					.then((res) => {
+						invalidate((url) => {
+							return url.pathname.endsWith(
+								`courses/${page.params.courseId}/items/${page.params.itemId}/terms/${page.params.termId}/students`
+							);
+						});
+						toast.success('Success');
+					})
+					.catch(() => {});
+
+				return true;
+			}
+		};
+	}
+
+	$effect(() => {
+		const search =
+			page.url.searchParams.get(tableConfig.searchParam) ??
+			DataTableSearchParams.fromDataTable(tableConfig.initialState).toURL();
+
+		API.request<null, ListCourseUsersResponse>(
+			`/api/v2/courses/${page.params.courseId}/users`,
+			{
+				searchParams: {
+					search
+				}
+			},
+			fetch
+		)
+			.then((res) => {
+				rowItems = res.items;
+				rowCount = res.itemsCount;
+			})
+			.catch(() => {});
+	});
+</script>
+
+<Dialog.Content class="max-h-full w-300 overflow-scroll sm:max-h-[90%] sm:max-w-[90%]">
+	<Dialog.Header>
+		<Dialog.Title>{m.course_user_add_modal_settings()}</Dialog.Title>
+	</Dialog.Header>
+	<div class="grid grid-cols-2 gap-4">
+		<Form.SingleSelect
+			title={m.course_user_add_modal_settings_role()}
+			name="newUserRole"
+			id="newUserRole"
+			bind:value={newUserRole}
+			required={true}
+			error=""
+			nullable={false}
+			options={enumToOptions(CourseUserRoleEnum, m.course_user_role_enum)}
+		></Form.SingleSelect>
+		<Form.SingleSelect
+			title={m.course_user_add_modal_settings_studyform()}
+			name="newUserStudyForm"
+			id="newUserStudyForm"
+			bind:value={newUserStudyForm}
+			required={newUserRole == CourseUserRoleEnum.STUDENT}
+			error=""
+			nullable={false}
+			options={enumToOptions(StudyFormEnum, m.study_form_enum)}
+			disabled={newUserRole != CourseUserRoleEnum.STUDENT}
+		></Form.SingleSelect>
+	</div>
+	<Dialog.Header>
+		<Dialog.Title>{m.course_user_add_modal_userselect()}</Dialog.Title>
+	</Dialog.Header>
+	<DataTable data={rowItems} {rowCount} {...tableConfig} />
+</Dialog.Content>

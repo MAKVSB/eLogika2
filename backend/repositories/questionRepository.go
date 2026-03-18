@@ -3,7 +3,6 @@ package repositories
 import (
 	"strconv"
 
-	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"gorm.io/gorm"
@@ -25,7 +24,7 @@ func (r *QuestionRepository) GetQuestionByID(
 	version *uint,
 ) (*models.Question, *common.ErrorResponse) {
 	query := dbRef.
-		InnerJoins("CourseLink", initializers.DB.Where("CourseLink.course_id = ?", courseID))
+		InnerJoins("CourseLink", dbRef.Where("CourseLink.course_id = ?", courseID))
 
 	if filters != nil {
 		query = (*filters)(query)
@@ -135,7 +134,7 @@ func (r *QuestionRepository) ListQuestions(
 	full bool,
 	searchParams *common.SearchRequest,
 ) ([]*models.Question, int64, *common.ErrorResponse) {
-	courseLinkQuery := initializers.DB.
+	courseLinkQuery := dbRef.
 		Where("CourseLink.course_id = ?", courseID)
 
 	// Apply filters to innerobjects
@@ -189,4 +188,22 @@ func (r *QuestionRepository) ListQuestions(
 	}
 
 	return questions, totalCount, nil
+}
+
+func (r *QuestionRepository) GetQuestionChecks(
+	dbRef *gorm.DB,
+	questionId uint,
+) ([]*models.QuestionCheck, *common.ErrorResponse) {
+	var questionChecks []*models.QuestionCheck
+	if err := dbRef.
+		Preload("User").
+		Where("question_id = ?", questionId).
+		Find(&questionChecks).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to read updated data",
+		}
+	}
+
+	return questionChecks, nil
 }

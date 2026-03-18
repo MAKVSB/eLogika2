@@ -92,8 +92,11 @@ export const columns: ColDef<TestInstanceListItemDTO>[] = [
 	},
 	{
 		accessorKey: 'points',
-		columnName: m.test_instance_points(),
-		header: m.test_instance_points()
+		columnName: m.points(),
+		header: m.points(),
+		cell: ({ row }) => {
+			return row.original.points + (row.original.final ? '' : '*');
+		}
 	},
 	{
 		accessorKey: 'startedAt',

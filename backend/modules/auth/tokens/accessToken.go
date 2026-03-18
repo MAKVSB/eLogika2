@@ -1,6 +1,7 @@
 package tokens
 
 import (
+	"database/sql"
 	"strings"
 	"time"
 
@@ -143,7 +144,7 @@ func (t *AccessToken) Invalidate() *common.ErrorResponse {
 func (t *AccessToken) InvalidateByUser() *common.ErrorResponse {
 	if err := initializers.DB.
 		Model(&models.AuthToken{}).
-		Where("user_id = ?, token_type = ?", t.UserID, t.TokenType).
+		Where("user_id = ? AND token_type = ?", t.UserID, t.TokenType).
 		Update("revoked_at", time.Now()).
 		Update("revoked_for", enums.RevokedForUser).Error; err != nil {
 		return &common.ErrorResponse{
@@ -157,6 +158,34 @@ func (t *AccessToken) InvalidateByUser() *common.ErrorResponse {
 	t.RevokedFor = enums.RevokedForUser
 
 	helpers.GetInmemoryRevokeStore().Add(t.AuthToken)
+
+	return nil
+}
+
+func (AccessToken) InvalidateByUserID(userId uint) *common.ErrorResponse {
+	if err := initializers.DB.
+		Model(&models.AuthToken{}).
+		Where("user_id = ? AND token_type = ?", userId, enums.JWTTokenTypeAccess).
+		Update("revoked_at", time.Now()).
+		Update("revoked_for", enums.RevokedForUser).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to invalidate token",
+		}
+	}
+
+	helpers.GetInmemoryRevokeStore().Add(
+		models.AuthToken{
+			UserID: userId,
+			RevokedAt: sql.NullTime{
+				Time:  time.Now(),
+				Valid: true,
+			},
+			RevokedFor: enums.RevokedForUser,
+			ExpiresAt:  time.Now().Add(initializers.GlobalAppConfig.ACCESS_LENGTH),
+			TokenType:  enums.JWTTokenTypeAccess,
+		},
+	)
 
 	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -51,7 +52,7 @@ func TestInstanceStart(c *gin.Context, userData authdtos.LoggedUserDTO, userRole
 		}
 	}
 
-	timeFreeze := time.Now()
+	nowTime := time.Now()
 
 	transaction := initializers.DB.Begin()
 
@@ -62,6 +63,12 @@ func TestInstanceStart(c *gin.Context, userData authdtos.LoggedUserDTO, userRole
 		return err
 	}
 
+	// Check role validity at later time because course id is not known
+	if err := auth.GetClaimCourseRole(userData, testInstance.CourseItem.CourseID, userRole); err != nil {
+		return err
+	}
+
+	//Validate ip range
 	if testInstance.CourseItem.TestDetail.IPRanges != "" {
 		if !utils.IsIPAllowed(testInstance.CourseItem.TestDetail.IPRanges, c.ClientIP()) {
 			if err := initializers.DB.Create(&models.TestInstanceEvent{
@@ -70,14 +77,16 @@ func TestInstanceStart(c *gin.Context, userData authdtos.LoggedUserDTO, userRole
 				OccuredAt:      time.Time{},
 				ReceivedAt:     time.Time{},
 				EventSource:    enums.TestInstanceEventSourceServer,
-				EventType:      enums.TestInstanceEventTypeQuestionInvalidIP,
+				EventType:      enums.TestInstanceEventTypeInvalidIP,
 				EventData:      json.RawMessage(c.ClientIP()),
 			}).Error; err != nil {
+				transaction.Rollback()
 				return &common.ErrorResponse{
 					Code:    500,
 					Message: "Failed to insert log report",
 				}
 			}
+			transaction.Rollback()
 			return &common.ErrorResponse{
 				Code:    403,
 				Message: "IP is not in range of allowed IPs",
@@ -85,6 +94,7 @@ func TestInstanceStart(c *gin.Context, userData authdtos.LoggedUserDTO, userRole
 		}
 	}
 
+	// Check that form i online
 	if testInstance.Form != enums.TestInstanceFormOnline {
 		transaction.Rollback()
 		return &common.ErrorResponse{
@@ -93,6 +103,7 @@ func TestInstanceStart(c *gin.Context, userData authdtos.LoggedUserDTO, userRole
 		}
 	}
 
+	// Check if intance is in ready state
 	if testInstance.State != enums.TestInstanceStateReady {
 		transaction.Rollback()
 		return &common.ErrorResponse{
@@ -101,39 +112,27 @@ func TestInstanceStart(c *gin.Context, userData authdtos.LoggedUserDTO, userRole
 		}
 	}
 
+	// Check that no other test is actively running
+	testRepo.CheckNoInstanceActive(transaction, testInstance.CourseItemID, userData.ID)
+
+	// Calculate test start and end time
 	testInstance.State = enums.TestInstanceStateActive
-	testInstance.StartedAt = timeFreeze
-
-	endsAt1 := timeFreeze.Add(time.Minute * time.Duration(testInstance.CourseItem.TestDetail.TimeLimit))
-	endsAt2 := testInstance.Term.ActiveTo
-
-	// TODO CONSULT Jak určovat čas konce ? takto ?
-	if endsAt1.Before(endsAt2) {
-		testInstance.EndsAt = endsAt1
+	testInstance.StartedAt = &nowTime
+	testInstance.Result.TargetTime = *testInstance.StartedAt
+	endsAtTest := nowTime.Add(time.Minute * time.Duration(testInstance.CourseItem.TestDetail.TimeLimit))
+	endsAtTerm := testInstance.Term.ActiveTo
+	if endsAtTest.Before(endsAtTerm) {
+		testInstance.EndsAt = &endsAtTest
 	} else {
-		testInstance.EndsAt = endsAt2
+		testInstance.EndsAt = &endsAtTerm
 	}
 
-	var runningUserInstances []*models.TestInstance
-	if err := transaction.
-		Where("state = ?", enums.TestInstanceStateActive).
-		Where("participant_id = ?", userData.ID).
-		Find(&runningUserInstances).Error; err != nil {
+	if err := transaction.Save(&testInstance.Result).Error; err != nil {
 		transaction.Rollback()
 		return &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to check for running instances",
+			Message: "Failed to create test instance",
 			Details: err.Error(),
-		}
-	}
-
-	// Check that no test is actively running
-	// TODO maybe lock table ?
-	if len(runningUserInstances) != 0 {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Another test instance is already running",
 		}
 	}
 

@@ -20,7 +20,7 @@ type Template struct {
 	Description   string                   ``
 	MixBlocks     bool                     ``
 	MixEverything bool                     ``
-	Blocks        []TemplateBlock          `gorm:"foreignKey:TemplateID"`
+	Blocks        []*TemplateBlock         `gorm:"foreignKey:TemplateID"`
 	CreatedByID   uint                     ``
 	ManagedBy     enums.CourseUserRoleEnum `` // Role of user who manages it
 	CreatedBy     *User                    ``

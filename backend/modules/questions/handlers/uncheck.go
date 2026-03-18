@@ -9,8 +9,10 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/questions/dtos"
 	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Summary Marks that question correctness has not been checked by invocating user
@@ -39,81 +41,42 @@ func Uncheck(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cou
 
 	// TODO validate from here
 
-	transaction := initializers.DB.Begin()
-
-	query := transaction
-
 	// Check role validity
 	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		transaction.Rollback()
 		return err
 	}
-	// If not admin, garant, or tutor
-	if userRole == enums.CourseUserRoleAdmin {
-		// TODO? Admin can get anything
-	} else if userRole == enums.CourseUserRoleGarant {
-		// Filter questions that are created by any garant
-		courseRepo := repositories.CourseRepository{}
-		garants, err := courseRepo.GetCourseGarantsIds(initializers.DB, params.CourseID)
+
+	questionSrv := services.NewQuestionService(repositories.NewQuestionRepository())
+
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		question, err := questionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, false, nil)
 		if err != nil {
-			transaction.Rollback()
 			return err
 		}
-		query = query.Where("created_by_id in ?", garants)
-		// And has ManagedBy GARANT
-		query = query.Where("managed_by = ?", enums.CourseUserRoleGarant)
 
-	} else if userRole == enums.CourseUserRoleTutor {
-		// Filter questions created by tutor
-		query = query.Where("created_by_id = ?", userData.ID)
-		// And has ManagedBy TUTOR
-		query = query.Where("managed_by = ?", enums.CourseUserRoleTutor)
-	} else {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Not enough permissions",
+		if err := tx.
+			Where("question_id = ? AND user_id = ?", question.ID, userData.ID).
+			Delete(&models.QuestionCheck{}).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to uncheck question",
+			}
 		}
+
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 
-	var question models.Question
-	if err := query.First(&question, params.QuestionID).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to load question",
-		}
-	}
-
-	if err := transaction.Where("question_id = ? AND user_id = ?", params.QuestionID, userData.ID).Delete(&models.QuestionCheck{}).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "failed to uncheck question",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
-	}
-
-	var questionChecks []models.QuestionCheck
-	if err := initializers.DB.Preload("User").
-		Where("question_id = ?", params.QuestionID).
-		Find(&questionChecks).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to read updated data",
-		}
+	questionChecks, err := questionSrv.GetQuestionChecks(initializers.DB, params.QuestionID)
+	if err != nil {
+		return err
 	}
 
 	checkedBy := make([]dtos.QuestionCheckedByDTO, len(questionChecks))
 	for i, userCheck := range questionChecks {
-		checkedBy[i] = dtos.QuestionCheckedByDTO{}.From(&userCheck)
+		checkedBy[i] = dtos.QuestionCheckedByDTO{}.From(userCheck)
 	}
 
 	c.JSON(200, QuestionCheckResponse{

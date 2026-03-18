@@ -24,7 +24,7 @@ type CourseQuestion struct {
 	Question *Question ``
 	Chapter  *Chapter  ``
 	Category *Category ``
-	Steps    []Step    `gorm:"many2many:question_steps;"`
+	Steps    []*Step   `gorm:"many2many:question_steps;"`
 }
 
 func (CourseQuestion) TableName() string {

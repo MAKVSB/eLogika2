@@ -18,8 +18,8 @@ type Category struct {
 	ChapterID uint   ``
 	Name      string ``
 
-	Steps   []Step  ``
-	Chapter Chapter ``
+	Steps   []*Step  ``
+	Chapter *Chapter ``
 }
 
 func (Category) TableName() string {

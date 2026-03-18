@@ -17,7 +17,7 @@ type CourseItemDTO struct {
 	StudyForm         enums.StudyFormEnum         `json:"studyForm"`
 	MaxAttempts       uint                        `json:"maxAttempts"`
 	AllowNegative     bool                        `json:"allowNegative"`
-	Editable          bool                        `json:"editable"`
+	CreatedByRole     enums.CourseUserRoleEnum    `json:"createdByRole"`
 	ManagedBy         enums.CourseUserRoleEnum    `json:"managedBy"`
 	EvaluateByAttempt enums.EvaluateByAttemptEnum `json:"evaluateByAttempt"`
 	IncludeInResults  bool                        `json:"includeInResults"`
@@ -26,9 +26,17 @@ type CourseItemDTO struct {
 	TestDetail     *CourseItemTestDTO     `json:"testDetail,omitempty"`
 	GroupDetail    *CourseItemGroupDTO    `json:"groupDetail,omitempty"`
 	Children       []*CourseItemDTO       `json:"children"`
+
+	// Permissions
+
+	IsEditable  bool `json:"isEditable"`
+	IsManagable bool `json:"isManagable"`
 }
 
 func (m CourseItemDTO) From(d *models.CourseItem) CourseItemDTO {
+	if !d.IsViewable {
+		panic("Item cannot be viewed")
+	}
 	dto := CourseItemDTO{
 		ID:      d.ID,
 		Version: d.Version,
@@ -41,11 +49,14 @@ func (m CourseItemDTO) From(d *models.CourseItem) CourseItemDTO {
 		StudyForm:         d.StudyForm,
 		MaxAttempts:       d.MaxAttempts,
 		AllowNegative:     d.AllowNegative,
-		Editable:          d.Editable,
+		CreatedByRole:     d.CreatedByRole,
 		ManagedBy:         d.ManagedBy,
 		EvaluateByAttempt: d.EvaluateByAttempt,
 		IncludeInResults:  d.IncludeInResults,
 		Children:          make([]*CourseItemDTO, len(d.Children)),
+
+		IsEditable:  d.IsEditable,
+		IsManagable: d.IsManagable,
 	}
 
 	for v_i, v := range d.Children {

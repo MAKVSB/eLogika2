@@ -24,6 +24,6 @@ type TestInstanceEvent struct {
 	EventData   json.RawMessage                   ``
 	PageID      string                            ``
 
-	TestInstance TestInstance ``
-	User         User         ``
+	TestInstance *TestInstance ``
+	User         *User         ``
 }

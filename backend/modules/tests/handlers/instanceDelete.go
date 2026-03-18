@@ -8,6 +8,7 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/repositories"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -55,7 +56,7 @@ func TestInstanceDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 	if err != nil {
 		return err
 	}
-	if !courseItem.Editable {
+	if !courseItem.IsManagable {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
@@ -64,11 +65,11 @@ func TestInstanceDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 
 	transaction := initializers.DB.Begin()
 
-	testRepo := repositories.NewTestRepository()
+	testService := services_test.NewTestService(repositories.NewTestRepository())
 	modifier := func(db *gorm.DB) *gorm.DB {
 		return db.Preload("Result")
 	}
-	testInstance, err := testRepo.GetTestInstanceByID(transaction, params.InstanceID, userData.ID, &modifier, false, false, &params.CourseItemID, nil)
+	testInstance, err := testService.GetTestInstanceByID(transaction, params.CourseID, params.InstanceID, userData.ID, userRole, &modifier, false, false, &params.CourseItemID, nil)
 	if err != nil {
 		transaction.Rollback()
 		return err

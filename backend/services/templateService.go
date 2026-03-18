@@ -4,6 +4,7 @@ import (
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
+	"elogika.vsb.cz/backend/modules/templates/dtos"
 	"elogika.vsb.cz/backend/repositories"
 	"gorm.io/gorm"
 )
@@ -28,7 +29,7 @@ func (r *TemplateService) GetTemplateByID(
 ) (*models.Template, *common.ErrorResponse) {
 	switch userRole {
 	case enums.CourseUserRoleAdmin:
-		return r.templateRepo.GetTemplateByID(dbRef, courseID, templateID, userID, filters, full, version)
+		return r.templateRepo.GetTemplateByID(dbRef, courseID, templateID, filters, full, version)
 	case enums.CourseUserRoleGarant:
 		modifier := func(db *gorm.DB) *gorm.DB {
 			if filters != nil {
@@ -36,7 +37,7 @@ func (r *TemplateService) GetTemplateByID(
 			}
 			return db.Where("managed_by = ?", enums.CourseUserRoleGarant)
 		}
-		return r.templateRepo.GetTemplateByID(dbRef, courseID, templateID, userID, &modifier, full, version)
+		return r.templateRepo.GetTemplateByID(dbRef, courseID, templateID, &modifier, full, version)
 	case enums.CourseUserRoleTutor:
 		modifier := func(db *gorm.DB) *gorm.DB {
 			if filters != nil {
@@ -44,7 +45,7 @@ func (r *TemplateService) GetTemplateByID(
 			}
 			return db.Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userID)
 		}
-		return r.templateRepo.GetTemplateByID(dbRef, courseID, templateID, userID, &modifier, full, version)
+		return r.templateRepo.GetTemplateByID(dbRef, courseID, templateID, &modifier, full, version)
 	default:
 		return nil, &common.ErrorResponse{
 			Code:    403,
@@ -64,7 +65,7 @@ func (r *TemplateService) ListTemplates(
 ) ([]*models.Template, int64, *common.ErrorResponse) {
 	switch userRole {
 	case enums.CourseUserRoleAdmin:
-		return r.templateRepo.ListTemplates(dbRef, courseID, userID, filters, full, searchParams)
+		return r.templateRepo.ListTemplates(dbRef, courseID, filters, full, searchParams)
 	case enums.CourseUserRoleGarant:
 		modifier := func(db *gorm.DB) *gorm.DB {
 			if filters != nil {
@@ -72,7 +73,7 @@ func (r *TemplateService) ListTemplates(
 			}
 			return db.Where("managed_by = ?", enums.CourseUserRoleGarant)
 		}
-		return r.templateRepo.ListTemplates(dbRef, courseID, userID, &modifier, full, searchParams)
+		return r.templateRepo.ListTemplates(dbRef, courseID, &modifier, full, searchParams)
 	case enums.CourseUserRoleTutor:
 		modifier := func(db *gorm.DB) *gorm.DB {
 			if filters != nil {
@@ -80,11 +81,66 @@ func (r *TemplateService) ListTemplates(
 			}
 			return db.Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userID)
 		}
-		return r.templateRepo.ListTemplates(dbRef, courseID, userID, &modifier, full, searchParams)
+		return r.templateRepo.ListTemplates(dbRef, courseID, &modifier, full, searchParams)
 	default:
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
 		}
 	}
+}
+
+func (r *TemplateService) CheckNotUsed(
+	dbRef *gorm.DB,
+	templateId uint,
+) *common.ErrorResponse {
+	isUsed, err := r.templateRepo.IsTemplateUsed(dbRef, templateId)
+	if err != nil {
+		return err
+	}
+	if isUsed {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Template is used by other resources",
+			// TODO Resources
+		}
+	}
+
+	return nil
+}
+
+func (r *TemplateService) UpdateBlocks(
+	dbRef *gorm.DB,
+	template *models.Template,
+	updateDTOs []dtos.TemplateBlockDTO,
+) *common.ErrorResponse {
+	return r.templateRepo.UpdateBlocks(dbRef, template, updateDTOs)
+}
+
+func (r *TemplateService) CheckBlockWeightsAndCount(
+	blockData []dtos.TemplateBlockDTO,
+) *common.ErrorResponse {
+	// Check question counts and block sums are valid
+	blockWeight := 0
+	for _, block := range blockData {
+		blockWeight += int(block.Weight)
+
+		segmentQuestionsSum := uint(0)
+		for _, segment := range block.Segments {
+			segmentQuestionsSum += segment.QuestionCount
+		}
+		if segmentQuestionsSum != block.QuestionCount {
+			return &common.ErrorResponse{
+				Code:    422,
+				Message: "Question counts are not consistent",
+			}
+		}
+	}
+	if blockWeight != 100 {
+		return &common.ErrorResponse{
+			Code:    422,
+			Message: "Block weights must sum to 100%",
+		}
+	}
+	return nil
 }

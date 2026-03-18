@@ -76,6 +76,11 @@ export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 		}
 	},
 	{
+		accessorKey: 'eventSource',
+		columnName: m.instanceevent_source(),
+		header: m.instanceevent_source()
+	},
+	{
 		accessorKey: 'eventType',
 		columnName: m.instanceevent_eventtype(),
 		header: m.instanceevent_eventtype(),
@@ -90,11 +95,6 @@ export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 		cell: ({ row }) => {
 			return JSON.stringify(row.original.eventData);
 		}
-	},
-	{
-		accessorKey: 'eventSource',
-		columnName: m.instanceevent_source(),
-		header: m.instanceevent_source()
 	},
 	{
 		accessorKey: 'pageId',

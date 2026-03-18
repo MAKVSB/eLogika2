@@ -4,8 +4,10 @@ import (
 	"strconv"
 	"strings"
 
+	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
+	"elogika.vsb.cz/backend/modules/common/enums"
 	"gorm.io/gorm"
 )
 
@@ -174,7 +176,10 @@ func (r *CourseItemRepository) LoadTree(
 	childFilters *(func(*gorm.DB) *gorm.DB),
 ) (*models.CourseItem, *common.ErrorResponse) {
 	query := dbRef.
-		Where("course_id = ?", courseID)
+		Where("course_id = ?", courseID).
+		Joins("ActivityDetail").
+		Joins("GroupDetail").
+		Joins("TestDetail")
 
 	if rootFilters != nil {
 		query = (*rootFilters)(query)
@@ -184,8 +189,56 @@ func (r *CourseItemRepository) LoadTree(
 		query = (*childFilters)(query)
 	}
 
-	for i := range 5 {
+	for i := range initializers.GlobalAppConfig.MAX_COURSEITEM_TREE_DEPTH {
 		path := strings.Repeat("Children.", i+1)
+
+		query = query.Preload(path[:len(path)-1], func(db *gorm.DB) *gorm.DB {
+			if childFilters != nil {
+				db = (*childFilters)(db)
+			}
+			return db.
+				Joins("ActivityDetail").
+				Joins("GroupDetail").
+				Joins("TestDetail")
+		})
+	}
+
+	var courseItem *models.CourseItem
+	if err := query.
+		First(&courseItem, rootCourseItemID).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    404,
+			Message: "Failed to fetch courseItem",
+			Details: err.Error(),
+		}
+	}
+
+	return courseItem, nil
+}
+
+func (r *CourseItemRepository) LoadParentTree(
+	dbRef *gorm.DB,
+	courseID uint,
+	rootCourseItemID uint,
+	rootFilters *(func(*gorm.DB) *gorm.DB),
+	childFilters *(func(*gorm.DB) *gorm.DB),
+) (*models.CourseItem, *common.ErrorResponse) {
+	query := dbRef.
+		Where("course_id = ?", courseID).
+		Joins("ActivityDetail").
+		Joins("GroupDetail").
+		Joins("TestDetail")
+
+	if rootFilters != nil {
+		query = (*rootFilters)(query)
+	}
+
+	if childFilters != nil {
+		query = (*childFilters)(query)
+	}
+
+	for i := range initializers.GlobalAppConfig.MAX_COURSEITEM_TREE_DEPTH {
+		path := strings.Repeat("Parent.", i+1)
 
 		query = query.Preload(path[:len(path)-1], func(db *gorm.DB) *gorm.DB {
 			if childFilters != nil {
@@ -213,13 +266,16 @@ func (r *CourseItemRepository) LoadTree(
 
 func (r *CourseItemRepository) LoadTreeCourse(
 	dbRef *gorm.DB,
-	courseID uint,
+	courseId uint,
 	rootFilters *(func(*gorm.DB) *gorm.DB),
 	childFilters *(func(*gorm.DB) *gorm.DB),
-) ([]*models.CourseItem, *common.ErrorResponse) {
+) (*models.CourseItem, *common.ErrorResponse) {
 	query := dbRef.
-		Where("course_id = ?", courseID).
-		Where("parent_id IS NULL")
+		Where("course_id = ?", courseId).
+		Where("parent_id IS NULL").
+		Joins("ActivityDetail").
+		Joins("GroupDetail").
+		Joins("TestDetail")
 
 	if rootFilters != nil {
 		query = (*rootFilters)(query)
@@ -229,7 +285,7 @@ func (r *CourseItemRepository) LoadTreeCourse(
 		query = (*childFilters)(query)
 	}
 
-	for i := range 5 {
+	for i := range initializers.GlobalAppConfig.MAX_COURSEITEM_TREE_DEPTH {
 		path := strings.Repeat("Children.", i+1)
 
 		query = query.Preload(path[:len(path)-1], func(db *gorm.DB) *gorm.DB {
@@ -243,9 +299,9 @@ func (r *CourseItemRepository) LoadTreeCourse(
 		})
 	}
 
-	var courseItem []*models.CourseItem
+	var courseTree []*models.CourseItem
 	if err := query.
-		Find(&courseItem).Error; err != nil {
+		Find(&courseTree).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    404,
 			Message: "Failed to fetch courseItem",
@@ -253,5 +309,34 @@ func (r *CourseItemRepository) LoadTreeCourse(
 		}
 	}
 
-	return courseItem, nil
+	var course *models.Course
+	if err := dbRef.
+		Find(&course).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    404,
+			Message: "Failed to fetch course",
+			Details: err.Error(),
+		}
+	}
+
+	return &models.CourseItem{
+		ID:                0,
+		Name:              "ROOT",
+		Type:              enums.CourseItemTypeGroup,
+		PointsMin:         uint(course.PointsMin), // TODO course min
+		PointsMax:         uint(course.PointsMax), // TODO course max
+		Mandatory:         true,
+		AllowNegative:     false,
+		EvaluateByAttempt: enums.EvaluateByAttemptLast,
+		IncludeInResults:  true,
+		ParentID:          nil,
+		CourseID:          courseId,
+		GroupDetail: &models.CourseItemGroup{
+			ID:        0,
+			Choice:    false,
+			ChooseMin: 0,
+			ChooseMax: 0,
+		},
+		Children: courseTree,
+	}, nil
 }

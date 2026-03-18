@@ -51,17 +51,10 @@ func Creator(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cou
 			Message: "Not enough permissions",
 		}
 	}
-	//
-
-	//
-
-	//
-
-	m := models.Chapter{}
 
 	var chapters []*models.Chapter
 	query := initializers.DB.
-		Model(&m).
+		Model(&models.Chapter{}).
 		Where("course_id = ?", params.CourseID).
 		Preload("Categories").
 		Preload("Categories.Steps")

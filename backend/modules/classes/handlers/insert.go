@@ -12,6 +12,7 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert new class
@@ -101,31 +102,24 @@ func ClassInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		ImportOptions: reqData.ImportOptions,
 	}
 
-	transaction := initializers.DB.Begin()
-
-	if err := transaction.Save(&class).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert class",
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		if err := tx.Save(&class).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert class",
+			}
 		}
-	}
 
-	if err := transaction.
-		First(&class, class.ID).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch updated data",
+		if err := tx.
+			First(&class, class.ID).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to fetch updated data",
+			}
 		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
+		return nil
+	}); err != nil {
+		return err
 	}
 
 	c.JSON(200, ClassInsertResponse{
@@ -133,5 +127,3 @@ func ClassInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 	})
 	return nil
 }
-
-// TODO TEST

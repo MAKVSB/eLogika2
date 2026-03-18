@@ -9,12 +9,12 @@ type CourseItemTestDTO struct {
 	TestType        enums.QuestionTypeEnum `json:"testType"`
 	TestTemplateID  uint                   `json:"testTemplateId"`
 	TimeLimit       uint                   `json:"timeLimit"`
-	ShowResults     bool                   `json:"showResults"`
 	ShowTest        bool                   `json:"showTest"`
 	ShowCorrectness bool                   `json:"showCorrectness"`
 	AllowOffline    bool                   `json:"allowOffline"`
 	IsPaper         bool                   `json:"isPaper"`
 	IPRanges        string                 `json:"ipRanges"`
+	RRWeb           bool                   `json:"rrweb"`
 }
 
 func (m CourseItemTestDTO) From(d *models.CourseItemTest) CourseItemTestDTO {
@@ -22,12 +22,12 @@ func (m CourseItemTestDTO) From(d *models.CourseItemTest) CourseItemTestDTO {
 		TestType:        d.TestType,
 		TestTemplateID:  d.TestTemplateID,
 		TimeLimit:       d.TimeLimit,
-		ShowResults:     d.ShowResults,
 		ShowTest:        d.ShowTest,
 		ShowCorrectness: d.ShowCorrectness,
 		AllowOffline:    d.AllowOffline,
 		IsPaper:         d.IsPaper,
 		IPRanges:        d.IPRanges,
+		RRWeb:           d.RRWeb,
 	}
 
 	return dto

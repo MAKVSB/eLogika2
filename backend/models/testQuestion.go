@@ -1,5 +1,7 @@
 package models
 
+import "elogika.vsb.cz/backend/modules/common/enums"
+
 type TestQuestion struct {
 	CommonModel
 	ID      uint `gorm:"primarykey"`
@@ -9,8 +11,10 @@ type TestQuestion struct {
 	QuestionID uint ``
 	Order      uint ``
 
-	Question *Question             ``
-	Answers  []*TestQuestionAnswer ``
+	Question        *Question                ``
+	Answers         []*TestQuestionAnswer    ``
+	QuestionFormat  enums.QuestionFormatEnum ``
+	QuestionIPoints int                      ``
 
 	// Temporary helper data
 	OpenAnswers   []*Answer `gorm:"-"`

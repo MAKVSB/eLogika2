@@ -6,6 +6,10 @@
 	import { page } from '$app/state';
 	import { m } from '$lib/paraglide/messages';
 	import { invalidateAll } from '$app/navigation';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: SupportTicketListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -28,8 +32,10 @@
 			clickEventHandler: async (event: string, id: number) => {
 				switch (event) {
 					case 'delete':
-						if (!confirm(m.question_delete_confirm())) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm(m.question_delete_confirm())) {
+								return;
+							}
 						}
 						API.request<any, Blob>(
 							`/api/v2/courses/${page.params.courseId}/questions/${id}`,

@@ -162,7 +162,7 @@ func checkTutorNoClasses(dbRef *gorm.DB, userId uint, courseId uint) *common.Err
 	var tutorClasses []*models.ClassTutor
 	if err := dbRef.
 		Where("user_id = ?", userId).
-		InnerJoins("Class", initializers.DB.Where("course_id = ?", courseId)).
+		InnerJoins("Class", dbRef.Where("course_id = ?", courseId)).
 		Find(&tutorClasses).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    500,
@@ -194,7 +194,7 @@ func checkStudentNoClasses(dbRef *gorm.DB, userId uint, courseId uint) *common.E
 	var tutorClasses []*models.ClassStudent
 	if err := dbRef.
 		Where("user_id = ?", userId).
-		InnerJoins("Class", initializers.DB.Where("course_id = ?", courseId)).
+		InnerJoins("Class", dbRef.Where("course_id = ?", courseId)).
 		Find(&tutorClasses).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    500,

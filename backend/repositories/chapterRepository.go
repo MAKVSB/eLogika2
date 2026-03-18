@@ -172,3 +172,19 @@ func (r *ChapterRepository) GetNextInOrder(
 
 	return swapWithChapter, nil
 }
+
+func (r *ChapterRepository) ListChildChapters(
+	dbRef *gorm.DB,
+	parentId uint,
+) ([]*models.Chapter, *common.ErrorResponse) {
+	var resultChapters []*models.Chapter
+	if err := dbRef.
+		Where("parent_id", parentId).
+		Order("\"order\" ASC").Find(&resultChapters).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to fetch chapter order",
+		}
+	}
+	return resultChapters, nil
+}

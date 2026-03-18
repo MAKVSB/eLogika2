@@ -1,21 +1,24 @@
 package main
 
 import (
+	"context"
 	"crypto/tls"
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"elogika.vsb.cz/backend/docs"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/middlewares"
+	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/activities"
 	"elogika.vsb.cz/backend/modules/announcements"
 	"elogika.vsb.cz/backend/modules/auth"
-	authCrons "elogika.vsb.cz/backend/modules/auth/crons"
 	"elogika.vsb.cz/backend/modules/auth/helpers"
 	authMiddlewares "elogika.vsb.cz/backend/modules/auth/middlewares"
+	"elogika.vsb.cz/backend/modules/auth/tokens"
 	"elogika.vsb.cz/backend/modules/autobonus"
 	"elogika.vsb.cz/backend/modules/categories"
 	"elogika.vsb.cz/backend/modules/chapters"
@@ -24,6 +27,7 @@ import (
 	"elogika.vsb.cz/backend/modules/course_item_terms"
 	"elogika.vsb.cz/backend/modules/course_items"
 	"elogika.vsb.cz/backend/modules/courses"
+	"elogika.vsb.cz/backend/modules/emails"
 	"elogika.vsb.cz/backend/modules/export"
 	"elogika.vsb.cz/backend/modules/files"
 	"elogika.vsb.cz/backend/modules/print"
@@ -35,6 +39,8 @@ import (
 	"elogika.vsb.cz/backend/modules/tests"
 	testCrons "elogika.vsb.cz/backend/modules/tests/crons"
 	"elogika.vsb.cz/backend/modules/users"
+	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils/certstore"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -44,8 +50,9 @@ import (
 )
 
 func init() {
-	initializers.LoadEnvVariables()
+	initializers.LoadEnvVariables(nil)
 	initializers.ConnectToDB(true)
+	initializers.ConnectToFirebase()
 	if initializers.GlobalAppConfig.ACCESS_TOKEN_REVOKE_SYNC {
 		helpers.StartRevokedTokenSync(initializers.DB, 10*time.Minute)
 	}
@@ -53,7 +60,7 @@ func init() {
 
 // @title           eLogika public API
 // @version         1.0
-// @description     Public api for e-learning system eLogika developer at VŠB-TUO
+// @description     Public api for e-learning system eLogika developed at VŠB-TUO
 
 // @contact.name   Daniel Makovský
 // @contact.url    https://www.makovsky.dev/contact
@@ -80,24 +87,30 @@ func main() {
 	r.Use(middlewares.CustomRecoveryMiddleware())
 	r.Use(middlewares.AccessLogMiddleware())
 	r.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"http://localhost:5173", "http://localhost:8000", "https://elogika.vsb.cz", "http://elogika.vsb.cz"},
+		AllowOrigins:     []string{"https://127.0.0.1:5173", "https://localhost:5173", "https://localhost:8000", "https://elogika.vsb.cz", "http://elogika.vsb.cz"},
 		AllowMethods:     []string{"PUT", "PATCH", "POST", "GET", "DELETE"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization", "X-AS-ROLE", "X-URL"},
-		ExposeHeaders:    []string{"Content-Length"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization", "X-AS-ROLE", "X-URL", "Accept", "X-Requested-With"},
+		ExposeHeaders:    []string{"Content-Length", "Content-Type", "Content-Disposition"},
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
 	}))
 
 	docs.SwaggerInfo.BasePath = ""
 
+	emailSenderSrv := services.NewMailSenderService(repositories.NewEmailRepository())
+
 	testCrons.ExpireReadyTests()
 	testCrons.FinishActiveTests()
 	printCrons.ClearTempDir()
+	emailSenderSrv.RunJanitor(context.Background())
+	emailSenderSrv.RunSending(context.Background())
 
 	c := cron.New()
+	// c.AddFunc("0 0 0 0 0", func() {
+	// 	log.Println("Running job: DeleteExpiredExpirations", time.Now())
+	// 	go authCrons.DeleteExpiredExpirations()
+	// })
 	c.AddFunc("0 0 0 0 0", func() {
-		log.Println("Running job: DeleteExpiredExpirations", time.Now())
-		go authCrons.DeleteExpiredExpirations()
 		log.Println("Running job: ClearTempDir", time.Now())
 		go printCrons.ClearTempDir()
 	})
@@ -108,6 +121,14 @@ func main() {
 	c.AddFunc("* * * * 5", func() {
 		log.Println("Running job: FinishActiveTests", time.Now())
 		go testCrons.FinishActiveTests()
+	})
+	c.AddFunc("* * * * 5", func() {
+		log.Println("Running job: SendEmail", time.Now())
+		go emailSenderSrv.RunJanitor(context.Background())
+	})
+	c.AddFunc("* * * * 30", func() {
+		log.Println("Running job: JanitorEmail", time.Now())
+		go emailSenderSrv.RunSending(context.Background())
 	})
 	c.Start()
 
@@ -139,8 +160,33 @@ func main() {
 			announcements.RegisterRoutes(private)
 			autobonus.RegisterRoutes(private)
 			export.RegisterRoutes(private)
+			emails.RegisterRoutes(private)
 		}
 	}
+
+	r.POST("/track", func(c *gin.Context) {
+		logEntry := models.GetAccesLogEntry(c)
+		logEntry.Method = "TRACE"
+
+		//Try to find user id
+		authHeader := c.GetHeader("Authorization")
+		if authHeader == "" {
+			c.JSON(200, nil)
+			return
+		}
+
+		if strings.HasPrefix(authHeader, "Bearer at_") {
+			accessToken := tokens.AccessToken{}
+			err := accessToken.Parse(strings.TrimPrefix(authHeader, "Bearer at_"), true)
+
+			if err == nil {
+				logEntry.TokenID = &accessToken.TokenID
+				logEntry.UserID = &accessToken.UserID
+			}
+		}
+
+		c.JSON(200, nil)
+	})
 
 	r.NoRoute(func(c *gin.Context) {
 		err := common.ErrorResponse{
@@ -148,7 +194,6 @@ func main() {
 			Message: "Requested endpoint not found",
 		}
 		c.JSON(err.Code, err)
-
 	})
 
 	r.NoMethod(func(c *gin.Context) {

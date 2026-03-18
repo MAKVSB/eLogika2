@@ -16,16 +16,16 @@ func NewClassRepository() *ClassRepository {
 
 func (r *ClassRepository) GetClassByID(
 	dbRef *gorm.DB,
-	courseID uint,
+	courseId uint,
 	classID uint,
-	userID uint,
+	userId uint,
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
 	version *uint,
 ) (*models.Class, *common.ErrorResponse) {
 	query := dbRef.
 		Where("id = ?", classID).
-		Where("course_id = ?", courseID).
+		Where("course_id = ?", courseId).
 		Preload("Tutors", func(db *gorm.DB) *gorm.DB {
 			return db.
 				InnerJoins("User")
@@ -72,8 +72,8 @@ func (r *ClassRepository) GetClassByID(
 
 func (r *ClassRepository) ListClasses(
 	dbRef *gorm.DB,
-	courseID uint,
-	userID uint,
+	courseId uint,
+	userId uint,
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
 	searchParams *common.SearchRequest,
@@ -81,7 +81,7 @@ func (r *ClassRepository) ListClasses(
 	var err *common.ErrorResponse
 	query := dbRef.
 		Model(&models.Class{}).
-		Where("course_id = ?", courseID).
+		Where("course_id = ?", courseId).
 		Preload("Tutors", func(db *gorm.DB) *gorm.DB {
 			return db.
 				InnerJoins("User")
@@ -131,9 +131,9 @@ func (r *ClassRepository) ListClasses(
 
 func (r *ClassRepository) ListClassStudents(
 	dbRef *gorm.DB,
-	courseID uint,
+	courseId uint,
 	classID uint,
-	userID uint,
+	userId uint,
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
 	searchParams *common.SearchRequest,
@@ -174,4 +174,87 @@ func (r *ClassRepository) ListClassStudents(
 	}
 
 	return classStudents, totalCount, nil
+}
+
+func (r *ClassRepository) ListClassTutors(
+	dbRef *gorm.DB,
+	courseId uint,
+	classID uint,
+	userId uint,
+	filters *(func(*gorm.DB) *gorm.DB),
+	full bool,
+	searchParams *common.SearchRequest,
+) ([]*models.User, int64, *common.ErrorResponse) {
+	var err *common.ErrorResponse
+	query := dbRef.
+		Model(&models.User{}).
+		InnerJoins("INNER JOIN class_tutors ON class_tutors.user_id = users.id AND class_id = ?", classID)
+
+	if filters != nil {
+		query = (*filters)(query)
+	}
+
+	if full {
+	}
+
+	// Apply filters, sorting, pagination
+	if searchParams != nil {
+		query, err = models.User{}.ApplyFilters(query, searchParams.ColumnFilters, models.User{}, map[string]interface{}{}, "")
+		if err != nil {
+			return nil, 0, err
+		}
+		query = models.User{}.ApplySorting(query, searchParams.Sorting, "")
+	}
+	totalCount := models.User{}.GetCount(query) // Gets count before pagination
+	if searchParams != nil {
+		query = models.User{}.ApplyPagination(query, searchParams.Pagination)
+	}
+
+	var classTutors []*models.User
+	if err := query.
+		Find(&classTutors).Error; err != nil {
+		return nil, 0, &common.ErrorResponse{
+			Code:    404,
+			Message: "Failed to fetch class students",
+			Details: err.Error(),
+		}
+	}
+
+	return classTutors, totalCount, nil
+}
+
+func (r *ClassRepository) GetTutor(
+	dbRef *gorm.DB,
+	classId uint,
+	userId uint,
+) (*models.ClassTutor, *common.ErrorResponse) {
+	var classTutor *models.ClassTutor
+	if err := dbRef.
+		Where("user_id = ?", userId).
+		Where("class_id = ?", classId).
+		Find(&classTutor).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to validate if user already is tutor",
+		}
+	}
+	return classTutor, nil
+}
+
+func (r *ClassRepository) GetStudent(
+	dbRef *gorm.DB,
+	classId uint,
+	userId uint,
+) (*models.ClassStudent, *common.ErrorResponse) {
+	var classStudent *models.ClassStudent
+	if err := dbRef.
+		Where("user_id = ?", userId).
+		Where("class_id = ?", classId).
+		Find(&classStudent).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to validate if user already is tutor",
+		}
+	}
+	return classStudent, nil
 }

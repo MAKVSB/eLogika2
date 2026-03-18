@@ -21,10 +21,11 @@ type TestInstanceEventData struct {
 }
 
 type TestInstanceTelemetryRequest struct {
-	Events []models.TestInstanceEvent `json:"events"`
+	Events []TestInstanceEventData `json:"events"`
 }
 
 type TestInstanceTelemetryResponse struct {
+	Success bool `json:"success"`
 }
 
 // @Summary Saves telemetry for online test
@@ -94,7 +95,9 @@ func TestInstanceTelemetry(c *gin.Context, userData authdtos.LoggedUserDTO, user
 		}
 	}
 
-	c.JSON(200, TestInstanceTelemetryResponse{})
+	c.JSON(200, TestInstanceTelemetryResponse{
+		Success: true,
+	})
 
 	return nil
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { TestInstanceDTO } from '$lib/api_types.js';
-	import InstanceEditor from './InstanceEditor.svelte';
+	import InstanceEditor from '$lib/components/instance-editor/IntanceEditor.svelte';
 
 	let { data } = $props();
 

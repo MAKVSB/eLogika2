@@ -198,3 +198,10 @@ func (r *QuestionService) SyncAnswers(
 	}
 	return nil
 }
+
+func (r *QuestionService) GetQuestionChecks(
+	dbRef *gorm.DB,
+	questionId uint,
+) ([]*models.QuestionCheck, *common.ErrorResponse) {
+	return r.questionRepo.GetQuestionChecks(dbRef, questionId)
+}

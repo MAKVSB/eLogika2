@@ -7,14 +7,14 @@ import (
 )
 
 type CourseItemResultDTO struct {
-	ID             uint      `json:"id"`
-	StartedAt      time.Time `json:"startedAt"`
-	StudentID      uint      `json:"studentId"`
-	CourseItemID   uint      `json:"courseItemId"`
-	CourseItemName string    `json:"courseItemName"`
-	TermID         uint      `json:"termId"`
-	TermName       string    `json:"termName"`
-	UpdatedBy      string    `json:"updatedBy"`
+	ID             uint       `json:"id"`
+	StartedAt      *time.Time `json:"startedAt"`
+	StudentID      uint       `json:"studentId"`
+	CourseItemID   uint       `json:"courseItemId"`
+	CourseItemName string     `json:"courseItemName"`
+	TermID         uint       `json:"termId"`
+	TermName       string     `json:"termName"`
+	UpdatedBy      string     `json:"updatedBy"`
 
 	TestID             *uint `json:"testId"`
 	TestInstanceID     *uint `json:"testInstanceId"`
@@ -46,7 +46,7 @@ func (m CourseItemResultDTO) From(d *models.CourseItemResult) CourseItemResultDT
 		dto.StartedAt = d.TestInstance.StartedAt
 		dto.TestID = &d.TestInstance.TestID
 	} else {
-		dto.StartedAt = d.ActivityInstance.CreatedAt
+		dto.StartedAt = &d.ActivityInstance.CreatedAt
 	}
 
 	if d.UpdatedBy != nil {

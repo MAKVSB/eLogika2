@@ -1,10 +1,8 @@
 package models
 
 import (
-	"fmt"
 	"time"
 
-	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"gorm.io/gorm"
@@ -12,13 +10,14 @@ import (
 
 type CourseItem struct {
 	CommonModel
-	ID          uint           `gorm:"primarykey"`
-	CreatedAt   time.Time      ``
-	CreatedById uint           ``
-	CreatedBy   *User          ``
-	UpdatedAt   time.Time      `gorm:"autoUpdateTime"`
-	DeletedAt   gorm.DeletedAt ``
-	Version     uint           ``
+	ID            uint                     `gorm:"primarykey"`
+	CreatedAt     time.Time                ``
+	CreatedById   uint                     ``
+	CreatedByRole enums.CourseUserRoleEnum ``
+	CreatedBy     *User                    ``
+	UpdatedAt     time.Time                `gorm:"autoUpdateTime"`
+	DeletedAt     gorm.DeletedAt           ``
+	Version       uint                     ``
 
 	Name              string                      ``
 	Type              enums.CourseItemTypeEnum    ``
@@ -46,70 +45,44 @@ type CourseItem struct {
 	Parent         *CourseItem         ``
 
 	// Temp values for querying
-
-	Editable bool `gorm:"-"`
+	IsViewable  bool `gorm:"-"`
+	IsManagable bool `gorm:"-"`
+	IsEditable  bool `gorm:"-"`
+	Results     []*CourseItemResult
 }
 
-func (ci *CourseItem) RecursiveLoadParent(tx *gorm.DB) error {
-	return ci.recursiveLoadParent(tx, nil)
-}
-
-func (ci *CourseItem) recursiveLoadParent(tx *gorm.DB, cacheItems *[]*CourseItem) error {
-	if tx == nil {
-		tx = initializers.DB
-	}
-
-	if cacheItems == nil {
-		temp := []*CourseItem{}
-		if err := tx.Where("course_id = ?", ci.CourseID).Find(&temp).Error; err != nil {
-			return fmt.Errorf("failed to load course items: %w", err)
+func (item *CourseItem) AssignCoursePermissions(
+	userID uint,
+	userRole enums.CourseUserRoleEnum,
+) {
+	switch userRole {
+	case enums.CourseUserRoleAdmin:
+		item.IsViewable = true
+		item.IsManagable = true
+		item.IsEditable = true
+	case enums.CourseUserRoleGarant:
+		item.IsViewable = item.CreatedByRole == enums.CourseUserRoleGarant
+		item.IsManagable = item.IsViewable
+		item.IsEditable = item.IsViewable
+	case enums.CourseUserRoleTutor:
+		item.IsViewable = item.CreatedByRole == enums.CourseUserRoleGarant || item.CreatedById == userID
+		if item.CreatedByRole == enums.CourseUserRoleGarant {
+			item.IsManagable = item.ManagedBy == enums.CourseUserRoleTutor
+		} else {
+			item.IsManagable = item.CreatedById == userID
 		}
-		cacheItems = &temp
+		item.IsEditable = false
+	default:
+		item.IsViewable = false
+		item.IsManagable = false
+		item.IsEditable = false
 	}
 
-	if ci.ParentID == nil {
-		return nil
-	}
-
-	for _, ciInner := range *cacheItems {
-		if ciInner.ID == *ci.ParentID {
-			ci.Parent = ciInner
-			return ciInner.recursiveLoadParent(tx, cacheItems)
-		}
-	}
-
-	return nil
-}
-
-func (ci *CourseItem) RecursiveLoadChildren(tx *gorm.DB) error {
-	return ci.recursiveLoadChildren(tx, nil)
-}
-
-func (ci *CourseItem) recursiveLoadChildren(tx *gorm.DB, cacheItems *[]*CourseItem) error {
-	if tx == nil {
-		tx = initializers.DB
-	}
-
-	if cacheItems == nil {
-		temp := []*CourseItem{}
-		if err := tx.Where("course_id = ?", ci.CourseID).Find(&temp).Error; err != nil {
-			return fmt.Errorf("failed to load course items: %w", err)
-		}
-		cacheItems = &temp
-	}
-
-	ci.Children = make([]*CourseItem, 0)
-	for _, ciInner := range *cacheItems {
-		if ciInner.ParentID != nil && *ciInner.ParentID == ci.ID {
-			if err := ciInner.recursiveLoadChildren(tx, cacheItems); err != nil {
-				return err
-			}
-			ci.Children = append(ci.Children, ciInner)
-			ciInner.Parent = ci
+	if item.Children != nil {
+		for _, c := range item.Children {
+			c.AssignCoursePermissions(userID, userRole)
 		}
 	}
-
-	return nil
 }
 
 func (CourseItem) TableName() string {

@@ -21,6 +21,9 @@ type UserTerm struct {
 
 	User *User ``
 	Term *Term ``
+
+	//Additional data
+	Results []*CourseItemResult `gorm:"-"`
 }
 
 func (UserTerm) TableName() string {

@@ -12,6 +12,7 @@ import (
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert new course
@@ -78,60 +79,53 @@ func CourseInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enum
 		ImportOptions: reqData.ImportOptions,
 	}
 
-	transaction := initializers.DB.Begin()
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.Content, &course, "ContentFiles")
+		if err != nil {
+			return err
+		}
 
-	err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.Content, &course, "ContentFiles")
-	if err != nil {
+		if err := tx.Save(&course).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert course",
+			}
+		}
+
+		chapter := &models.Chapter{
+			ID:       0,
+			Version:  1,
+			CourseID: course.ID,
+			Name:     reqData.Name,
+			Content:  reqData.Content,
+			Visible:  false,
+			Order:    1,
+		}
+
+		err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.Content, &chapter, "ContentFiles")
+		if err != nil {
+			return err
+		}
+
+		if err := tx.Save(&chapter).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert chapter",
+			}
+		}
+
+		// Link back the chapter ID
+		course.ChapterID = &chapter.ID
+		if err := tx.Save(&course).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert course",
+			}
+		}
+
+		return nil
+	}); err != nil {
 		return err
-	}
-
-	if err := transaction.Save(&course).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert course",
-		}
-	}
-
-	chapter := &models.Chapter{
-		ID:       0,
-		Version:  1,
-		CourseID: course.ID,
-		Name:     reqData.Name,
-		Content:  reqData.Content,
-		Visible:  false,
-		Order:    1,
-	}
-
-	err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.Content, &chapter, "ContentFiles")
-	if err != nil {
-		return err
-	}
-
-	if err := transaction.Save(&chapter).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert chapter",
-		}
-	}
-
-	// Link back the chapter ID
-	course.ChapterID = &chapter.ID
-	if err := transaction.Save(&course).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert course",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
 	}
 
 	courseService := services.NewCourseService(repositories.NewCourseRepository())

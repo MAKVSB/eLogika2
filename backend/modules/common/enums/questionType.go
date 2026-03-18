@@ -5,13 +5,11 @@ type QuestionTypeEnum string
 const (
 	QuestionTypeExam     QuestionTypeEnum = "EXAM"
 	QuestionTypePractise QuestionTypeEnum = "PRACTISE"
-	QuestionTypeSample   QuestionTypeEnum = "SAMPLE"
 )
 
 var QuestionTypeEnumAll = []QuestionTypeEnum{
 	QuestionTypeExam,
 	QuestionTypePractise,
-	QuestionTypeSample,
 }
 
 func (w QuestionTypeEnum) TSName() string {
@@ -20,8 +18,6 @@ func (w QuestionTypeEnum) TSName() string {
 		return "EXAM"
 	case QuestionTypePractise:
 		return "PRACTISE"
-	case QuestionTypeSample:
-		return "SAMPLE"
 	default:
 		return "???"
 	}

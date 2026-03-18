@@ -25,21 +25,19 @@ export {
 	type SelectOptions,
 	type SelectOption,
 	type ErrorObject
-	// Field as FormField,
-	// Control as FormControl,
-	// Description as FormDescription,
-	// Label as FormLabel,
-	// FieldErrors as FormFieldErrors,
-	// Fieldset as FormFieldset,
-	// Legend as FormLegend,
-	// ElementField as FormElementField,
-	// Button as FormButton
 };
 
-export function createForm<U, T extends z.ZodType<any, any, any>>(
+export type FormData<T extends z.ZodType<any, any, any>> = {
+	schema: T;
+	fields: z.infer<T>;
+	errors: ErrorObject;
+	isSubmitting: boolean;
+};
+
+export function createForm<T extends z.ZodType<any, any, any>>(
 	schema: T,
-	defaultFormData: z.infer<T> & U
-) {
+	defaultFormData: z.infer<T>
+): FormData<T> {
 	return {
 		schema: schema,
 		fields: defaultFormData,

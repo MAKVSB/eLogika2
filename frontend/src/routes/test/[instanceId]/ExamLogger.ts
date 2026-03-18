@@ -1,23 +1,26 @@
-import { page } from '$app/state';
+// import { page } from '$app/state';
 import { TestInstanceEventTypeEnum } from '$lib/api_types';
+import { record } from '@rrweb/record';
+import type { eventWithTime } from '@rrweb/types';
+import { db } from '../../../lib/swdb';
 import { API } from '$lib/services/api.svelte';
+// import { API } from '$lib/services/api.svelte';
 
-// src/lib/ExamLogger.ts
 export interface ExamLoggerOptions {
 	endpoint?: string;
 	sendIntervalMs?: number;
-	maxBatchSize?: number;
+	eventBatchSize?: number;
+	rrwebBatchSize?: number;
 	includeDebugWidget?: boolean;
-	pageId?: string;
-	instanceId?: string | null;
-	debug?: boolean;
+	pageToken?: string;
+	instanceId: string | null;
 }
 
 export interface ExamEvent {
 	occuredAt: string; // ISO timestamp
 	eventType: string; // event type
 	eventData: any; // event detail payload
-	pageId: string;
+	pageToken: string;
 }
 
 type Listener = [
@@ -29,119 +32,348 @@ type Listener = [
 
 export default class ExamLogger {
 	private config: Required<ExamLoggerOptions>;
-	private buffer: ExamEvent[] = [];
-	private lastSentAt = Date.now();
-	private visStart: number | null;
 	private debugEl: HTMLElement | null = null;
-	private flushTimer: ReturnType<typeof setInterval> | null = null;
+	private flushTimer: ReturnType<typeof setInterval>;
 	private listeners: Listener[] = [];
-	private isRunning: boolean = false;
 
-	constructor(options: ExamLoggerOptions = {}) {
+	// TestEvents data
+	private event_buffer: ExamEvent[] = [];
+	private event_lastSendAt = Date.now();
+	private event_running = false;
+
+	// RRWeb data
+	private rrweb_buffer: any[] = [];
+	private rrweb_lastSendAt = Date.now();
+	private rrweb_running = false;
+
+	constructor(options: ExamLoggerOptions) {
 		this.config = Object.assign(
 			{
-				endpoint:
-					import.meta.env.VITE_API_URL + `/api/v2/tests/${page.params.instanceId}/telemetry`,
-				sendIntervalMs: 5000,
-				maxBatchSize: 50,
+				endpoint: import.meta.env.VITE_API_URL + `/api/v2/tests/${options.instanceId}/telemetry`,
+				sendIntervalMs: 5000, // 10 seconds
+				eventBatchSize: 50,
+				rrwebBatchSize: 200,
 				includeDebugWidget: false,
-				pageId: (crypto as any).randomUUID
-					? (crypto as any).randomUUID()
-					: String(Date.now()) + Math.random(),
-				instanceId: null,
-				debug: false
+				pageToken: ''
 			},
 			options
 		);
-
-		this.visStart = document.visibilityState === 'visible' ? performance.now() : null;
-	}
-
-	public start() {
-		this.isRunning = true;
 		this.installListeners();
 		this.flushTimer = setInterval(() => this.maybeFlush(), this.config.sendIntervalMs);
+	}
 
-		this.record(TestInstanceEventTypeEnum.PAGELOAD, {
-			url: location.pathname + location.search,
-			w: window.innerWidth,
-			h: window.innerHeight,
-			tz: Intl.DateTimeFormat().resolvedOptions().timeZone
+	public destroy() {
+		this.rrweb_running = false;
+		this.event_running = false;
+		this.removeListeners();
+		clearInterval(this.flushTimer);
+		this.maybeFlush(true);
+		if (this.debugEl) {
+			this.debugEl.remove();
+		}
+	}
+
+	public assignToken(token: string) {
+		this.config.pageToken = token;
+	}
+
+	public rrweb_start() {
+		this.rrweb_running = true;
+		record({
+			emit: this.rrweb_record.bind(this),
+			blockClass: 'rr-ignore',
+			blockSelector: '.katex',
+			sampling: {},
+			checkoutEveryNms: 10 * 60 * 1000, // Full snapshot every 10 minutes
+			maskAllInputs: false,
+			maskInputOptions: {
+				password: true,
+				email: false
+			},
+			inlineStylesheet: false,
+			slimDOMOptions: {
+				comment: true,
+				script: true
+			}
 		});
 	}
 
-	public stop() {
-		this.isRunning = false;
-		this.removeListeners();
-		if (this.flushTimer) clearInterval(this.flushTimer);
+	private rrweb_record(event: eventWithTime) {
+		if (this.rrweb_running) {
+			this.rrweb_buffer.push(event);
+			this.debug('RRWEB', event);
+		}
+	}
+
+	public rrweb_stop() {
+		this.rrweb_running = false;
 		this.maybeFlush(true);
-		if (this.debugEl) this.debugEl.remove();
 	}
 
-	public running(): boolean {
-		return this.isRunning;
+	public event_start() {
+		this.event_running = true;
 	}
 
-	public record(eventType: TestInstanceEventTypeEnum, eventData: Record<string, any> = {}) {
-		const evt: ExamEvent = {
-			occuredAt: new Date().toISOString(),
-			eventType,
-			eventData,
-			pageId: this.config.pageId
-		};
-		this.buffer.push(evt);
-		this.maybeFlush();
-		if (this.config.debug) {
-			this.debug(eventType, eventData);
-		}
+	public event_stop() {
+		this.event_running = false;
+		this.maybeFlush(true);
 	}
 
-	private maybeFlush(force = false) {
-		console.log('tried to flush', this.buffer.length);
-		if (this.buffer.length === 0) return;
-		if (
-			force ||
-			this.buffer.length >= this.config.maxBatchSize ||
-			Date.now() - this.lastSentAt >= this.config.sendIntervalMs
-		) {
-			const batch = this.buffer.splice(0, this.config.maxBatchSize);
-			this.sendBatch(batch);
-		}
-	}
-
-	private sendBatch(events: ExamEvent[]) {
-		const ok = false;
-		// navigator.sendBeacon &&
-		// navigator.sendBeacon(this.config.endpoint, new Blob([payload], headers as any));
-
-		if (!ok) {
-			console.log(events);
-			API.request(this.config.endpoint, {
-				method: 'POST',
-				body: {
-					events: events
+	public record(
+		eventType: TestInstanceEventTypeEnum,
+		eventData: Record<string, any> = {},
+		flush?: boolean
+	) {
+		if (this.rrweb_running) {
+			this.rrweb_buffer.push({
+				type: 5,
+				data: {
+					tag: eventType,
+					payload: eventData
 				},
-				keepalive: true,
-				credentials: 'include'
-			}).catch((err) => {
-				console.error('Failed to send telemetry', err, this.config.endpoint);
-				this.record(TestInstanceEventTypeEnum.NETWORKERROR, {
-					occuredAt: new Date().toISOString()
-				});
-				setTimeout(() => {
-					this.sendBatch(events);
-				}, 1500);
+				timestamp: Date.now()
 			});
 		}
-		this.lastSentAt = Date.now();
+		if (this.event_running) {
+			this.event_buffer.push({
+				occuredAt: new Date().toISOString(),
+				eventType,
+				eventData,
+				pageToken: this.config.pageToken
+			});
+		}
+		if (flush) {
+			this.maybeFlush(true);
+		}
+		this.debug(eventType, eventData);
+	}
+	private maybeFlush(force = false) {
+		console.log('flushing', this.rrweb_buffer);
+		if (this.rrweb_buffer.length > this.config.rrwebBatchSize) {
+			this.rrweb_buffer = [];
+		}
+		if (
+			force ||
+			this.rrweb_buffer.length >= this.config.rrwebBatchSize ||
+			Date.now() - this.rrweb_lastSendAt >= this.config.sendIntervalMs
+		) {
+			this.rrweb_lastSendAt = Date.now();
+			const batch = this.rrweb_buffer;
+			this.rrweb_buffer = [];
+
+			this.rrweb_saveBatch(batch);
+		}
+
+		if (this.event_buffer.length > this.config.eventBatchSize) {
+			this.event_buffer = [];
+		}
+		if (
+			force ||
+			this.event_buffer.length >= this.config.rrwebBatchSize ||
+			Date.now() - this.event_lastSendAt >= this.config.sendIntervalMs
+		) {
+			this.event_lastSendAt = Date.now();
+			const batch = this.event_buffer;
+			this.event_buffer = [];
+
+			this.event_saveBatch(batch);
+		}
 	}
 
-	// --- Debug widget ---
-	private debug(type: TestInstanceEventTypeEnum, detail: any) {
+	private async rrweb_saveBatch(events: any[]) {
+		if (events.length == 0) return;
+		const payload = JSON.stringify(events);
+		let logId: number;
+
+		const response = await API.request(
+			import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/rrweb`,
+			{
+				method: 'POST',
+				body: {
+					events: payload,
+					pageToken: this.config.pageToken
+				}
+			}
+		);
+
+		try {
+			logId = (await db.rrweb.add({
+				data: payload,
+				status: 'sending',
+				timestamp: Date.now(),
+				pageToken: this.config.pageToken
+			})) as number;
+
+			if (response && response.success) {
+				await db.rrweb.delete(logId);
+			} else {
+				await db.rrweb.update(logId, { status: 'failed' });
+			}
+		} catch (error) {
+			console.error('RRWeb save failed:', error);
+
+			if (typeof logId! !== 'undefined') {
+				await db.rrweb.update(logId, {
+					status: 'failed'
+				});
+			}
+		}
+	}
+
+	private async event_saveBatch(events: any[]) {
+		if (events.length == 0) return;
+		const payload = JSON.stringify(events);
+		let logId: number;
+
+		const response = await API.request(
+			import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/telemetry`,
+			{
+				method: 'POST',
+				body: {
+					events: JSON.parse(payload),
+					pageToken: this.config.pageToken
+				}
+			}
+		);
+
+		try {
+			logId = (await db.eventlog.add({
+				data: payload,
+				status: 'sending',
+				timestamp: Date.now(),
+				pageToken: this.config.pageToken
+			})) as number;
+
+			if (response && response.success) {
+				await db.eventlog.delete(logId);
+			} else {
+				await db.eventlog.update(logId, { status: 'failed' });
+			}
+		} catch (error) {
+			console.error('Eventlog save failed:', error);
+
+			if (typeof logId! !== 'undefined') {
+				await db.eventlog.update(logId, {
+					status: 'failed'
+				});
+			}
+		}
+	}
+
+	rrweb_isSyncing = false;
+	async rrweb_syncAllLogs() {
+		// Prevent multiple sync processes from running at once
+		if (this.rrweb_isSyncing) return -1;
+		this.rrweb_isSyncing = true;
+
+		try {
+			// 1. Get all logs from the table
+			// We sort by timestamp to ensure we send data in chronological order
+			const allLogs = await db.rrweb.orderBy('timestamp').toArray();
+
+			console.log(`[Sync] Attempting to send ${allLogs.length} pending batches...`);
+
+			for (const log of allLogs) {
+				try {
+					const response = await API.request(
+						import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/rrweb`,
+						{
+							method: 'POST',
+							body: {
+								events: log.data,
+								pageToken: this.config.pageToken
+							}
+						}
+					);
+
+					console.log(response);
+
+					if (response && response.success) {
+						// 3. Success -> Remove from IndexedDB
+						await db.rrweb.delete(log.id!);
+					} else {
+						// Server returned an error (e.g., 500 or 429)
+						// We update the status to failed and stop this sync cycle
+						await db.rrweb.update(log.id!, { status: 'failed' });
+					}
+				} catch (error) {
+					console.error('[Sync] Network unavailable, will retry later.');
+				}
+			}
+		} catch (err) {
+			console.error('[Sync] Critical error during synchronization:', err);
+		} finally {
+			this.rrweb_isSyncing = false;
+		}
+
+		try {
+			// This counts all records in the 'logs' table
+			return await db.rrweb.count();
+		} catch (err) {
+			console.error('Failed to count pending logs:', err);
+			return 0;
+		}
+	}
+
+	event_isSyncing = false;
+	async eventlog_syncAllLogs() {
+		// Prevent multiple sync processes from running at once
+		if (this.event_isSyncing) return -1;
+		this.event_isSyncing = true;
+
+		try {
+			// 1. Get all logs from the table
+			// We sort by timestamp to ensure we send data in chronological order
+			const allLogs = await db.eventlog.orderBy('timestamp').toArray();
+
+			console.log(`[Sync] Attempting to send ${allLogs.length} pending batches...`);
+
+			for (const log of allLogs) {
+				try {
+					const response = await API.request(
+						import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/telemetry`,
+						{
+							method: 'POST',
+							body: {
+								events: JSON.parse(log.data),
+								pageToken: this.config.pageToken
+							}
+						}
+					);
+
+					if (response && response.success) {
+						// 3. Success -> Remove from IndexedDB
+						await db.eventlog.delete(log.id!);
+					} else {
+						// Server returned an error (e.g., 500 or 429)
+						// We update the status to failed and stop this sync cycle
+						await db.eventlog.update(log.id!, { status: 'failed' });
+					}
+				} catch (error) {
+					console.error('[Sync] Network unavailable, will retry later.');
+				}
+			}
+		} catch (err) {
+			console.error('[Sync] Critical error during synchronization:', err);
+		} finally {
+			this.event_isSyncing = false;
+		}
+
+		try {
+			// This counts all records in the 'logs' table
+			return await db.eventlog.count();
+		} catch (err) {
+			console.error('Failed to count pending logs:', err);
+			return 0;
+		}
+	}
+
+	private debug(type: TestInstanceEventTypeEnum | 'RRWEB', detail: any) {
 		if (!this.config.includeDebugWidget) return;
 		if (!this.debugEl) {
 			const el = document.createElement('div');
 			el.id = 'exam-logger-debug';
+			el.classList.add('rr-ignore');
 			el.style.cssText =
 				'position:fixed;right:12px;bottom:12px;z-index:99999;background:rgba(0,0,0,.75);color:#fff;font:12px system-ui;padding:10px;border-radius:10px;max-width:360px;max-height:200px;overflow:auto';
 			el.innerHTML = `<strong>ExamLogger</strong><ul id="exam-logger-list"></ul>`;
@@ -155,7 +387,6 @@ export default class ExamLogger {
 		while (ul.children.length > 25) ul.removeChild(ul.lastChild!);
 	}
 
-	// --- Event listeners ---
 	private installListeners() {
 		const on = (
 			target: EventTarget,
@@ -166,69 +397,165 @@ export default class ExamLogger {
 			target.addEventListener(type, fn, opts);
 			this.listeners.push([target, type, fn, opts]);
 		};
-
 		['copy', 'cut', 'paste'].forEach((type) => {
 			on(
 				document,
 				type,
 				async (evt: Event) => {
 					const e = evt as ClipboardEvent;
+					const cb = e.clipboardData;
 
-					if (evt.type == 'paste') {
-						const cb = e.clipboardData;
-						const cbData: any = {};
-						if (cb) {
-							// Get all string types
-							for (const type of cb.types) {
-								if (type === 'Files') continue; // skip files here
-								if (type === 'text/html') {
-									cbData['text'] = cb.getData('text');
-									continue;
-								}
-								cbData[type] = cb.getData(type);
-							}
+					const isTipTap = this.isTipTap(e.target as HTMLElement);
 
-							cbData['text'] = cb.getData('text');
+					if (!cb) {
+						this.record(TestInstanceEventTypeEnum.CLIPBOARD, {
+							type: e.type,
+							isTipTap: isTipTap
+						});
+						return;
+					}
 
-							// Get files with raw bytes
-							const filesWithBytes: { file: File; bytes: string }[] = [];
+					let capturedText = '';
+					let capturedHtml = '';
 
-							for (const item of cb.items) {
-								if (item.kind === 'file') {
-									const file = item.getAsFile();
-									if (file) {
-										const bytes = await file.arrayBuffer();
-										filesWithBytes.push({
-											file,
-											bytes: btoa(String.fromCharCode(...new Uint8Array(bytes)))
-										});
-									}
-								}
-							}
+					if (type === 'paste') {
+						// For paste, we read directly from the clipboard buffer
+						capturedText = cb?.getData('text/plain') || '';
+						capturedHtml = cb?.getData('text/html') || '';
+					} else {
+						// For copy/cut, we read the current UI selection
+						const selection = window.getSelection();
+						if (selection) {
+							capturedText = selection.toString();
 
-							if (filesWithBytes.length > 0) {
-								cbData['Files'] = filesWithBytes;
+							// To get HTML, we clone the range into a temporary div
+							if (selection.rangeCount > 0) {
+								const container = document.createElement('div');
+								container.appendChild(selection.getRangeAt(0).cloneContents());
+								capturedHtml = container.innerHTML;
 							}
 						}
-
-						this.record(TestInstanceEventTypeEnum.CLIPBOARD, {
-							type: evt.type,
-							clipboardData: cbData
-						});
-					} else {
-						this.record(TestInstanceEventTypeEnum.CLIPBOARD, {
-							type: evt.type
-						});
 					}
+
+					this.record(TestInstanceEventTypeEnum.CLIPBOARD, {
+						type: e.type,
+						isTipTap: isTipTap,
+						content: capturedHtml || capturedText || ''
+					});
+					return;
 				},
 				true
 			);
 		});
+		on(
+			document,
+			'contextmenu',
+			() => {
+				this.record(TestInstanceEventTypeEnum.CONTEXTMENU, {});
+			},
+			true
+		);
+		on(
+			document,
+			'dragstart',
+			(evt: Event) => {
+				const e = evt as DragEvent;
+				const target = (e.target as HTMLElement).parentNode as HTMLElement;
+				const isTipTap = this.isTipTap(target);
 
-		on(document, 'contextmenu', () => this.record(TestInstanceEventTypeEnum.CONTEXTMENU, {}), true);
-		on(document, 'selectstart', () => this.record(TestInstanceEventTypeEnum.SELECTSTART, {}), true);
-		on(document, 'dragstart', () => this.record(TestInstanceEventTypeEnum.DRAGSTART, {}), true);
-		on(document, 'drop', (e: Event) => this.record(TestInstanceEventTypeEnum.DROP, {}), true);
+				let content = '';
+
+				// Student copies content
+				const selection = window.getSelection();
+				if (selection) {
+					content = selection.toString();
+				}
+
+				this.record(TestInstanceEventTypeEnum.DRAGSTART, {
+					type: e.type,
+					isTipTap: isTipTap,
+					content: content
+				});
+			},
+			true
+		);
+		on(
+			document,
+			'drop',
+			(evt: Event) => {
+				const e = evt as DragEvent;
+				const isTipTap = this.isTipTap(e.target as HTMLElement);
+
+				// Student inserts content
+				const content =
+					e.dataTransfer?.getData('text/html') || e.dataTransfer?.getData('text/plain') || '';
+
+				this.record(TestInstanceEventTypeEnum.DROP, {
+					type: e.type,
+					isTipTap: isTipTap,
+					content: content
+				});
+			},
+			true
+		);
+
+		on(window, 'beforeprint', () => this.record(TestInstanceEventTypeEnum.PRINT, {}));
+		on(document, 'visibilitychange', () => {
+			if (document.visibilityState === 'hidden') {
+				this.record(TestInstanceEventTypeEnum.TABHIDDEN, {}, true);
+			} else {
+				this.record(TestInstanceEventTypeEnum.TABVISIBLE, {});
+			}
+		});
+		on(window, 'blur', () => this.record(TestInstanceEventTypeEnum.BLUR, {}));
+		on(window, 'focus', () => this.record(TestInstanceEventTypeEnum.FOCUS, {}));
+		on(document, 'fullscreenchange', () =>
+			this.record(TestInstanceEventTypeEnum.FULLSCREEN, {
+				isFullscreen: !!document.fullscreenElement
+			})
+		);
+		let resizeTimer: any = null;
+		on(window, 'resize', () => {
+			clearTimeout(resizeTimer);
+			resizeTimer = setTimeout(
+				() =>
+					this.record(TestInstanceEventTypeEnum.RESIZE, {
+						iw: window.innerWidth,
+						ih: window.innerHeight,
+						ow: window.outerWidth,
+						oh: window.outerHeight
+					}),
+				150
+			);
+		});
+
+		on(window, 'hide', () => {
+			this.record(TestInstanceEventTypeEnum.HIDE, {}, true);
+		});
+		on(window, 'unload', () => {
+			this.record(TestInstanceEventTypeEnum.UNLOAD, {}, true);
+		});
+		on(window, 'pagehide', () => {
+			this.record(TestInstanceEventTypeEnum.PAGEHIDE, {}, true);
+		});
+
+		on(window, 'online', () =>
+			this.record(TestInstanceEventTypeEnum.NETWORK, { status: 'online' })
+		);
+		on(window, 'offline', () =>
+			this.record(TestInstanceEventTypeEnum.NETWORK, { status: 'offline' })
+		);
+
+		on(document, 'compositionstart', () =>
+			this.record(TestInstanceEventTypeEnum.COMPOSITION, {
+				status: 'start'
+			})
+		);
+		on(document, 'compositionend', () =>
+			this.record(TestInstanceEventTypeEnum.COMPOSITION, {
+				status: 'end'
+			})
+		);
 
 		const watched = new Set([
 			'c',
@@ -255,7 +582,7 @@ export default class ExamLogger {
 				const e = evt as KeyboardEvent;
 				console.log(e.key);
 				const key = e.key.toLowerCase();
-				if ((e.ctrlKey || e.metaKey) && watched.has(key)) {
+				if ((e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) && watched.has(key)) {
 					this.record(TestInstanceEventTypeEnum.SHORTCUT, {
 						key,
 						ctrl: e.ctrlKey,
@@ -268,52 +595,24 @@ export default class ExamLogger {
 			},
 			true
 		);
-
-		on(window, 'beforeprint', () => this.record(TestInstanceEventTypeEnum.PRINT, {}));
-		on(window, 'afterprint', () => this.record(TestInstanceEventTypeEnum.PRINT, {}));
-
-		on(document, 'visibilitychange', () => {
-			if (document.visibilityState === 'hidden') {
-				const openMs =
-					this.visStart == null ? null : Math.max(0, performance.now() - this.visStart);
-				this.record(TestInstanceEventTypeEnum.TABHIDDEN, { openMs });
-				this.visStart = null;
-				this.maybeFlush(true);
-			} else {
-				this.visStart = performance.now();
-				this.record(TestInstanceEventTypeEnum.TABVISIBLE, {});
-			}
-		});
-
-		on(window, 'blur', () => this.record(TestInstanceEventTypeEnum.BLUR, {}));
-		on(window, 'focus', () => this.record(TestInstanceEventTypeEnum.FOCUS, {}));
-		on(document, 'fullscreenchange', () =>
-			this.record(TestInstanceEventTypeEnum.FULLSCREEN, {
-				isFullscreen: !!document.fullscreenElement
-			})
-		);
-
-		let resizeTimer: any = null;
-		on(window, 'resize', () => {
-			clearTimeout(resizeTimer);
-			resizeTimer = setTimeout(
-				() =>
-					this.record(TestInstanceEventTypeEnum.RESIZE, {
-						w: window.innerWidth,
-						h: window.innerHeight
-					}),
-				150
-			);
-		});
-
-		on(window, TestInstanceEventTypeEnum.HIDE, () => this.maybeFlush(true));
-		on(window, TestInstanceEventTypeEnum.UNLOAD, () => this.maybeFlush(true));
 	}
-
 	private removeListeners() {
 		for (const [target, type, fn, opts] of this.listeners) {
 			target.removeEventListener(type, fn, opts);
 		}
 		this.listeners = [];
+	}
+
+	private isTipTap(el: HTMLElement): boolean {
+		if (el.nodeName == 'HTML') {
+			return false;
+		}
+		if (el.classList.contains('tiptap')) {
+			return true;
+		}
+		if (el.parentNode) {
+			return this.isTipTap(el.parentNode as HTMLElement);
+		}
+		return false;
 	}
 }

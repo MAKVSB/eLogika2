@@ -59,8 +59,8 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 					},
 					{
 						accessorKey: 'startedAt',
-						columnName: 'StartedAt',
-						header: 'StartedAt',
+						columnName: m.test_instance_time(),
+						header: m.test_instance_time(),
 						cell: ({ row }) =>
 							renderComponent(DataTableDate, {
 								dateTime: row.original.startedAt
@@ -104,6 +104,7 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 								courseItemId: row.original.courseItemId,
 								testId: row.original.testId,
 								selected: row.original.selected,
+								resultId: row.original.id,
 								meta: column.columnDef.meta
 							});
 						},

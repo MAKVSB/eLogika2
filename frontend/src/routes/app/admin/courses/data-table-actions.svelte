@@ -11,7 +11,7 @@
 		<span>{m.edit()}</span>
 	</Button>
 
-	<Button variant="outline" class="relative" href="{base}/app/{id}/tutor/course/clone">
+	<Button variant="outline" class="relative" href="{base}/app/admin/courses/{id}/clone">
 		<span>{m.clone()}</span>
 	</Button>
 </div>

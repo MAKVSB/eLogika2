@@ -3,7 +3,6 @@ package handlers
 import (
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
-	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/chapters/dtos"
 	"elogika.vsb.cz/backend/modules/common"
@@ -12,6 +11,7 @@ import (
 	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Newly created chapter
@@ -61,64 +61,55 @@ func ChapterMove(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		}
 	}
 
-	transaction := initializers.DB.Begin()
+	chapterSrv := services.NewChapterService(repositories.NewChapterRepository())
 
-	chapterRepo := repositories.NewChapterRepository()
-	chapterService := services.NewChapterService(chapterRepo)
-	movingChapter, err := chapterService.GetChapterByID(transaction, params.CourseID, params.ChapterID, userRole, nil, true, nil)
-	if err != nil {
-		transaction.Rollback()
+	var parentId *uint
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		movingChapter, err := chapterSrv.GetChapterByID(tx, params.CourseID, params.ChapterID, userRole, nil, true, nil)
+		if err != nil {
+			return err
+		}
+		parentId = movingChapter.ParentID
+		swapWithChapter, err := chapterSrv.GetNextInOrder(tx, params.CourseID, *movingChapter.ParentID, params.Direction, movingChapter.Order)
+		if err != nil {
+			return err
+		}
+
+		swapWithChapterOrder := swapWithChapter.Order
+		movingChapterOrder := movingChapter.Order
+
+		if err := tx.
+			Model(&swapWithChapter).
+			Update("order", movingChapterOrder).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update chapter (1)",
+			}
+		}
+
+		if err := tx.
+			Model(&movingChapter).
+			Update("order", swapWithChapterOrder).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update chapter (2)",
+			}
+		}
+
+		return nil
+	}); err != nil {
 		return err
 	}
-	swapWithChapter, err := chapterRepo.GetNextInOrder(transaction, params.CourseID, *movingChapter.ParentID, params.Direction, movingChapter.Order)
+
+	resultChapters, err := chapterSrv.ListChildChapters(initializers.DB, parentId)
 	if err != nil {
-		transaction.Rollback()
 		return err
-	}
-
-	swapWithChapterOrder := swapWithChapter.Order
-	movingChapterOrder := movingChapter.Order
-
-	if err := transaction.
-		Model(&swapWithChapter).
-		Update("order", movingChapterOrder).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update chapter (1)",
-		}
-	}
-
-	if err := transaction.
-		Model(&movingChapter).
-		Update("order", swapWithChapterOrder).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update chapter (2)",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
-	}
-
-	var resultChapters []models.Chapter
-	if err := initializers.DB.Where("parent_id", movingChapter.ParentID).Find(&resultChapters).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch chapter order",
-		}
 	}
 
 	// Convert to DTOs
 	dtoList := make([]dtos.ChapterListItemDTO, len(resultChapters))
 	for i, c := range resultChapters {
-		dtoList[i] = dtos.ChapterListItemDTO{}.From(&c)
+		dtoList[i] = dtos.ChapterListItemDTO{}.From(c)
 	}
 
 	c.JSON(200, ChapterMoveResponse{

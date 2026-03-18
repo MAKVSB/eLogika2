@@ -14,17 +14,23 @@
 	import { API } from '$lib/services/api.svelte';
 	import { base } from '$app/paths';
 	import { DataTableSearchParams } from '$lib/api_types_static';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let {
 		mode,
 		courseId,
 		parentId,
-		canGroup = false
+		canGroup = false,
+		isManagable = true
 	}: {
 		mode: StudyFormEnum;
 		parentId?: number;
 		courseId: string;
 		canGroup: boolean;
+		isManagable?: boolean;
 	} = $props();
 
 	let data: CourseItemDTO[] = $state([]);
@@ -38,8 +44,10 @@
 			clickEventHandler: async (event: string, id: number) => {
 				switch (event) {
 					case 'delete':
-						if (!confirm('Course item will be deleted permanently.')) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm('Course item will be deleted permanently.')) {
+								return;
+							}
 						}
 						API.request<any, Blob>(
 							`/api/v2/courses/${page.params.courseId}/items/${id}`,
@@ -98,17 +106,20 @@
 	{#if canGroup}
 		<Button
 			href={`${base}/app/${courseId}/tutor/courseitems/0?studyForm=${mode}&type=${CourseItemTypeEnum.GROUP}${parentId ? `&parentId=${parentId}` : ''}`}
+			disabled={!isManagable}
 		>
 			{m.course_add_group()}
 		</Button>
 	{/if}
 	<Button
 		href={`${base}/app/${courseId}/tutor/courseitems/0?studyForm=${mode}&type=${CourseItemTypeEnum.ACTIVITY}${parentId ? `&parentId=${parentId}` : ''}`}
+		disabled={!isManagable}
 	>
 		{m.course_add_activity()}
 	</Button>
 	<Button
 		href={`${base}/app/${courseId}/tutor/courseitems/0?studyForm=${mode}&type=${CourseItemTypeEnum.TEST}${parentId ? `&parentId=${parentId}` : ''}`}
+		disabled={!isManagable}
 	>
 		{m.course_add_test()}
 	</Button>

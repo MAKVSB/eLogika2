@@ -12,6 +12,7 @@ import (
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert new support ticket
@@ -50,8 +51,6 @@ func SupportTicketInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 		return err
 	}
 
-	transaction := initializers.DB.Begin()
-
 	ticket := &models.SupportTicket{
 		Name:        reqData.Name,
 		Content:     reqData.Content,
@@ -60,34 +59,29 @@ func SupportTicketInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 		URL:         reqData.URL,
 	}
 
-	if err := transaction.Save(&ticket).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to save ticket",
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		if err := tx.Save(&ticket).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to save ticket",
+			}
 		}
-	}
 
-	err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.Content, &ticket, "ContentFiles")
-	if err != nil {
-		transaction.Rollback()
+		err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.Content, &ticket, "ContentFiles")
+		if err != nil {
+			return err
+		}
+
+		if err := tx.Save(&ticket).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update support ticket",
+			}
+		}
+
+		return nil
+	}); err != nil {
 		return err
-	}
-
-	if err := transaction.Save(&ticket).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update support ticket",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
 	}
 
 	isAdmin := userRole == enums.CourseUserRoleAdmin && userData.Type == enums.UserTypeAdmin

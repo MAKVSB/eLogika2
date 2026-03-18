@@ -17,6 +17,7 @@
 	import GlobalState from '$lib/shared.svelte';
 	import { TemplateInsertRequestSchema } from '$lib/schemas';
 	import { toast } from 'svelte-sonner';
+	import PreviewButton from './PreviewButton.svelte';
 
 	let courseId = $derived<string | null>(page.params.courseId);
 	let { data } = $props();
@@ -81,6 +82,10 @@
 	}
 </script>
 
+{#snippet CustomButton()}
+	<PreviewButton courseId={page.params.courseId} {form}></PreviewButton>
+{/snippet}
+
 {#await data.template}
 	<Pageloader></Pageloader>
 {:then staticResourceData}
@@ -92,8 +97,13 @@
 			</b>
 		</h1>
 	</div>
-	<Form.Root bind:form onsubmit={handleSubmit} isCreating={data.creating}>
-		<div class="flex flex-col gap-4 p-2 my-4">
+	<Form.Root
+		bind:form
+		onsubmit={handleSubmit}
+		isCreating={data.creating}
+		additionalButtons={CustomButton}
+	>
+		<div class="my-4 flex flex-col gap-4 p-2">
 			<div class="grid grid-cols-12 gap-4">
 				<Form.TextInput
 					title={m.template_title()}

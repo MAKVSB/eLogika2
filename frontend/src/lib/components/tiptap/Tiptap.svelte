@@ -21,7 +21,12 @@
 	import TextAlign from '@tiptap/extension-text-align';
 	import { toast } from 'svelte-sonner';
 	import { cn, type WithElementRef, type WithoutChildren } from '$lib/utils.js';
-	import type { ChangeEventHandler, FullAutoFill, HTMLAttributes } from 'svelte/elements';
+	import type {
+		ChangeEventHandler,
+		EventHandler,
+		FullAutoFill,
+		HTMLAttributes
+	} from 'svelte/elements';
 	import type { Readable } from 'svelte/store';
 	import Menu from './menu/menu.svelte';
 	import { TipTapDefaultContent } from '$lib/constants';
@@ -50,6 +55,7 @@
 
 		'on:change'?: ChangeEventHandler<HTMLTextAreaElement> | undefined | null;
 		onchange?: ChangeEventHandler<HTMLTextAreaElement> | undefined | null;
+		onblur?: EventHandler<any> | undefined | null;
 
 		'bind:value'?: any;
 
@@ -66,14 +72,15 @@
 		enableFileUpload = true,
 		enabledExtensions = ['all'],
 		enableFileLink = false,
+		onblur,
 		...restProps
 	}: WithoutChildren<WithElementRef<TipTapAttributes>> = $props();
 
 	let editor = $state() as Readable<Editor>;
 	let isUpdatingFromOutside = false;
 
-	let lowlightInstance = createLowlight(LLCommon)
-	lowlightInstance.register("latex", latexHighlight)
+	let lowlightInstance = createLowlight(LLCommon);
+	lowlightInstance.register('latex', latexHighlight);
 
 	async function uploadFile(file: File): Promise<FileUploadResponse> {
 		const formData = new FormData();
@@ -235,7 +242,7 @@
 				}),
 				CodeBlockLowlight.configure({
 					lowlight: lowlightInstance,
-					defaultLanguage: "latex",
+					defaultLanguage: 'latex'
 				}),
 				TipTapImage
 			],
@@ -245,7 +252,10 @@
 					value = editor.getJSON();
 				}
 			},
-			editable: !disabled
+			editable: !disabled,
+			onBlur: () => {
+				onblur?.(null);
+			}
 		});
 	});
 

@@ -40,8 +40,12 @@
 	"menu_tutor_categories": "Správa kategorií",
 	"conjunctions_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=NC": "Nutná konjunkce",
 				"value=SC": "Postačující konjunkce",
@@ -53,8 +57,12 @@
 	],
 	"conjunctions_enum_description": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=NC": "Pouze otázky, které používají všechny vybrané kroky a žádné jiné",
 				"value=SC": "Pouze otázky, které používají všechny vybrané kroky a případně i další",
@@ -99,8 +107,12 @@
 	"answer_add": "Přidat odpověď",
 	"block_category_filter_steps_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=ALL": "Všechny otázky",
 				"value=S": "Vybrané kroky",
@@ -139,8 +151,12 @@
 	"template_loading": "Načítání dat pro tvorbu šablony",
 	"study_form_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=FULLTIME": "Prezenční",
 				"value=COMBINED": "Kombinované",
@@ -154,7 +170,7 @@
 	"category_steps": "Kroky",
 	"chapter_subchapter_add": "Přidat pod-kapitolu",
 	"chapter_parent": "Nadřazená kapitola",
-	"chapter_subchapters": "Pod-kapitola",
+	"chapter_subchapters": "Pod-kapitoly",
 	"table_changes_instant": "Úpravy provedené v této tabulce jsou ukládány okamžitě",
 	"template_add": "Přidat šablonu",
 	"template_block_count": "Počet bloků",
@@ -181,8 +197,12 @@
 	"template_block_section_choose_category": "Vyber kategorii",
 	"question_format_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=ABCD": "Výběr odpovědí",
 				"value=OPEN": "Otevřená otázka"
@@ -191,8 +211,12 @@
 	],
 	"answer_distribution_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=EXACTLY_ONE_CORRECT": "Právě 1 správná",
 				"value=MINIMUM_ONE_CORRECT": "Alespoň 1 správná",
@@ -208,8 +232,12 @@
 	"question_assignment": "Text otázky",
 	"question_type_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=EXAM": "Hlavní",
 				"value=PRACTISE": "Cvičná",
@@ -221,8 +249,12 @@
 	"menu_student_tests": "Napsat test",
 	"class_type_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=P": "Přednáška",
 				"value=C": "Cvičení",
@@ -233,8 +265,12 @@
 	],
 	"week_day_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=1": "Pondělí",
 				"value=2": "Úterý",
@@ -256,8 +292,12 @@
 	],
 	"week_parity_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=BOTH": "Každý týden",
 				"value=EVEN": "Sudé týdny",
@@ -268,8 +308,12 @@
 	],
 	"semester_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=SUMMER": "Letní",
 				"value=WINTER": "Zimní",
@@ -279,8 +323,12 @@
 	],
 	"test_instance_state_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=READY": "Připravený",
 				"value=ACTIVE": "Aktivní",
@@ -292,8 +340,12 @@
 	],
 	"user_type_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=NORMAL": "Normální",
 				"value=ADMIN": "Administrátor",
@@ -303,8 +355,12 @@
 	],
 	"course_item_type_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=GROUP": "Skupina",
 				"value=TEST": "Test",
@@ -315,8 +371,12 @@
 	],
 	"test_instance_event_type_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=PAGELOAD": "Načtení stránky",
 				"value=NETWORKERROR": "Chyba sítě",
@@ -337,16 +397,22 @@
 				"value=TABHIDDEN": "Zavření záložky",
 				"value=PRINTSCREEN": "Printscreen",
 				"value=SHORTCUT": "Klávenová zkratka",
-				"value=QUESTIONUPDATE": "Odpověď upravena",
-				"value=QUESTIONSWITCHED": "Odpověď změněna",
+				"value=ANSWERCHANGED": "Odpověď upravena",
+				"value=QUESTIONSWITCHED": "Otázka změněna",
+				"value=TESTOPENREQUEST": "Test otevřen",
+				"value=SESSIONCLASH": "Přístup z neaktivní session",
 				"value=*": "{value}"
 			}
 		}
 	],
 	"course_user_role_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=ADMIN": "Administrátor",
 				"value=SECRETARY": "Tajemník",
@@ -440,8 +506,12 @@
 	"course_item_tries": "Počet pokusů",
 	"yes_no": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=true": "Ano",
 				"value=false": "Ne"
@@ -466,7 +536,7 @@
 	"courseitem_maxattempts": "Maximální počet pokusů",
 	"courseitem_allownegative": "Započítávat negativní výsledky",
 	"points_total": "Celkem\n",
-	"courseitem_max_points": "Minimální počet bodů",
+	"courseitem_max_points": "Maximum bodů",
 	"courseitem_group_pick_max": "Maximální počet volitelných aktivit",
 	"courseitem_name": "Název",
 	"result_selected": "Započítáno",
@@ -480,8 +550,12 @@
 	"courseitem_group_pick_min": "Minimální počet volitelných aktivit",
 	"evaluate_by_attempt_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=BEST": "Nejlepší",
 				"value=LAST": "Poslední",
@@ -495,7 +569,7 @@
 	"courseitem_group_test_show_test_tooltip": "Po ukončení testu zobrazí studentovi při revizi texty otázek a odpovědí.",
 	"courseitem_group_test_show_correctness_tooltip": "Po ukončení testu ukáže studentovi správné odpovědi. Nemá žádný efekt, pokud není zapnuto \"Zobrazit obsah testu\".",
 	"courseitem_group_test_offline_tooltip": "Povolí studentům předem stáhnout test a vyplnit jej bez nutnosti připojení k internetu. (Neimplementováno).",
-	"courseitem_group_test_ispaper_tooltip": "Vypne možnost generovat test studentem. Také zobrazí naskenovaný obrázek testu a extrahované data.",
+	"courseitem_group_test_ispaper_tooltip": "Vypne možnost generovat test studentem. Také zobrazí naskenovaný obrázek testu a extrahované data pokud byl využit recognizer.",
 	"courseitem_group_test_show_results_tooltip": "Zobrazí výsledky testu již během aktivního termínu. Studenti nemusí čekat na konec aktivního termínu pro zjištění výsledků.",
 	"filter_category": "Filtrovat podle kategorie",
 	"courseite_group_test_show_correctness": "Zobrazit správnost odpovědí",
@@ -504,8 +578,12 @@
 	"menu_tutor_courseitems": "Správa testů a aktivit",
 	"print_test": [
 		{
-			"declarations": ["input type"],
-			"selectors": ["type"],
+			"declarations": [
+				"input type"
+			],
+			"selectors": [
+				"type"
+			],
 			"match": {
 				"type=single": "Vytisknout test",
 				"type=*": "Vytisknout testy"
@@ -514,8 +592,12 @@
 	],
 	"test_reevaluate": [
 		{
-			"declarations": ["input type"],
-			"selectors": ["type"],
+			"declarations": [
+				"input type"
+			],
+			"selectors": [
+				"type"
+			],
 			"match": {
 				"type=single": "Přehodnotit test",
 				"type=*": "Přehodnotit testy"
@@ -525,7 +607,7 @@
 	"print_test_printanswersheets": "Tisknout odpovědníky",
 	"print_test_separateanswersheets": "Odpovědník na samostatném listu",
 	"tests_generate": "Generovat testy",
-	"test_instance_create": "Vytvořit instanci",
+	"test_instance_create": "Přidat řešitele",
 	"test_generate_signed": "Pro přihlášené studenty",
 	"template_block_allowemptyanswers": "Povolit prázdné odpovědi",
 	"template_block_allowemptyanswers_tooltip": "Neaplikuje mínusové body pokud student neodpoví na otázku (všechny boxy prázdné, nebo všechny boxy plné) ",
@@ -534,7 +616,7 @@
 	"class_import_code": "Kód třídy",
 	"test_instance_state": "Stav",
 	"test_instance_form": "Forma",
-	"test_instance_time": "Čas",
+	"test_instance_time": "Čas spuštění",
 	"test_instance_points": "Body",
 	"test_print_settings": "Nastavení tisku",
 	"question_answer_count_set": "Nastavit",
@@ -565,8 +647,12 @@
 	"test_instance_continue": "Pokračovat v pokusu",
 	"testinstance_editor_recognizer_toggle": [
 		{
-			"declarations": ["input open"],
-			"selectors": ["open"],
+			"declarations": [
+				"input open"
+			],
+			"selectors": [
+				"open"
+			],
 			"match": {
 				"open=true": "Skrýt skenované dokumenty",
 				"open=false": "Zobrazit skenované dokumenty"
@@ -595,8 +681,12 @@
 	"user_password_reset_newrepeat": "Nové heslo znovu",
 	"test_instance_form_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=OFFLINE": "Papírový test",
 				"value=ONLINE": "Online test",
@@ -659,8 +749,12 @@
 	"menu_tutor_announcements": "Upozornění",
 	"rounding_mode_enum": [
 		{
-			"declarations": ["input value"],
-			"selectors": ["value"],
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
 			"match": {
 				"value=NOROUNDING": "Nezaokrouhlovat",
 				"value=ROUND": "Zaokrouhlit",
@@ -683,8 +777,12 @@
 	"course_description": "Popis kurzu",
 	"color": [
 		{
-			"declarations": ["input color"],
-			"selectors": ["color"],
+			"declarations": [
+				"input color"
+			],
+			"selectors": [
+				"color"
+			],
 			"match": {
 				"color=red": "Červená",
 				"color=green": "Zelená",
@@ -729,5 +827,139 @@
 	"fileupload_filetype_notallowed": "Typ souboru není povolen",
 	"fileupload_dragndrop": "Přetáhněte soubory, nebo klikněte a vyberte",
 	"questions_add": "Přidat otázku",
-	"courseitem": "Test/Aktivita"
+	"courseitem": "Test/Aktivita",
+	"points": "Body",
+	"term": "Termín",
+	"course_item_createdByRole": "Vytvořil",
+	"print_test_ordering": "Pořadí tisku",
+	"print_order_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=JOINEDTIME": "Čas přihlášení",
+				"value=ALPHABET": "Abecedně",
+				"value=*": "{value}"
+			}
+		}
+	],
+	"term_leave_multi_mode_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=REQUIREMENTS_NOT_MET": "Nesplnili požadavky",
+				"value=POINTS_BELOW": "Získali pod "
+			}
+		}
+	],
+	"term_signout_running": "Ohlašování",
+	"term_signout_multi": "Odhlásit",
+	"term_signout_multi_points": "bodů",
+	"term_signout_multi_header": "Odhlásit studenty kteří:",
+	"warning_question_may_be_used": "Tato otázka mohla již být použita v testu. \nUložení bez vytvoření nové verze upraví již existující testy a může pozměnit jejich ohodnocení",
+	"courseitem_group_test_rrweb": "Nahrávat záznam",
+	"courseitem_group_test_rrweb_tooltip": "Nahrává přesný záznam chování studenta v testu",
+	"recipient_entity_type_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=USER": "Uživatel",
+				"value=CLASS": "Třída",
+				"value=COURSE": "Kurz"
+			}
+		}
+	],
+	"email_recipient_modal_entitytype": "Typ příjemce",
+	"email_modal_select_course": "Vyber kurz",
+	"email_modal_select_class": "Vyber třídu",
+	"email_modal_username": "Uživatelské jméno",
+	"email_modal_search": "Vyhledat",
+	"email_modal_add": "Přidat",
+	"email_modal_add_close": "Přidat a zavřít okno",
+	"email_recipient": "Příjemce",
+	"email_status": "Stav odeslání",
+	"email_recipients": "Příjemci",
+	"email_status_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=NEW": "Přidán",
+				"value=PENDING": "Čeká",
+				"value=PROCESSING": "Probíhá zpracování",
+				"value=SENT": "Odesláno",
+				"value=FAILED": "Odeslání selhalo",
+				"value=DELETED": "Smazán"
+			}
+		}
+	],
+	"menu_tutor_emails": "Emailové zprávy",
+	"class_btn_contant": "Kontaktovat",
+	"test_started_at": "Spuštěno v",
+	"email_send": "Napsat zprávu",
+	"email_subject": "Předmět",
+	"email_scheduled_for": "Naplánovat odeslání",
+	"email_body": "Obsah",
+	"email_recipient_add": "Přidat příjemce",
+	"email_recipient_modal_title": "Přidat příjemce",
+	"email_last_try": "Poslední pokus odeslání",
+	"test_active_until": "Aktivní do",
+	"activity_instance_expectation": "Očekávaný výsledek",
+	"activity_instance_assignment": "Zadání",
+	"activity_editable_until": "Upravitelné do",
+	"activity_instance_assignment_missing": "Zadání není vloženo",
+	"attempts_left": "Zbývá pokusů",
+	"activities_submitted": "Odevzdané aktivity",
+	"activity_submit": "Odevzdat aktivitu",
+	"activity_modify": "Upravit",
+	"test_title_listing": "Test",
+	"activity_title_listing": "Aktivita",
+	"activities_available": "Aktivity k odevzdání",
+	"testinstance_tabs_recording": "Nahrávka relace",
+	"activity_instance_submission": "Vypracování",
+	"testwriter_test_finished_limit": "Časový limit pro tento test byl {x} minut.",
+	"testwriter_test_finished_close": "Nyní můžete zavřít okno. Výsledky jsou dostupné v aplikaci eLogika",
+	"testwriter_test_ready_startbtn": "Započít test",
+	"testwriter_test_ready_timelimit": "Časový limit testu je {x} minut",
+	"testwriter_test_ready": "Test je připraven",
+	"testwriter_test_finished": "Test je dokončen",
+	"activity_instance_points": "Body (Min: {min}, Max: {max})",
+	"activity_title": "Jméno aktivity",
+	"academic_years": "Akademické roky",
+	"attachment_label": "Titulek",
+	"attachment": "Příloha",
+	"file_download": "Stáhnout soubor",
+	"file_delete": "Smazat soubor",
+	"attachment_source": "Cesta",
+	"created_at": "Vytvořeno v",
+	"updated_at": "Upraveno v",
+	"questions": "Otázky",
+	"role": "Role",
+	"role_no_available": "Žádná role není dostupná",
+	"email_no_events": "Žádné eventy nejsou dostupné",
+	"emails_recipient_retry": "Obnovit odesílání",
+	"term_tutor_sign_in": "Přihlásit studenta",
+	"profile": "Profil",
+	"refresh_user_data": "Obnovit uživatelská data a oprávnění",
+	"template_preview_title": "Náhled šablony",
+	"template_preview_nodata": "Načtení dat generátoru testů se nezdařilo",
+	"template_preview": "Náhled"
 }

@@ -11,13 +11,13 @@ type TestInstanceDTO struct {
 	ID uint `json:"id"`
 
 	State     enums.TestInstanceStateEnum `json:"state"`
-	StartedAt time.Time                   `json:"startedAt"`
-	EndedAt   time.Time                   `json:"endedAt"`
-	EndsAt    time.Time                   `json:"endsAt"`
+	StartedAt *time.Time                  `json:"startedAt,omitempty"`
+	EndedAt   *time.Time                  `json:"endedAt,omitempty"`
+	EndsAt    *time.Time                  `json:"endsAt,omitempty"`
 
 	Group string `json:"group"`
 
-	Questions     []TestInstanceQuestionDTO `json:"questions,omitempty"`
+	Questions     []TestInstanceQuestionDTO `json:"questions"`
 	QuestionCount uint                      `json:"questionCount"`
 	TimeLimit     uint                      `json:"timeLimit"`
 
@@ -35,25 +35,23 @@ type TestInstanceDTO struct {
 	ShowCorrectness bool `json:"showCorrectness"`
 
 	RecognizerFiles []FileDTO `json:"recognizerFiles"`
+	SessionToken    string    `json:"sessionToken"`
+	SessionTokens   []string  `json:"sessionTokens"`
+	RecordSession   bool      `json:"recordSession"`
 }
 
 func (m TestInstanceDTO) From(
 	d *models.TestInstance,
 	isTutor bool,
 ) TestInstanceDTO {
-	showResults := true
+	showResults := false
 	showCorrectness := d.CourseItem.TestDetail.ShowCorrectness
 	showTestContent := false
 	showLayout := d.CourseItem.TestDetail.IsPaper
 
-	if !d.CourseItem.TestDetail.ShowResults {
-		if d.Term.ActiveTo.After(time.Now()) {
-			showResults = false
-		}
-	}
-
 	if d.State == enums.TestInstanceStateFinished {
 		showTestContent = d.CourseItem.TestDetail.ShowTest
+		showResults = true
 	}
 
 	if d.State == enums.TestInstanceStateActive {
@@ -80,6 +78,12 @@ func (m TestInstanceDTO) From(
 		TimeLimit:     d.CourseItem.TestDetail.TimeLimit,
 		Participant:   TestParticipantDTO{}.From(d.Participant),
 		Group:         d.Test.Group,
+		SessionToken:  d.LastSessionToken,
+		RecordSession: d.CourseItem.TestDetail.RRWeb,
+	}
+
+	if isTutor {
+		dto.SessionTokens = d.SessionTokens
 	}
 
 	if showLayout || showTestContent {

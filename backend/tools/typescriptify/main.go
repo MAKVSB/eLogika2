@@ -14,38 +14,24 @@ import (
 
 	"elogika.vsb.cz/backend/modules/common/enums"
 
-	categoryHandlers "elogika.vsb.cz/backend/modules/categories/handlers"
-
-	chapterHandlers "elogika.vsb.cz/backend/modules/chapters/handlers"
-
-	courseHandlers "elogika.vsb.cz/backend/modules/courses/handlers"
-
-	questionHandlers "elogika.vsb.cz/backend/modules/questions/handlers"
-
-	courseItemsHandlers "elogika.vsb.cz/backend/modules/course_items/handlers"
-
-	templateHandlers "elogika.vsb.cz/backend/modules/templates/handlers"
-
-	userHandlers "elogika.vsb.cz/backend/modules/users/handlers"
-
-	termsHandlers "elogika.vsb.cz/backend/modules/course_item_terms/handlers"
-
-	testHandlers "elogika.vsb.cz/backend/modules/tests/handlers"
-	testHelpers "elogika.vsb.cz/backend/modules/tests/helpers"
-
-	classHandlers "elogika.vsb.cz/backend/modules/classes/handlers"
-
-	printHandlers "elogika.vsb.cz/backend/modules/print/handlers"
-
 	activityHandlers "elogika.vsb.cz/backend/modules/activities/handlers"
-
-	fileHandlers "elogika.vsb.cz/backend/modules/files/handlers"
-
-	exportHandlers "elogika.vsb.cz/backend/modules/export/handlers"
-
 	announcementHandlers "elogika.vsb.cz/backend/modules/announcements/handlers"
 	autobonusHandlers "elogika.vsb.cz/backend/modules/autobonus/handlers"
+	categoryHandlers "elogika.vsb.cz/backend/modules/categories/handlers"
+	chapterHandlers "elogika.vsb.cz/backend/modules/chapters/handlers"
+	classHandlers "elogika.vsb.cz/backend/modules/classes/handlers"
+	termsHandlers "elogika.vsb.cz/backend/modules/course_item_terms/handlers"
+	courseItemsHandlers "elogika.vsb.cz/backend/modules/course_items/handlers"
+	courseHandlers "elogika.vsb.cz/backend/modules/courses/handlers"
+	emailHandlers "elogika.vsb.cz/backend/modules/emails/handlers"
+	exportHandlers "elogika.vsb.cz/backend/modules/export/handlers"
+	fileHandlers "elogika.vsb.cz/backend/modules/files/handlers"
+	printHandlers "elogika.vsb.cz/backend/modules/print/handlers"
+	questionHandlers "elogika.vsb.cz/backend/modules/questions/handlers"
 	supportHandlers "elogika.vsb.cz/backend/modules/support/handlers"
+	templateHandlers "elogika.vsb.cz/backend/modules/templates/handlers"
+	testHandlers "elogika.vsb.cz/backend/modules/tests/handlers"
+	userHandlers "elogika.vsb.cz/backend/modules/users/handlers"
 
 	"github.com/hypersequent/zen"
 	"github.com/tkrajina/typescriptify-golang-structs/typescriptify"
@@ -102,6 +88,8 @@ func main() {
 		Add(courseHandlers.AddCourseUserResponse{}).
 		Add(courseHandlers.RemoveCourseUserRequest{}).
 		Add(courseHandlers.RemoveCourseUserResponse{}).
+		Add(courseHandlers.CourseDuplicateRequest{}).
+		Add(courseHandlers.CourseDuplicateResponse{}).
 		Add(userHandlers.UserListRequest{}).
 		Add(userHandlers.UserListResponse{}).
 		Add(userHandlers.UserInsertRequest{}).
@@ -127,6 +115,8 @@ func main() {
 		Add(templateHandlers.TemplateGetByIdResponse{}).
 		Add(templateHandlers.TemplateListRequest{}).
 		Add(templateHandlers.TemplateListResponse{}).
+		Add(templateHandlers.TemplatePreviewRequest{}).
+		Add(templateHandlers.TemplatePreviewResponse{}).
 		Add(courseItemsHandlers.CourseItemInsertRequest{}).
 		Add(courseItemsHandlers.CourseItemInsertResponse{}).
 		Add(courseItemsHandlers.CourseItemUpdateRequest{}).
@@ -149,6 +139,9 @@ func main() {
 		Add(termsHandlers.TermsLeaveResponse{}).
 		Add(termsHandlers.TermsListRecursiveResponse{}).
 		Add(termsHandlers.ListJoinedStudentsResponse{}).
+		Add(termsHandlers.TermsLeaveMultiRequest{}).
+		Add(termsHandlers.TermsLeaveMultiResponse{}).
+		Add(termsHandlers.TermsJoinRequest{}).
 		Add(testHandlers.ListAvailableTestsResponse{}).
 		Add(testHandlers.TestInstancePrepareRequest{}).
 		Add(testHandlers.TestInstancePrepareResponse{}).
@@ -160,7 +153,8 @@ func main() {
 		Add(testHandlers.TestListResponse{}).
 		Add(testHandlers.TestInstanceListResponse{}).
 		Add(testHandlers.TestInstanceGetTelemetryResponse{}).
-		Add(testHelpers.TestInstanceQuestion{}).
+		Add(testHandlers.TestInstanceSaveRequest{}).
+		Add(testHandlers.TestInstanceFinishRequest{}).
 		Add(testHandlers.TestGeneratorRequest{}).
 		Add(testHandlers.TestGeneratorResponse{}).
 		Add(testHandlers.TestInstanceCreateRequest{}).
@@ -168,6 +162,9 @@ func main() {
 		Add(testHandlers.TestInstanceTutorGetResponse{}).
 		Add(testHandlers.TestEvaluationRequest{}).
 		Add(testHandlers.TestEvaluationResponse{}).
+		Add(testHandlers.TestInstanceGetRRWEBResponse{}).
+		Add(testHandlers.TestInstanceRRWEBRequest{}).
+		Add(testHandlers.TestInstanceRRWEBResponse{}).
 		Add(classHandlers.ClassImportClassesResponse{}).
 		Add(classHandlers.ClassUpdateRequest{}).
 		Add(classHandlers.ClassUpdateResponse{}).
@@ -221,7 +218,18 @@ func main() {
 		Add(autobonusHandlers.AutoBonusSetCourseItemsResponse{}).
 		Add(exportHandlers.GradeExportRequest{}).
 		Add(exportHandlers.TermGradeExportRequest{}).
-		Add(common.ErrorResponse{})
+		Add(common.ErrorResponse{}).
+		Add(emailHandlers.EmailListRequest{}).
+		Add(emailHandlers.EmailListResponse{}).
+		Add(emailHandlers.EmailGetByIdResponse{}).
+		Add(emailHandlers.EmailCreatorResponse{}).
+		Add(emailHandlers.EmailInsertRequest{}).
+		Add(emailHandlers.EmailInsertResponse{}).
+		Add(emailHandlers.EmailUpdateRequest{}).
+		Add(emailHandlers.EmailUpdateResponse{}).
+		Add(emailHandlers.EmailGetRecipientsRequest{}).
+		Add(emailHandlers.EmailGetRecipientsResponse{}).
+		Add(emailHandlers.EmailRetryResponse{})
 
 	// TODO: maybe remove once handlers exists
 	converter.Add(dtos.CourseItemDTO{})
@@ -246,7 +254,10 @@ func main() {
 		AddEnum(enums.WeekParityEnumAll).
 		AddEnum(enums.TestInstanceFormEnumAll).
 		AddEnum(enums.EvaluateByAttemptEnumAll).
-		AddEnum(enums.RoundingModeEnumAll)
+		AddEnum(enums.RoundingModeEnumAll).
+		AddEnum(enums.PrintOrderingEnumAll).
+		AddEnum(enums.TermLeaveMultiModeEnumAll).
+		AddEnum(enums.EmailQueueStatusEnumAll)
 
 	err := converter.ConvertToFile(frontendPath + "/src/lib/api_types.ts")
 	if err != nil {
@@ -265,6 +276,43 @@ func main() {
 		"elogika.vsb.cz/backend/models.TipTapContent": func(c *zen.Converter, t reflect.Type, v string, indent int) string {
 			return "z.any().optional()"
 		},
+		"time.Time": func(c *zen.Converter, t reflect.Type, v string, indent int) string {
+			if v == "optional" {
+				return "z.union([z.iso.datetime({ offset: true }), z.date()]).optional()"
+			}
+			return "z.union([z.iso.datetime({ offset: true }), z.date()])"
+		},
+	}
+	enums := []string{
+		"enums.QuestionTypeEnum",
+		"enums.QuestionFormatEnum",
+		"enums.CourseUserRoleEnum",
+		"enums.SemesterEnum",
+		"enums.MoveDirectionEnum",
+		"enums.IdentityProviderEnum",
+		"enums.UserTypeEnum",
+		"enums.StudyFormEnum",
+		"enums.CourseItemTypeEnum",
+		"enums.StepSelectionEnum",
+		"enums.CategoryFilterEnum",
+		"enums.AnswerDistributionEnum",
+		"enums.TestInstanceStateEnum",
+		"enums.QuestionCheckedByFilterEnum",
+		"enums.TestInstanceEventTypeEnum",
+		"enums.ClassTypeEnum",
+		"enums.WeekDayEnum",
+		"enums.WeekParityEnum",
+		"enums.TestInstanceFormEnum",
+		"enums.EvaluateByAttemptEnum",
+		"enums.RoundingModeEnum",
+		"enums.PrintOrderingEnum",
+		"enums.TermLeaveMultiModeEnum",
+		"enums.EmailQueueStatusEnum",
+	}
+	for _, enumName := range enums {
+		customTypeHandlers["elogika.vsb.cz/backend/modules/common/"+enumName] = func(c *zen.Converter, t reflect.Type, v string, indent int) string {
+			return "z.enum(" + enumName + ")"
+		}
 	}
 
 	c := zen.NewConverterWithOpts(
@@ -284,6 +332,7 @@ func main() {
 
 	c.AddType(courseHandlers.CourseInsertRequest{})
 	c.AddType(courseHandlers.CourseUpdateRequest{})
+	c.AddType(courseHandlers.CourseDuplicateRequest{})
 
 	c.AddType(courseItemsHandlers.CourseItemInsertRequest{})
 	c.AddType(courseItemsHandlers.CourseItemUpdateRequest{})
@@ -302,6 +351,7 @@ func main() {
 	c.AddType(termsHandlers.TermsInsertRequest{})
 	c.AddType(termsHandlers.TermsUpdateRequest{})
 	c.AddType(termsHandlers.TermsListRequest{})
+	c.AddType(termsHandlers.TermsLeaveMultiRequest{})
 
 	c.AddType(classHandlers.ClassUpdateRequest{})
 	c.AddType(classHandlers.ClassInsertRequest{})
@@ -318,9 +368,13 @@ func main() {
 	c.AddType(autobonusHandlers.AutoBonusAsssignmentUpdateRequest{})
 	c.AddType(autobonusHandlers.AutoBonusSetCourseItemsRequest{})
 
+	c.AddType(emailHandlers.EmailInsertRequest{})
+	c.AddType(emailHandlers.EmailUpdateRequest{})
+
 	print := "import z from \"zod/v4\"; \n"
 	print += "import { en, cs } from \"zod/v4/locales\"; \n"
 	print += "import { getLocale } from '$lib/paraglide/runtime'; \n"
+	print += "import * as enums from './api_types';"
 	print += "let locale = getLocale(); \n"
 	print += "if (locale === \"cs\") {; \n"
 	print += "	z.config(cs()); \n"

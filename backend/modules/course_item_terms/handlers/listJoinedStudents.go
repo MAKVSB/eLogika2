@@ -58,7 +58,7 @@ func ListJoinedStudents(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 	if err != nil {
 		return err
 	}
-	if !courseItem.Editable {
+	if !courseItem.IsManagable {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
@@ -79,6 +79,7 @@ func ListJoinedStudents(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		searchParams,
 		skipUsersWithInstance,
 		showHistory,
+		true,
 	)
 	if err != nil {
 		return err
@@ -87,7 +88,16 @@ func ListJoinedStudents(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 	// Convert to DTOs
 	dtoList := make([]dtos.JoinedStudentDTO, len(joinedStudents))
 	for i, js := range joinedStudents {
-		dtoList[i] = dtos.JoinedStudentDTO{}.From(js)
+		if js.DeletedAt.Valid {
+			dtoList[i] = dtos.JoinedStudentDTO{}.From(js, 0, false)
+		} else {
+			userData, err := courseItemService.PickResults(initializers.DB, params.CourseID, js.UserID, &params.TermID, &params.CourseItemID)
+			if err != nil {
+				return err
+			}
+
+			dtoList[i] = dtos.JoinedStudentDTO{}.From(js, userData.Points, userData.RequirementsMet)
+		}
 	}
 
 	c.JSON(200, ListJoinedStudentsResponse{

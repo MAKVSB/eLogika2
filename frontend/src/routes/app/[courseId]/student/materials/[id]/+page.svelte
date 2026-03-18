@@ -6,7 +6,6 @@
 	let { data } = $props();
 </script>
 
-
 {#await data.chapter}
 	<Pageloader></Pageloader>
 {:then chapter}
@@ -20,7 +19,7 @@
 			</h1>
 		</div>
 		{#if chapter.data.childs}
-			<h1 class="text-2xl">Sub-chapters</h1>
+			<h1 class="text-2xl">{m.chapter_subchapters()}</h1>
 			<ul>
 				{#each chapter.data.childs as subchapter}
 					<li>
@@ -30,7 +29,7 @@
 			</ul>
 		{/if}
 
-		<h1 class="text-2xl">Chapter content</h1>
+		<h1 class="text-2xl">{m.chapter_content()}</h1>
 		<TiptapRenderer jsonContent={chapter.data.content}></TiptapRenderer>
 	{:else}
 		{m.study_materials_invisible()}

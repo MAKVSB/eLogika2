@@ -11,8 +11,6 @@ import { goto } from '$app/navigation';
 import { base } from '$app/paths';
 
 class GlobalState {
-	public reloadCounter = $state(0);
-
 	private _accessToken = localStore<string | null>('access_token', null);
 	get accessToken() {
 		return this._accessToken.value;

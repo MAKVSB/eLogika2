@@ -13,6 +13,7 @@ import (
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to update announcement
@@ -64,45 +65,41 @@ func AnnouncementUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		return err
 	}
 
-	// Get announcement
-	announcement, err := announcementService.GetAnnouncementByID(initializers.DB, params.CourseID, params.AnnouncementID, userData.ID, userRole, nil, true, &reqData.Version)
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		// Get announcement
+		announcement, err := announcementService.GetAnnouncementByID(tx, params.CourseID, params.AnnouncementID, userData.ID, userRole, nil, true, &reqData.Version)
+		if err != nil {
+			return err
+		}
+
+		// Update only selected values
+		announcement.Version = announcement.Version + 1
+		announcement.Title = reqData.Title
+		err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.Content, &announcement, "ContentFiles")
+		if err != nil {
+			return err
+		}
+		announcement.Content = reqData.Content
+		announcement.UpdatedByID = userData.ID
+		announcement.Color = reqData.Color
+		announcement.Active = reqData.Active
+
+		if err := tx.Save(&announcement).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update announcement",
+				Details: err.Error(),
+			}
+		}
+
+		return nil
+	})
 	if err != nil {
 		return err
-	}
-
-	transaction := initializers.DB.Begin()
-
-	// Update only selected values
-	announcement.Version = announcement.Version + 1
-	announcement.Title = reqData.Title
-	err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.Content, &announcement, "ContentFiles")
-	if err != nil {
-		return err
-	}
-	announcement.Content = reqData.Content
-	announcement.UpdatedByID = userData.ID
-	announcement.Color = reqData.Color
-	announcement.Active = reqData.Active
-
-	if err := transaction.Save(&announcement).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update announcement",
-			Details: err.Error(),
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
 	}
 
 	// Fetch updated data
-	announcement, err = announcementService.GetAnnouncementByID(initializers.DB, params.CourseID, params.AnnouncementID, userData.ID, userRole, nil, true, nil)
+	announcement, err := announcementService.GetAnnouncementByID(initializers.DB, params.CourseID, params.AnnouncementID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}

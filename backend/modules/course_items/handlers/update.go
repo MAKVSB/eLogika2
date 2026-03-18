@@ -12,6 +12,7 @@ import (
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type ActivityDetailCourseItemUpdateRequest struct {
@@ -28,13 +29,13 @@ type GroupDetailCourseItemUpdateRequest struct {
 type TestDetailCourseItemUpdateRequest struct {
 	TestType        enums.QuestionTypeEnum `json:"testType"`        // Further filters questions used for this test
 	TimeLimit       uint                   `json:"timeLimit"`       // Time limit for this test
-	ShowResults     bool                   `json:"showResults"`     // Show results to student after finishing test
 	ShowTest        bool                   `json:"showTest"`        // Show the exact test (questions)
 	ShowCorrectness bool                   `json:"showCorrectness"` // Show what answers were correct
 	AllowOffline    bool                   `json:"allowOffline"`    // Allow offline answer sending
 	IsPaper         bool                   `json:"isPaper"`         // Test is written physically on paper
 	IPRanges        string                 `json:"ipRanges"`        // Allowed ip ranges to write a test
 	TestTemplateID  uint                   `json:"testTemplateId"`  // Id of selected test template
+	RRWeb           bool                   `json:"rrweb"`
 }
 
 // @Description Request to update course item
@@ -48,7 +49,7 @@ type CourseItemUpdateRequest struct {
 	AllowNegative     bool                        `json:"allowNegative"`     // Allow passing negative points outside of this item
 	EvaluateByAttempt enums.EvaluateByAttemptEnum `json:"evaluateByAttempt"` // Evaluation mode
 	IncludeInResults  bool                        `json:"includeInResults"`  // Include in overall results
-	// TODO ManagedBy
+	ManagedBy         enums.CourseUserRoleEnum    `json:"managedBy"`         // Item managed by
 
 	ActivityDetail *ActivityDetailCourseItemUpdateRequest `json:"activityDetail"` // Additional data for type ACTIVITY (homework, project, ...)
 	TestDetail     *TestDetailCourseItemUpdateRequest     `json:"testDetail"`     // Additional data for type TEST
@@ -103,113 +104,128 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 	}
 
 	courseItemService := services_course_item.CourseItemService{}
-	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, true, &reqData.Version)
-	if err != nil {
-		return err
-	}
 
-	if !courseItem.Editable {
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Not enough permissions",
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		courseItem, err := courseItemService.GetCourseItemByID(tx, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, true, &reqData.Version)
+		if err != nil {
+			return err
 		}
-	}
 
-	if reqData.TestDetail != nil && reqData.TestDetail.IPRanges != "" {
-		if !utils.IsValidIPCondition(reqData.TestDetail.IPRanges) {
+		if !courseItem.IsEditable {
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Not enough permissions",
+			}
+		}
+
+		if reqData.TestDetail != nil && reqData.TestDetail.IPRanges != "" {
+			if !utils.IsValidIPCondition(reqData.TestDetail.IPRanges) {
+				return &common.ErrorResponse{
+					Code:    422,
+					Message: "Validation failed",
+					Details: "IPRange string is not valid",
+					FormErrors: common.ErrorObject{
+						"testDetail": common.ErrorObject{
+							"ipRanges": "IPRange string is not valid string",
+						},
+					},
+				}
+			}
+		}
+
+		if reqData.IncludeInResults && userRole != enums.CourseUserRoleGarant {
 			return &common.ErrorResponse{
 				Code:    422,
 				Message: "Validation failed",
-				Details: "IPRange string is not valid",
+				Details: "Item created by tutor cannot be included in results",
 				FormErrors: common.ErrorObject{
-					"testDetail": common.ErrorObject{
-						"ipRanges": "IPRange string is not valid string",
-					},
+					"includeInResults": "Item created by tutor cannot be included in results",
 				},
 			}
 		}
-	}
 
-	courseItem.Version = courseItem.Version + 1
-	courseItem.Name = reqData.Name
-	courseItem.PointsMin = reqData.PointsMin
-	courseItem.PointsMax = reqData.PointsMax
-	courseItem.Mandatory = reqData.Mandatory
-	courseItem.MaxAttempts = reqData.MaxAttempts
-	courseItem.AllowNegative = reqData.AllowNegative
-	courseItem.EvaluateByAttempt = reqData.EvaluateByAttempt
-	courseItem.IncludeInResults = reqData.IncludeInResults
+		courseItem.Version = courseItem.Version + 1
+		courseItem.Name = reqData.Name
+		courseItem.PointsMin = reqData.PointsMin
+		courseItem.PointsMax = reqData.PointsMax
+		courseItem.Mandatory = reqData.Mandatory
+		courseItem.MaxAttempts = reqData.MaxAttempts
+		courseItem.AllowNegative = reqData.AllowNegative
+		courseItem.EvaluateByAttempt = reqData.EvaluateByAttempt
+		courseItem.IncludeInResults = reqData.IncludeInResults
+		courseItem.ManagedBy = reqData.ManagedBy
 
-	transaction := initializers.DB.Begin()
+		switch courseItem.Type {
+		case enums.CourseItemTypeActivity:
+			courseItem.ActivityDetail.Description = reqData.ActivityDetail.Description
+			err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.ActivityDetail.Description, &courseItem.ActivityDetail, "DescriptionFiles")
+			if err != nil {
+				return err
+			}
+			courseItem.ActivityDetail.ExpectedResult = reqData.ActivityDetail.ExpectedResult
+			err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.ActivityDetail.ExpectedResult, &courseItem.ActivityDetail, "ExpectedResultFiles")
+			if err != nil {
+				return err
+			}
 
-	switch courseItem.Type {
-	case enums.CourseItemTypeActivity:
-		courseItem.ActivityDetail.Description = reqData.ActivityDetail.Description
-		err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.ActivityDetail.Description, &courseItem.ActivityDetail, "DescriptionFiles")
-		if err != nil {
-			return err
-		}
-		courseItem.ActivityDetail.ExpectedResult = reqData.ActivityDetail.ExpectedResult
-		err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.ActivityDetail.ExpectedResult, &courseItem.ActivityDetail, "ExpectedResultFiles")
-		if err != nil {
-			return err
-		}
-
-		if err := transaction.Save(&courseItem.ActivityDetail).Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to update inner object",
+			if err := tx.Save(&courseItem.ActivityDetail).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to update activity",
+					Details: "Failed to save object",
+				}
+			}
+		case enums.CourseItemTypeGroup:
+			courseItem.GroupDetail.Choice = reqData.GroupDetail.Choice
+			courseItem.GroupDetail.ChooseMin = reqData.GroupDetail.ChooseMin
+			courseItem.GroupDetail.ChooseMax = reqData.GroupDetail.ChooseMax
+			if err := tx.Save(&courseItem.GroupDetail).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to update group",
+					Details: "Failed to save object",
+				}
+			}
+		case enums.CourseItemTypeTest:
+			if userRole != enums.CourseUserRoleGarant && reqData.TestDetail.TestType == enums.QuestionTypeExam {
+				return &common.ErrorResponse{
+					Code:    409,
+					Message: "Failed to update test",
+					Details: "Exam type \"test\" can be only created by garant",
+				}
+			}
+			courseItem.TestDetail.TestType = reqData.TestDetail.TestType
+			courseItem.TestDetail.TimeLimit = reqData.TestDetail.TimeLimit
+			courseItem.TestDetail.ShowTest = reqData.TestDetail.ShowTest
+			courseItem.TestDetail.ShowCorrectness = reqData.TestDetail.ShowCorrectness
+			courseItem.TestDetail.AllowOffline = reqData.TestDetail.AllowOffline
+			courseItem.TestDetail.IsPaper = reqData.TestDetail.IsPaper
+			courseItem.TestDetail.IPRanges = reqData.TestDetail.IPRanges
+			courseItem.TestDetail.TestTemplateID = reqData.TestDetail.TestTemplateID
+			courseItem.TestDetail.RRWeb = reqData.TestDetail.RRWeb
+			if err := tx.Save(&courseItem.TestDetail).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to update test",
+					Details: "Failed to save object",
+				}
 			}
 		}
-	case enums.CourseItemTypeGroup:
-		courseItem.GroupDetail.Choice = reqData.GroupDetail.Choice
-		courseItem.GroupDetail.ChooseMin = reqData.GroupDetail.ChooseMin
-		courseItem.GroupDetail.ChooseMax = reqData.GroupDetail.ChooseMax
-		if err := transaction.Save(&courseItem.GroupDetail).Error; err != nil {
-			transaction.Rollback()
+
+		if err := tx.Save(&courseItem).Error; err != nil {
 			return &common.ErrorResponse{
 				Code:    500,
-				Message: "Failed to update inner object",
+				Message: "Failed to update course item",
+				Details: err.Error(),
 			}
 		}
-	case enums.CourseItemTypeTest:
-		courseItem.TestDetail.TestType = reqData.TestDetail.TestType
-		courseItem.TestDetail.TimeLimit = reqData.TestDetail.TimeLimit
-		courseItem.TestDetail.ShowResults = reqData.TestDetail.ShowResults
-		courseItem.TestDetail.ShowTest = reqData.TestDetail.ShowTest
-		courseItem.TestDetail.ShowCorrectness = reqData.TestDetail.ShowCorrectness
-		courseItem.TestDetail.AllowOffline = reqData.TestDetail.AllowOffline
-		courseItem.TestDetail.IsPaper = reqData.TestDetail.IsPaper
-		courseItem.TestDetail.IPRanges = reqData.TestDetail.IPRanges
-		courseItem.TestDetail.TestTemplateID = reqData.TestDetail.TestTemplateID
-		if err := transaction.Save(&courseItem.TestDetail).Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to update inner object",
-			}
-		}
+
+		return nil
+	}); err != nil {
+		return err
 	}
 
-	if err := transaction.Save(&courseItem).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update course item",
-			Details: err.Error(),
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
-	}
-
-	courseItem, err = courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, true, nil)
+	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}

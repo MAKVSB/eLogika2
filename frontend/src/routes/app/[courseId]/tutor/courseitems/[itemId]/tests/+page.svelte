@@ -2,11 +2,12 @@
 	import DataTable from '$lib/components/ui/data-table/data-table-component.svelte';
 	import { tableConfig } from './schema.svelte';
 	import { API, decodeBase64UrlToJson } from '$lib/services/api.svelte';
-	import type {
-		PrintTestRequest,
-		TestEvaluationRequest,
-		TestEvaluationResponse,
-		TestListItemDTO
+	import {
+		PrintOrderingEnum,
+		type PrintTestRequest,
+		type TestEvaluationRequest,
+		type TestEvaluationResponse,
+		type TestListItemDTO
 	} from '$lib/api_types';
 	import { type TableState } from '@tanstack/table-core';
 	import { page } from '$app/state';
@@ -22,6 +23,12 @@
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import Loader from '$lib/components/ui/loader/loader.svelte';
 	import { DataTableSearchParams } from '$lib/api_types_static';
+	import * as Form from '$lib/components/ui/form';
+	import { enumToOptions } from '$lib/utils';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: TestListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -35,6 +42,7 @@
 	let dialogOpen = $state(false);
 	let printAnswerSheets = $state(true);
 	let separateAnswerSheets = $state(false);
+	let printOrder = $state(PrintOrderingEnum.ALPHABET);
 
 	const actionsColumn = tableConfig.columns.find((c) => c.id == 'actions');
 	if (actionsColumn) {
@@ -51,7 +59,8 @@
 									courseItemId: Number(page.params.itemId),
 									printAnswerSheets: printAnswerSheets,
 									separateAnswerSheets: separateAnswerSheets,
-									testId: Number(id)
+									testId: Number(id),
+									order: printOrder
 								}
 							},
 							fetch
@@ -84,8 +93,10 @@
 								console.log(err);
 							});
 					case 'delete':
-						if (!confirm(m.test_delete_confirm())) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm(m.test_delete_confirm())) {
+								return;
+							}
 						}
 						API.request<any, Blob>(
 							`/api/v2/courses/${page.params.courseId}/tests/${page.params.itemId}/instances/${id}`,
@@ -148,7 +159,6 @@
 		}
 	});
 
-
 	function print() {
 		printRunning = true;
 		API.request<PrintTestRequest, Blob>(
@@ -159,7 +169,8 @@
 					termId: Number(termIdFilter),
 					courseItemId: Number(page.params.itemId),
 					printAnswerSheets: printAnswerSheets,
-					separateAnswerSheets: separateAnswerSheets
+					separateAnswerSheets: separateAnswerSheets,
+					order: printOrder
 				}
 			},
 			fetch
@@ -225,7 +236,7 @@
 		<div class="flex gap-2">
 			<Label for="printAnswerSheets">{m.print_test_printanswersheets()}</Label>
 			<Checkbox
-				class="rounded-md h-9 w-9"
+				class="h-9 w-9 rounded-md"
 				id="printAnswerSheets"
 				bind:checked={printAnswerSheets}
 			/>
@@ -233,10 +244,20 @@
 		<div class="flex gap-2">
 			<Label for="separateAnswerSheets">{m.print_test_separateanswersheets()}</Label>
 			<Checkbox
-				class="rounded-md h-9 w-9"
+				class="h-9 w-9 rounded-md"
 				id="separateAnswerSheets"
 				bind:checked={separateAnswerSheets}
 			/>
+		</div>
+		<div class="flex gap-2">
+			<Label for="printOrder">{m.print_test_ordering()}</Label>
+			<Form.SingleSelect
+				id="printOrder"
+				name="printOrder"
+				bind:value={printOrder}
+				options={enumToOptions(PrintOrderingEnum, m.print_order_enum)}
+				error=""
+			></Form.SingleSelect>
 		</div>
 	</div>
 </div>

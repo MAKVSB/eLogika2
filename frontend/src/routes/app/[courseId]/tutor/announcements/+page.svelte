@@ -8,6 +8,10 @@
 	import { invalidateAll } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
 	import { base } from '$app/paths';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: AnnouncementListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -30,8 +34,10 @@
 			clickEventHandler: async (event: string, id: number) => {
 				switch (event) {
 					case 'delete':
-						if (!confirm(m.announcement_delete_confirm())) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm(m.announcement_delete_confirm())) {
+								return;
+							}
 						}
 						API.request<any, Blob>(
 							`/api/v2/courses/${page.params.courseId}/announcements/${id}`,
@@ -56,7 +62,9 @@
 <div class="flex flex-col gap-8">
 	<div class="flex flex-row justify-between">
 		<h1 class="text-2xl">Announcements</h1>
-		<Button href="{base}/app/{page.params.courseId}/tutor/announcements/0">{m.announcement_add()}</Button>
+		<Button href="{base}/app/{page.params.courseId}/tutor/announcements/0">
+			{m.announcement_add()}
+		</Button>
 	</div>
 	<div>
 		<DataTable data={rowItems} {rowCount} {...tableConfig} />

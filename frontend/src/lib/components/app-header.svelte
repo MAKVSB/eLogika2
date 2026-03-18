@@ -6,19 +6,20 @@
 	import Logo from '$lib/images/logo.svg';
 	import ModeToggle from './mode-toggle.svelte';
 	import LangToggle from './lang-toggle.svelte';
+	import PushToggle from './bell-call.svelte';
 	import { base } from '$app/paths';
 
 	const sidebar = Sidebar.useSidebar();
 </script>
 
-<header class="sticky top-0 z-50 flex items-center w-full border-b bg-background">
+<header class="bg-background sticky top-0 z-50 flex w-full items-center border-b">
 	<div class="flex h-(--header-height) w-full items-center gap-2 px-4">
 		<Button class="size-8" variant="ghost" size="icon" onclick={sidebar.toggle}>
 			<SidebarIcon />
 		</Button>
-		<Separator orientation="vertical" class="h-4 mr-2" />
-		<a href="{base}" class="flex ms-2 md:me-24">
-			<img src={Logo} alt="eLogika logo" class="h-8 me-3" />
+		<Separator orientation="vertical" class="mr-2 h-4" />
+		<a href={base} class="ms-2 flex md:me-24">
+			<img src={Logo} alt="eLogika logo" class="me-3 h-8" />
 			<span class="self-center text-xl font-semibold whitespace-nowrap sm:text-2xl dark:text-white">
 				eLogika
 			</span>
@@ -26,5 +27,6 @@
 		<div class="flex-1"></div>
 		<LangToggle></LangToggle>
 		<ModeToggle></ModeToggle>
+		<PushToggle></PushToggle>
 	</div>
 </header>

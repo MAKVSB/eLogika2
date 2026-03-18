@@ -1,16 +1,18 @@
 package handlers
 
 import (
-	"time"
+	"fmt"
 
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/activities/dtos"
-	"elogika.vsb.cz/backend/modules/activities/helpers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
+	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
+	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -56,92 +58,80 @@ func ListAvailable(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 		}
 	}
 
-	var terms []models.Term
-	if err := initializers.DB.
-		Model(&models.Term{}).
-		Where("terms.course_id = ?", params.CourseID).
-		InnerJoins("CourseItem").
-		Joins("JOIN user_terms ON user_terms.term_id = terms.id AND user_terms.user_id = ? AND user_terms.deleted_at is NULL", userData.ID).
-		Where("active_from < ?", time.Now()).
-		Where("active_to > ?", time.Now()).
-		Find(&terms).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch terms",
-			Details: err.Error(),
-		}
+	termSrv := services.NewTermService(repositories.NewTermRepository())
+	activitySrv := services.NewActivityService(repositories.NewActivityRepository())
+	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+
+	// 1. Load currently active instances
+	activeInstances, err := activitySrv.GetStudentOnlineInstances(initializers.DB, userData.ID)
+	if err != nil {
+		return err
 	}
-
-	for _, t := range terms {
-		t.CourseItem.RecursiveLoadChildren(nil)
-	}
-
-	activeTests := make([]dtos.StudentActivityDTO, 0)
-
-	for _, t := range terms {
-		if t.CourseItem.Type == enums.CourseItemTypeGroup {
-			for _, ci := range t.CourseItem.Children {
-				if ci.Type == enums.CourseItemTypeActivity {
-
-					triesLeft, err := helpers.GetActivityAttemptsLeft(ci.ID, t.ID, userData.ID)
-					if err != nil {
-						return err
-					}
-
-					activeTests = append(activeTests, dtos.StudentActivityDTO{
-						TermID:         t.ID,
-						TermName:       t.Name,
-						CourseItemId:   ci.ID,
-						CourseItemName: ci.Name,
-						TriesLeft:      triesLeft,
-						ActiveFrom:     t.ActiveFrom,
-						ActiveTo:       t.ActiveTo,
-						CanStart:       triesLeft != 0,
-					})
-				}
-			}
-		} else if t.CourseItem.Type == enums.CourseItemTypeActivity {
-			triesLeft, err := helpers.GetActivityAttemptsLeft(t.CourseItemID, t.ID, userData.ID)
-			if err != nil {
-				return err
-			}
-
-			activeTests = append(activeTests, dtos.StudentActivityDTO{
-				TermID:         t.ID,
-				TermName:       t.Name,
-				CourseItemId:   t.CourseItemID,
-				CourseItemName: t.CourseItem.Name,
-				TriesLeft:      triesLeft,
-				ActiveFrom:     t.ActiveFrom,
-				ActiveTo:       t.ActiveTo,
-				CanStart:       triesLeft != 0,
-			})
-		}
-	}
-
-	var activeInstances []models.ActivityInstance
-	if err := initializers.DB.
-		Model(&models.ActivityInstance{}).
-		InnerJoins("CourseItem").
-		InnerJoins("Term").
-		Where("CourseItem.course_id = ?", params.CourseID).
-		Where("Term.active_from < ? and Term.active_to > ?", time.Now(), time.Now()).
-		Find(&activeInstances).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch terms",
-			Details: err.Error(),
-		}
-	}
-
 	activeInstancesDtos := make([]dtos.ActivityInstanceStudentListItemDTO, 0)
 	for _, ai := range activeInstances {
-		activeInstancesDtos = append(activeInstancesDtos, dtos.ActivityInstanceStudentListItemDTO{}.From(&ai))
+		activeInstancesDtos = append(activeInstancesDtos, dtos.ActivityInstanceStudentListItemDTO{}.From(ai))
+	}
+
+	// 2. Load joined terms and show startable tests
+	joinedActiveTerms, err := termSrv.GetJoinedActiveTerms(initializers.DB, userData.ID)
+	if err != nil {
+		return err
+	}
+
+	availableActivities := make([]dtos.StudentActivityDTO, 0)
+	for _, joinedActiveTerm := range joinedActiveTerms {
+		itemTree, err := courseItemSrv.LoadTree(initializers.DB, params.CourseID, joinedActiveTerm.CourseItemID, userData.ID, userRole, nil, nil)
+		if err != nil {
+			return err
+		}
+
+		var walk func(*models.CourseItem) *common.ErrorResponse
+		walk = func(courseItem *models.CourseItem) *common.ErrorResponse {
+			switch courseItem.Type {
+			case enums.CourseItemTypeTest:
+				return nil // Pass
+			case enums.CourseItemTypeGroup:
+				for _, child := range courseItem.Children {
+					if err := walk(child); err != nil {
+						return err
+					}
+				}
+				return nil
+			case enums.CourseItemTypeActivity:
+				attemptsLeft, _, err := courseItemSrv.GetAttemptsLeft(initializers.DB, params.CourseID, courseItem.ID, userData.ID, joinedActiveTerm)
+				if err != nil {
+					return err
+				}
+
+				noRunning, err := activitySrv.CheckAnotherInstanceNotRunning(initializers.DB, courseItem.ID, userData.ID)
+				if err != nil {
+					return err
+				}
+				availableActivities = append(availableActivities, dtos.StudentActivityDTO{
+					TermID:         joinedActiveTerm.ID,
+					TermName:       joinedActiveTerm.Name,
+					CourseItemId:   courseItem.ID,
+					CourseItemName: courseItem.Name,
+					TriesLeft:      uint(attemptsLeft),
+					ActiveFrom:     joinedActiveTerm.ActiveFrom,
+					ActiveTo:       joinedActiveTerm.ActiveTo,
+					CanStart:       attemptsLeft != 0 && noRunning,
+				})
+
+				return nil
+			default:
+				panic(fmt.Sprintf("unexpected enums.CourseItemTypeEnum: %#v", courseItem.Type))
+			}
+		}
+		err = walk(itemTree)
+		if err != nil {
+			return err
+		}
 	}
 
 	c.JSON(200, ListAvailableActivitiesResponse{
 		Instances: activeInstancesDtos,
-		Items:     activeTests,
+		Items:     availableActivities,
 	})
 	return nil
 }
