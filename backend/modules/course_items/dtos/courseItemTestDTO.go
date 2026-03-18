@@ -14,6 +14,7 @@ type CourseItemTestDTO struct {
 	AllowOffline    bool                   `json:"allowOffline"`
 	IsPaper         bool                   `json:"isPaper"`
 	IPRanges        string                 `json:"ipRanges"`
+	RRWeb           bool                   `json:"rrweb"`
 }
 
 func (m CourseItemTestDTO) From(d *models.CourseItemTest) CourseItemTestDTO {
@@ -26,6 +27,7 @@ func (m CourseItemTestDTO) From(d *models.CourseItemTest) CourseItemTestDTO {
 		AllowOffline:    d.AllowOffline,
 		IsPaper:         d.IsPaper,
 		IPRanges:        d.IPRanges,
+		RRWeb:           d.RRWeb,
 	}
 
 	return dto

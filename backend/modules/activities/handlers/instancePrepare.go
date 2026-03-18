@@ -9,8 +9,12 @@ import (
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
+	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
+	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type TestInstancePrepareRequest struct {
@@ -59,65 +63,65 @@ func ActivityInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, us
 		}
 	}
 
-	transaction := initializers.DB.Begin()
-
-	// Check if student has joined this term
-	var term models.Term
-	if err := transaction.
-		Joins("JOIN user_terms ON user_terms.term_id = terms.id AND user_terms.user_id = ?", userData.ID).
-		First(&term, reqData.TermID).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch term",
-			Details: err.Error(),
-		}
-	}
-
-	courseItemQuery := `
-		WITH course_tree AS (
-			-- start with the course_item linked to the term
-			SELECT ci.*
-			FROM course_items ci
-			INNER JOIN terms t ON ci.id = t.course_item_id
-			WHERE t.id = ?  -- replace with the term id
-			UNION ALL
-			-- recursively select children
-			SELECT ci.*
-			FROM course_items ci
-			INNER JOIN course_tree ct ON ci.parent_id = ct.id
-		)
-		SELECT *
-		FROM course_tree WHERE id = ?;
-	`
-
-	var courseItem models.CourseItem
-	if err := transaction.
-		Raw(courseItemQuery, reqData.TermID, reqData.CourseItemID).
-		Preload("TestDetail").
-		First(&courseItem).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch course item",
-			Details: err.Error(),
-		}
-	}
+	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+	activitySrv := services.NewActivityService(repositories.NewActivityRepository())
 
 	var activityInstance *models.ActivityInstance
-	if err := transaction.
-		Where("term_id = ?", reqData.TermID).
-		Where("course_item_id = ?", reqData.CourseItemID).
-		Find(&activityInstance).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to check for running instances",
-			Details: err.Error(),
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		var term *models.Term
+		if err := tx.
+			Joins("Joined", tx.Where("Joined.user_id = ?", userData.ID)).
+			Where("Joined.id IS NOT NULL or terms.requires_sign = ?", false).
+			First(&term, reqData.TermID).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    404,
+				Message: "Failed to fetch term",
+				Details: err.Error(),
+			}
 		}
-	}
 
-	if activityInstance == nil || activityInstance.ID == 0 {
+		if !term.RequiresSign && term.Joined == nil {
+			termSrv := services.NewTermService(repositories.NewTermRepository())
+			_, err = termSrv.JoinStudent(tx, term, userData.ID, false, userData.ID, userRole)
+			if err != nil {
+				return err
+			}
+		}
+
+		itemTree, err := courseItemSrv.LoadTree(tx, params.CourseID, term.CourseItemID, userData.ID, userRole, nil, nil)
+		if err != nil {
+			return err
+		}
+
+		courseItem := courseItemSrv.FindInTree(itemTree, reqData.CourseItemID)
+		if courseItem == nil {
+			return &common.ErrorResponse{
+				Code:    404,
+				Message: "Test activity not found",
+			}
+		}
+
+		//check attempts
+		_, errVal, err := courseItemSrv.GetAttemptsLeft(tx, term.CourseID, term.CourseItemID, userData.ID, term)
+		if err != nil {
+			return err
+		}
+		if errVal != nil {
+			return errVal
+		}
+
+		isAnotherNotRunning, err := activitySrv.CheckAnotherInstanceNotRunning(tx, courseItem.ID, userData.ID)
+		if err != nil {
+			return err
+		}
+		if !isAnotherNotRunning {
+			return &common.ErrorResponse{
+				Code:    409,
+				Message: "Another instance of this test is already prepared or active",
+			}
+		}
+
+		// Create instance
 		activityInstance = &models.ActivityInstance{
 			ParticipantID: userData.ID,
 			TermID:        term.ID,
@@ -133,8 +137,7 @@ func ActivityInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, us
 			TargetTime:   time.Now(),
 		}
 
-		if err := transaction.Save(&activityInstance).Error; err != nil {
-			transaction.Rollback()
+		if err := tx.Save(&activityInstance).Error; err != nil {
 			return &common.ErrorResponse{
 				Code:    500,
 				Message: "Failed to create test instance",
@@ -142,13 +145,9 @@ func ActivityInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, us
 			}
 		}
 
-		if err := transaction.Commit().Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to commit changes",
-			}
-		}
+		return nil
+	}); err != nil {
+		return err
 	}
 
 	c.JSON(200, TestInstancePrepareResponse{

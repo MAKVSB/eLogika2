@@ -50,7 +50,6 @@
 				invalidate((url) => {
 					return url.href.endsWith('/activities/available');
 				});
-				console.log("Transfering 17")
 				goto('activities/' + res.instanceId);
 			})
 			.catch(() => {});
@@ -59,18 +58,18 @@
 
 {#snippet TableHeader()}
 	<Table.Row>
-		<Table.Head>Name</Table.Head>
-		<Table.Head>Activity</Table.Head>
-		<Table.Head>Attempts left</Table.Head>
-		<Table.Head>Active (from/to)</Table.Head>
+		<Table.Head>{m.activity_title_listing()}</Table.Head>
+		<Table.Head>{m.term()}</Table.Head>
+		<Table.Head>{m.attempts_left()}</Table.Head>
+		<Table.Head>{m.term_active_range()}</Table.Head>
 		<Table.Head>{m.actions()}</Table.Head>
 	</Table.Row>
 {/snippet}
 {#snippet TableHeaderRunning()}
 	<Table.Row>
-		<Table.Head>Name</Table.Head>
-		<Table.Head>Activity</Table.Head>
-		<Table.Head>Editable until</Table.Head>
+		<Table.Head>{m.activity_title_listing()}</Table.Head>
+		<Table.Head>{m.term()}</Table.Head>
+		<Table.Head>{m.activity_editable_until()}</Table.Head>
 		<Table.Head>{m.actions()}</Table.Head>
 	</Table.Row>
 {/snippet}
@@ -83,9 +82,9 @@
 		</div>
 
 		<div class="flex flex-col gap-4">
-			<h2 class="text-xl">Submitted activities</h2>
+			<h2 class="text-xl">{m.activities_submitted()}</h2>
 			<Table.Root>
-				<Table.Header class="font-medium border-t bg-muted/50">
+				<Table.Header class="bg-muted/50 border-t font-medium">
 					{@render TableHeaderRunning()}
 				</Table.Header>
 				<Table.Body>
@@ -97,8 +96,8 @@
 					{:else}
 						{#each filtered as item}
 							<Table.Row>
-								<Table.Cell>{item.termName}</Table.Cell>
 								<Table.Cell>{item.courseItemName}</Table.Cell>
+								<Table.Cell>{item.termName}</Table.Cell>
 								<Table.Cell>
 									{new Date(item.editableUntil).toLocaleString('cs', {
 										dateStyle: 'short',
@@ -107,7 +106,7 @@
 								</Table.Cell>
 								<Table.Cell>
 									<Button href="{base}/app/{page.params.courseId}/student/activities/{item.id}"
-										>Modify submission</Button
+										>{m.activity_modify()}</Button
 									>
 								</Table.Cell>
 							</Table.Row>
@@ -123,9 +122,9 @@
 		</div>
 
 		<div class="flex flex-col gap-4">
-			<h2 class="text-xl">Activities to submit</h2>
+			<h2 class="text-xl">{m.activities_available()}</h2>
 			<Table.Root>
-				<Table.Header class="font-medium border-t bg-muted/50">
+				<Table.Header class="bg-muted/50 border-t font-medium">
 					{@render TableHeader()}
 				</Table.Header>
 				<Table.Body>
@@ -137,8 +136,8 @@
 					{:else}
 						{#each filtered as item}
 							<Table.Row class={item.canStart ? '' : 'opacity-50'}>
-								<Table.Cell>{item.termName}</Table.Cell>
 								<Table.Cell>{item.courseItemName}</Table.Cell>
+								<Table.Cell>{item.termName}</Table.Cell>
 								<Table.Cell>{item.triesLeft}</Table.Cell>
 								<Table.Cell>
 									<DateRange start={item.activeFrom} end={item.activeTo} showTime={true}
@@ -146,7 +145,7 @@
 								</Table.Cell>
 								<Table.Cell>
 									<Button disabled={!item.canStart} onclick={() => startInstance(item)}>
-										Submit activity
+										{m.activity_submit()}
 									</Button>
 								</Table.Cell>
 							</Table.Row>

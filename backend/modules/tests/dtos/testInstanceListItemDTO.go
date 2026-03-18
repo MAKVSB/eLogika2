@@ -16,6 +16,7 @@ type TestInstanceListItemDTO struct {
 	EndedAt     *time.Time                  `json:"endedAt"`
 	Participant TestParticipantDTO          `json:"participant"`
 	Points      float64                     `json:"points"`
+	Final       bool                        `json:"final"`
 }
 
 func (m TestInstanceListItemDTO) From(d *models.TestInstance) TestInstanceListItemDTO {
@@ -28,6 +29,7 @@ func (m TestInstanceListItemDTO) From(d *models.TestInstance) TestInstanceListIt
 		EndedAt:     d.EndedAt,
 		Participant: TestParticipantDTO{}.From(d.Participant),
 		Points:      d.Result.Points,
+		Final:       d.Result.Final,
 	}
 
 	return dto

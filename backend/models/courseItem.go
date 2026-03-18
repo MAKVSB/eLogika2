@@ -1,10 +1,8 @@
 package models
 
 import (
-	"fmt"
 	"time"
 
-	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"gorm.io/gorm"
@@ -79,68 +77,12 @@ func (item *CourseItem) AssignCoursePermissions(
 		item.IsManagable = false
 		item.IsEditable = false
 	}
-}
 
-func (ci *CourseItem) RecursiveLoadParent(tx *gorm.DB) error {
-	return ci.recursiveLoadParent(tx, nil)
-}
-
-func (ci *CourseItem) recursiveLoadParent(tx *gorm.DB, cacheItems *[]*CourseItem) error {
-	if tx == nil {
-		tx = initializers.DB
-	}
-
-	if cacheItems == nil {
-		temp := []*CourseItem{}
-		if err := tx.Where("course_id = ?", ci.CourseID).Find(&temp).Error; err != nil {
-			return fmt.Errorf("failed to load course items: %w", err)
-		}
-		cacheItems = &temp
-	}
-
-	if ci.ParentID == nil {
-		return nil
-	}
-
-	for _, ciInner := range *cacheItems {
-		if ciInner.ID == *ci.ParentID {
-			ci.Parent = ciInner
-			return ciInner.recursiveLoadParent(tx, cacheItems)
+	if item.Children != nil {
+		for _, c := range item.Children {
+			c.AssignCoursePermissions(userID, userRole)
 		}
 	}
-
-	return nil
-}
-
-func (ci *CourseItem) RecursiveLoadChildren(tx *gorm.DB) error {
-	return ci.recursiveLoadChildren(tx, nil)
-}
-
-func (ci *CourseItem) recursiveLoadChildren(tx *gorm.DB, cacheItems *[]*CourseItem) error {
-	if tx == nil {
-		tx = initializers.DB
-	}
-
-	if cacheItems == nil {
-		temp := []*CourseItem{}
-		if err := tx.Where("course_id = ?", ci.CourseID).Find(&temp).Error; err != nil {
-			return fmt.Errorf("failed to load course items: %w", err)
-		}
-		cacheItems = &temp
-	}
-
-	ci.Children = make([]*CourseItem, 0)
-	for _, ciInner := range *cacheItems {
-		if ciInner.ParentID != nil && *ciInner.ParentID == ci.ID {
-			if err := ciInner.recursiveLoadChildren(tx, cacheItems); err != nil {
-				return err
-			}
-			ci.Children = append(ci.Children, ciInner)
-			ciInner.Parent = ci
-		}
-	}
-
-	return nil
 }
 
 func (CourseItem) TableName() string {

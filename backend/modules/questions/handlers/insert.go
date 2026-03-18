@@ -81,111 +81,71 @@ func QuestionInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		}
 	}
 
-	//Create question group
-	questionGroup := models.QuestionGroup{
-		ID:           0,
-		OriginalName: reqData.Title,
-	}
-
-	transaction := initializers.DB.Begin()
-
-	if err := transaction.Save(&questionGroup).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to create question group",
+	var newQuestionId uint
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		//Create question
+		question := &models.Question{
+			ID:                 0,
+			Version:            1,
+			Title:              reqData.Title,
+			Content:            reqData.Content,
+			TimeToRead:         reqData.TimeToRead,
+			TimeToProcess:      reqData.TimeToProcess,
+			QuestionType:       reqData.QuestionType,
+			QuestionFormat:     reqData.QuestionFormat,
+			IncludeAnswerSpace: reqData.IncludeAnswerSpace,
+			CreatedAt:          time.Now(),
+			CreatedByID:        userData.ID,
+			UpdatedAt:          time.Now(),
+			UpdatedByID:        userData.ID,
+			ManagedBy:          userRole,
+			Active:             reqData.Active,
+			AnswerCount:        uint(len(reqData.Answers)),
+			QuestionGroup: &models.QuestionGroup{
+				OriginalName: reqData.Title,
+			},
+			CourseLink: &models.CourseQuestion{
+				Version:    1,
+				CourseID:   params.CourseID,
+				ChapterID:  reqData.ChapterID,
+				CategoryID: reqData.CategoryID,
+			},
 		}
-	}
 
-	//Create question
-	question := &models.Question{
-		ID:                 0,
-		Version:            1,
-		Title:              reqData.Title,
-		Content:            reqData.Content,
-		TimeToRead:         reqData.TimeToRead,
-		TimeToProcess:      reqData.TimeToProcess,
-		QuestionType:       reqData.QuestionType,
-		QuestionFormat:     reqData.QuestionFormat,
-		IncludeAnswerSpace: reqData.IncludeAnswerSpace,
-		CreatedAt:          time.Now(),
-		CreatedByID:        userData.ID,
-		UpdatedAt:          time.Now(),
-		UpdatedByID:        userData.ID,
-		ManagedBy:          userRole,
-		Active:             reqData.Active,
-		AnswerCount:        uint(len(reqData.Answers)),
-		QuestionGroupID:    questionGroup.ID,
-	}
+		err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.Content, &question, "ContentFiles")
+		if err != nil {
+			return err
+		}
 
-	err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.Content, &question, "ContentFiles")
+		if err := tx.Save(&question).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert question",
+			}
+		}
+
+		// Sync steps
+		question, err = questionRepo.SyncSteps(tx, question, reqData.CategoryID, reqData.Steps)
+		if err != nil {
+			return err
+		}
+
+		// sync answers
+		err = questionService.SyncAnswers(tx, userData.ID, question, reqData.Answers)
+		if err != nil {
+			return err
+		}
+
+		newQuestionId = question.ID
+		return nil
+	})
 	if err != nil {
 		return err
 	}
 
-	if err := transaction.Save(&question).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert question",
-		}
-	}
-
-	// Link question to course
-	question.CourseLink = &models.CourseQuestion{
-		Version:    1,
-		CourseID:   params.CourseID,
-		QuestionID: question.ID,
-		ChapterID:  reqData.ChapterID,
-		CategoryID: reqData.CategoryID,
-	}
-
-	if err := transaction.Save(&question.CourseLink).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to connect question to course",
-		}
-	}
-
-	// Sync steps
-	question, err = questionRepo.SyncSteps(transaction, question, reqData.CategoryID, reqData.Steps)
+	question, err := questionService.GetQuestionByID(initializers.DB, params.CourseID, newQuestionId, userData.ID, userRole, nil, true, nil)
 	if err != nil {
-		transaction.Rollback()
 		return err
-	}
-
-	// sync answers
-	err = questionService.SyncAnswers(transaction, userData.ID, question, reqData.Answers)
-	if err != nil {
-		transaction.Rollback()
-		return err
-	}
-
-	if err := transaction.
-		Joins("CreatedBy").
-		Preload("CheckedBy").
-		Preload("CheckedBy.User").
-		Preload("Answers").
-		Preload("Answers.Answer").
-		Preload("CourseLink", func(db *gorm.DB) *gorm.DB {
-			return db.Where("course_id = ?", params.CourseID)
-		}).
-		Preload("CourseLink.Steps").
-		First(&question, question.ID).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch updated data",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
 	}
 
 	c.JSON(200, QuestionInsertResponse{

@@ -26,20 +26,22 @@ type StudentTermDTO struct {
 	StudentsMax uint   `json:"studentsMax"`
 	Tries       uint   `json:"tries"`
 
-	StudentsJoined int  `json:"studentsJoined"`
-	CanJoin        bool `json:"canJoin"`
-	CanLeave       bool `json:"canLeave"`
-	WillSignOut    bool `json:"willSignOut"`
-	Joined         bool `json:"joined"`
+	StudentsJoined int    `json:"studentsJoined"`
+	CanJoin        bool   `json:"canJoin"`
+	CanJoinErr     string `json:"canJoinErr"`
+	CanLeave       bool   `json:"canLeave"`
+	CanLeaveErr    string `json:"canLeaveErr"`
+	Joined         bool   `json:"joined"`
 }
 
 func (m StudentTermDTO) From(
-	d models.Term,
-	joinedCount int,
+	d *models.Term,
+	freeSpaces int,
 	joined bool,
 	canJoin bool,
+	canJoinErr error,
 	canLeave bool,
-	willSignOut bool,
+	canLeaveErr error,
 ) StudentTermDTO {
 	dto := StudentTermDTO{
 		ID:      d.ID,
@@ -62,17 +64,23 @@ func (m StudentTermDTO) From(
 		StudentsMax: d.StudentsMax,
 		Tries:       d.Tries,
 
-		StudentsJoined: joinedCount,
+		StudentsJoined: int(d.StudentsMax) - freeSpaces,
 		CanJoin:        canJoin,
 		CanLeave:       canLeave,
-		WillSignOut:    willSignOut,
 		Joined:         joined,
+	}
+
+	if canJoinErr != nil {
+		dto.CanJoinErr = canJoinErr.Error()
+	}
+	if canLeaveErr != nil {
+		dto.CanLeaveErr = canLeaveErr.Error()
 	}
 
 	return dto
 }
 
-func groupName(t models.Term) string {
+func groupName(t *models.Term) string {
 	groupString := ""
 
 	courseItem := t.CourseItem.Parent

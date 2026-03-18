@@ -20,6 +20,10 @@
 	import { m } from '$lib/paraglide/messages';
 	import { enumToOptions } from '$lib/utils';
 	import * as Form from '$lib/components/ui/form/';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: TestInstanceListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -92,8 +96,10 @@
 							});
 						break;
 					case 'delete':
-						if (!confirm(m.test_instance_delete_confirm())) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm(m.test_instance_delete_confirm())) {
+								return;
+							}
 						}
 						API.request<any, Blob>(
 							`/api/v2/courses/${page.params.courseId}/tests/${page.params.itemId}/instance/${id}`,

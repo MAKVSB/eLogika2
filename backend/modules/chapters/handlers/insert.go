@@ -13,6 +13,7 @@ import (
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert new chapter
@@ -69,10 +70,7 @@ func ChapterInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 		}
 	}
 
-	transaction := initializers.DB.Begin()
-
 	chapterRepo := repositories.NewChapterRepository()
-	lastOrder := chapterRepo.LastChapterOrder(transaction, params.ParentID)
 
 	chapter := &models.Chapter{
 		ID:       0,
@@ -82,31 +80,30 @@ func ChapterInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 		Content:  reqData.Content,
 		Visible:  reqData.Visible,
 		ParentID: &params.ParentID,
-		Order:    lastOrder + 1,
 	}
 
-	err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.Content, &chapter, "ContentFiles")
-	if err != nil {
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		// Set order last
+		lastOrder := chapterRepo.LastChapterOrder(tx, params.ParentID)
+		chapter.Order = lastOrder + 1
+
+		err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.Content, &chapter, "ContentFiles")
+		if err != nil {
+			return err
+		}
+		if err := tx.Save(&chapter).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update chapter",
+			}
+		}
+		return nil
+	}); err != nil {
 		return err
-	}
-	if err := transaction.Save(&chapter).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update chapter",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
 	}
 
 	chapterService := services.NewChapterService(chapterRepo)
-	chapter, err = chapterService.GetChapterByID(transaction, params.CourseID, chapter.ID, userRole, nil, true, nil)
+	chapter, err = chapterService.GetChapterByID(initializers.DB, params.CourseID, chapter.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}

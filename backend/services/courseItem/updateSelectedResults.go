@@ -106,7 +106,7 @@ func (cis CourseItemService) RepickAllResults(dbRef *gorm.DB, courseId uint, use
 	}
 
 	autobonusService := services_autobonus.NewAutobonusService(repositories.NewAutobonusRepository())
-	err = autobonusService.SplitBonusPointsAllStudents(dbRef, courseId)
+	err = autobonusService.SplitBonusPoints(dbRef, courseId, userId)
 	if err != nil {
 		return &common.ErrorResponse{
 			Code:    500,
@@ -119,13 +119,7 @@ func (cis CourseItemService) RepickAllResults(dbRef *gorm.DB, courseId uint, use
 }
 
 func (cis CourseItemService) PickResults(dbRef *gorm.DB, courseId uint, studentId uint, termId *uint, courseItemId *uint) (*CourseItemResult, *common.ErrorResponse) {
-	courseRepo := repositories.NewCourseRepository()
 	termRepo := repositories.NewTermRepository()
-
-	tutorIds, err := courseRepo.GetStudentTutorIds(dbRef, courseId, studentId)
-	if err != nil {
-		return nil, err
-	}
 
 	joinedTerms, err := termRepo.ListJoinedTermsIDs(dbRef, studentId)
 	if err != nil {
@@ -133,42 +127,30 @@ func (cis CourseItemService) PickResults(dbRef *gorm.DB, courseId uint, studentI
 	}
 
 	rootFilters := func(db *gorm.DB) *gorm.DB {
-		query := db.
-			Where(
-				"(created_by_role = ? and created_by_id in ?) or created_by_role = ?",
-				enums.CourseUserRoleTutor,
-				tutorIds,
-				enums.CourseUserRoleGarant,
-			)
-		if termId != nil {
-			return query.Preload("Terms", func(db *gorm.DB) *gorm.DB {
+		return db.Preload("Terms", func(db *gorm.DB) *gorm.DB {
+			query := db.Preload("Results", func(db *gorm.DB) *gorm.DB {
 				return db.
-					Where("id = ?", termId).
-					Preload("Results", func(db *gorm.DB) *gorm.DB {
-						return db.
-							Where("student_id = ?", studentId).
-							Joins("TestInstance")
-					})
+					Where("student_id = ?", studentId).
+					Preload("TestInstance").
+					Preload("ActivityInstance")
 			})
-		} else {
-			return query.Preload("Terms", func(db *gorm.DB) *gorm.DB {
-				return db.
-					Where("id in ?", joinedTerms).
-					Preload("Results", func(db *gorm.DB) *gorm.DB {
-						return db.
-							Where("student_id = ?", studentId).
-							Joins("TestInstance")
-					})
-			})
-		}
+
+			if termId != nil {
+				return query.
+					Where("id = ?", termId)
+			} else {
+				return query.
+					Where("id in ?", joinedTerms)
+			}
+		})
 	}
 
 	var rootItem *models.CourseItem
 
 	if courseItemId == nil {
-		rootItem, err = cis.courseItemRepo.LoadTreeCourse(dbRef, courseId, &rootFilters, &rootFilters)
+		rootItem, err = cis.LoadTreeCourse(dbRef, courseId, studentId, enums.CourseUserRoleStudent, &rootFilters, &rootFilters)
 	} else {
-		rootItem, err = cis.courseItemRepo.LoadTree(dbRef, courseId, *courseItemId, &rootFilters, &rootFilters)
+		rootItem, err = cis.LoadTree(dbRef, courseId, *courseItemId, studentId, enums.CourseUserRoleStudent, &rootFilters, &rootFilters)
 	}
 	if err != nil {
 		return nil, err

@@ -54,6 +54,11 @@ func ActivityInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userR
 		return err
 	}
 
+	// Check role validity
+	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
+		return err
+	}
+
 	// TODO validate from here
 
 	transaction := initializers.DB.Begin()
@@ -66,11 +71,6 @@ func ActivityInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userR
 
 	editable := false
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		transaction.Rollback()
-		return err
-	}
 	switch userRole {
 	case enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant, enums.CourseUserRoleTutor:
 		editable = false
@@ -137,6 +137,26 @@ func elevatedSave(dbRef *gorm.DB, activityInstance *models.ActivityInstance, req
 		}
 	}
 
+	if reqData.Points == nil {
+		return &common.ErrorResponse{
+			Code:    409,
+			Message: "Points must be assigned",
+			FormErrors: common.ErrorObject{
+				"points": "Points must be assigned",
+			},
+		}
+	}
+
+	if *reqData.Points > float64(courseItem.PointsMax) {
+		return &common.ErrorResponse{
+			Code:    409,
+			Message: "Points cannot be larger than maxPoints",
+			FormErrors: common.ErrorObject{
+				"points": "Points cannot be larger than maxPoints",
+			},
+		}
+	}
+
 	if reqData.Points != nil {
 		activityInstance.Result.Points = *reqData.Points
 		activityInstance.Result.UpdatedByID = &userId
@@ -171,7 +191,7 @@ func studentSave(dbRef *gorm.DB, activityInstance *models.ActivityInstance, reqD
 		}
 	}
 
-	if activityInstance.Term.ActiveTo.Compare(time.Now()) < 0 {
+	if activityInstance.Term.ActiveTo.Before(time.Now()) {
 		return &common.ErrorResponse{
 			Code:    409,
 			Message: "Time expired",

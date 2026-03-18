@@ -53,7 +53,7 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 
 	modifier := func(db *gorm.DB) *gorm.DB {
 		return db.
-			Joins("AutoBonusAssignment", initializers.DB.Where("AutoBonusAssignment.course_id = ?", params.CourseID)).
+			Joins("AutoBonusAssignment", db.Where("AutoBonusAssignment.course_id = ?", params.CourseID)).
 			Preload("AutoBonusAssignment.AssignedBy")
 	}
 	teachedStudents, err := courseService.GetTeachedStudents(initializers.DB, params.CourseID, userData.ID, userRole, &modifier)

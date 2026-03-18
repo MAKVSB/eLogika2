@@ -92,7 +92,7 @@ func ListResults(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 	dtoList := make([]dtos.CourseItemResultsDTO, len(users))
 	for i, u := range users {
 		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		itemTree, err := courseItemService.ViewResultsTutor(initializers.DB, params.CourseID, u.ID, &params.CourseItemID, userData.ID, userRole)
+		itemTree, err := courseItemService.ViewResults(initializers.DB, params.CourseID, u.ID, &params.CourseItemID, userData.ID, userRole)
 		if err != nil {
 			return err
 		}

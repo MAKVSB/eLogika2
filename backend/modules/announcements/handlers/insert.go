@@ -13,6 +13,7 @@ import (
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert new announcement
@@ -67,8 +68,6 @@ func AnnouncementInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		}
 	}
 
-	transaction := initializers.DB.Begin()
-
 	//Create announcement
 	announcement := &models.Announcement{
 		ID:            0,
@@ -82,33 +81,29 @@ func AnnouncementInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		Color:         reqData.Color,
 	}
 
-	if err := transaction.Save(&announcement).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert announcement",
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		if err := tx.Save(&announcement).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert announcement",
+			}
 		}
-	}
 
-	err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.Content, &announcement, "ContentFiles")
-	if err != nil {
+		err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.Content, &announcement, "ContentFiles")
+		if err != nil {
+			return err
+		}
+
+		if err := tx.Save(&announcement).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert announcement",
+			}
+		}
+
+		return nil
+	}); err != nil {
 		return err
-	}
-
-	if err := transaction.Save(&announcement).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert announcement",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
 	}
 
 	announcementService := services.NewAnnouncementService(repositories.NewAnnouncementRepository())

@@ -23,6 +23,9 @@ type StudentCourseItemDTO struct {
 }
 
 func (m StudentCourseItemDTO) From(d *models.CourseItem) StudentCourseItemDTO {
+	if !d.IsViewable {
+		panic("Item cannot be viewed")
+	}
 	dto := StudentCourseItemDTO{
 		ID:               d.ID,
 		Name:             d.Name,

@@ -80,7 +80,7 @@ func TestInstanceGetTelemetry(c *gin.Context, userData authdtos.LoggedUserDTO, u
 	if err != nil {
 		return err
 	}
-	query = models.TestInstanceEvent{}.ApplySorting(query, searchParams.Sorting, "id ASC")
+	query = models.TestInstanceEvent{}.ApplySorting(query, searchParams.Sorting, "occured_at ASC")
 	totalCount := models.TestInstanceEvent{}.GetCount(query) // Gets count before pagination
 	query = models.TestInstanceEvent{}.ApplyPagination(query, searchParams.Pagination)
 

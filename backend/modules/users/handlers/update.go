@@ -117,19 +117,18 @@ func UserUpdate(c *gin.Context, userData authdtos.LoggedUserDTO) {
 		return
 	}
 
-	if err := transaction.
-		First(&user, user.ID).Error; err != nil {
-		transaction.Rollback()
-		c.AbortWithStatusJSON(500, common.ErrorResponse{
-			Message: "Failed to fetch updated data",
-		})
-		return
-	}
-
 	if err := transaction.Commit().Error; err != nil {
 		transaction.Rollback()
 		c.AbortWithStatusJSON(500, common.ErrorResponse{
 			Message: "Failed to commit changes",
+		})
+		return
+	}
+
+	if err := initializers.DB.
+		First(&user, user.ID).Error; err != nil {
+		c.AbortWithStatusJSON(500, common.ErrorResponse{
+			Message: "Failed to fetch updated data",
 		})
 		return
 	}

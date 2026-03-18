@@ -9,6 +9,7 @@ import (
 	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Newly created announcement
@@ -51,31 +52,34 @@ func AnnouncementDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		return err
 	}
 
-	transaction := initializers.DB.Begin()
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		// Get announcement
+		announcement, err := announcementService.GetAnnouncementByID(tx, params.CourseID, params.AnnouncementID, userData.ID, userRole, nil, true, nil)
+		if err != nil {
+			return err
+		}
 
-	// Get announcement
-	announcement, err := announcementService.GetAnnouncementByID(transaction, params.CourseID, params.AnnouncementID, userData.ID, userRole, nil, true, nil)
+		announcement.UpdatedByID = userData.ID
+
+		if err := tx.Save(&announcement).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert announcement",
+			}
+		}
+
+		if err := tx.
+			Delete(&announcement).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to delete announcement",
+				Details: err.Error(),
+			}
+		}
+		return nil
+	})
 	if err != nil {
 		return err
-	}
-
-	announcement.UpdatedByID = userData.ID
-
-	if err := transaction.Save(&announcement).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert announcement",
-		}
-	}
-
-	if err := initializers.DB.
-		Delete(&announcement).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to unlink announcement from course",
-			Details: err.Error(),
-		}
 	}
 
 	c.JSON(200, AnnouncementDeleteResponse{

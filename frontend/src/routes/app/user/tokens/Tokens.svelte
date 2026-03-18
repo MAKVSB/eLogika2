@@ -8,6 +8,10 @@
 	import CreateDialog from './CreateDialog.svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { m } from '$lib/paraglide/messages';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let {
 		tokens
@@ -29,8 +33,10 @@
 			clickEventHandler: async (event: string, id: number) => {
 				switch (event) {
 					case 'revoke':
-						if (!confirm(m.user_token_revoke_confirm())) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm(m.user_token_revoke_confirm())) {
+								return;
+							}
 						}
 						API.request<any, Blob>(
 							`/api/v2/users/self/tokens/${id}`,

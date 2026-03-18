@@ -1,7 +1,6 @@
 package services
 
 import (
-	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
@@ -10,11 +9,12 @@ import (
 )
 
 type ClassService struct {
-	classRepo *repositories.ClassRepository
+	classRepo  *repositories.ClassRepository
+	courseRepo *repositories.CourseRepository
 }
 
 func NewClassService(repo *repositories.ClassRepository) *ClassService {
-	return &ClassService{classRepo: repo}
+	return &ClassService{classRepo: repo, courseRepo: repositories.NewCourseRepository()}
 }
 
 func (r *ClassService) GetClassByID(
@@ -59,9 +59,9 @@ func (r *ClassService) ListClasses(
 ) ([]*models.Class, int64, *common.ErrorResponse) {
 	switch userRole {
 	case enums.CourseUserRoleAdmin:
-		return r.classRepo.ListClasses(initializers.DB, courseID, userID, filters, true, searchParams)
+		return r.classRepo.ListClasses(dbRef, courseID, userID, filters, true, searchParams)
 	case enums.CourseUserRoleGarant:
-		return r.classRepo.ListClasses(initializers.DB, courseID, userID, filters, true, searchParams)
+		return r.classRepo.ListClasses(dbRef, courseID, userID, filters, true, searchParams)
 	case enums.CourseUserRoleTutor:
 		modifier := func(db *gorm.DB) *gorm.DB {
 			if filters != nil {
@@ -69,7 +69,7 @@ func (r *ClassService) ListClasses(
 			}
 			return db.Joins("inner join class_tutors as help1 on help1.class_id = classes.id AND help1.user_id = ? AND help1.deleted_at is NULL", userID)
 		}
-		return r.classRepo.ListClasses(initializers.DB, courseID, userID, &modifier, true, searchParams)
+		return r.classRepo.ListClasses(dbRef, courseID, userID, &modifier, true, searchParams)
 	default:
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
@@ -77,4 +77,82 @@ func (r *ClassService) ListClasses(
 		}
 	}
 
+}
+
+func (r *ClassService) AddTutor(
+	dbRef *gorm.DB,
+	courseId uint,
+	classId uint,
+	userId uint,
+) *common.ErrorResponse {
+	courseUser, err := r.courseRepo.GetCourseUser(dbRef, courseId, userId)
+	if err != nil {
+		return err
+	}
+
+	if !courseUser.HasRole(enums.CourseUserRoleTutor) && !courseUser.HasRole(enums.CourseUserRoleGarant) {
+		return &common.ErrorResponse{
+			Code:    409,
+			Message: "User does not have tutor or garant role",
+		}
+	}
+
+	tutor, err := r.classRepo.GetTutor(dbRef, classId, userId)
+	if err != nil {
+		return err
+	}
+
+	if tutor != nil && tutor.ID != 0 {
+		return nil
+	}
+
+	if err := dbRef.Save(&models.ClassTutor{
+		UserID:  userId,
+		ClassID: classId,
+	}).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to insert class tutor",
+		}
+	}
+	return nil
+}
+
+func (r *ClassService) AddStudent(
+	dbRef *gorm.DB,
+	courseId uint,
+	classId uint,
+	studentId uint,
+) *common.ErrorResponse {
+	courseUser, err := r.courseRepo.GetCourseUser(dbRef, courseId, studentId)
+	if err != nil {
+		return err
+	}
+
+	if !courseUser.HasRole(enums.CourseUserRoleStudent) {
+		return &common.ErrorResponse{
+			Code:    409,
+			Message: "User does not have student role",
+		}
+	}
+
+	student, err := r.classRepo.GetStudent(dbRef, classId, studentId)
+	if err != nil {
+		return err
+	}
+
+	if student != nil && student.ID != 0 {
+		return nil
+	}
+
+	if err := dbRef.Save(&models.ClassStudent{
+		UserID:  studentId,
+		ClassID: classId,
+	}).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to insert class student",
+		}
+	}
+	return nil
 }

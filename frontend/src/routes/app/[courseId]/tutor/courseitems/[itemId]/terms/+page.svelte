@@ -8,6 +8,10 @@
 	import type { TermDTO } from '$lib/api_types';
 	import { base } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: TermDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -30,8 +34,10 @@
 			clickEventHandler: async (event: string, id: number) => {
 				switch (event) {
 					case 'delete':
-						if (!confirm(m.term_delete_confirm())) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm(m.term_delete_confirm())) {
+								return;
+							}
 						}
 						API.request<any, Blob>(
 							`/api/v2/courses/${page.params.courseId}/items/${page.params.itemId}/terms/${id}`,

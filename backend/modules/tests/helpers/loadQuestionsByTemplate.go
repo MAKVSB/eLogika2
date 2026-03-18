@@ -18,8 +18,6 @@ type Answer struct {
 }
 
 type QuestionAnswer struct {
-	ID uint `gorm:"primarykey"`
-
 	QuestionID uint ``
 	AnswerID   uint ``
 
@@ -27,49 +25,53 @@ type QuestionAnswer struct {
 }
 
 type TMPQ struct {
-	ID             uint
-	TimesUsed      uint
-	Answers        []QuestionAnswer `gorm:"foreignKey:QuestionID"`
-	QuestionFormat enums.QuestionFormatEnum
+	ID             uint                     `json:"id"`
+	Title          string                   `json:"title"`
+	TimesUsed      uint                     `json:"-"`
+	Answers        []QuestionAnswer         `json:"-" gorm:"foreignKey:QuestionID"`
+	QuestionFormat enums.QuestionFormatEnum `json:"questionFormat"`
 }
 
 type GeneratorCacheBlockSegment struct {
-	ReqQuestionCount uint    // Requested number of questions
-	QuestionPool     []*TMPQ // Pool to pick questions from
+	ReqQuestionCount uint    `json:"reqQuestionCount"` // Requested number of questions
+	QuestionPool     []*TMPQ `json:"questionPool"`     // Pool to pick questions from
 }
 
 type GeneratorCacheBlock struct {
-	BlockData *models.TemplateBlock
-	Segments  []GeneratorCacheBlockSegment
+	BlockData *models.TemplateBlock        `json:"-"`
+	Segments  []GeneratorCacheBlockSegment `json:"segments"`
 }
 
 type GeneratorCache struct {
-	Blocks []GeneratorCacheBlock
+	Blocks []GeneratorCacheBlock `json:"blocks"`
 }
 
 func LoadQuestionsByTemplate(template *models.Template, courseItem *models.CourseItem) (*GeneratorCache, *common.ErrorResponse) {
 	generatorCache := GeneratorCache{}
 
-	globalQuestionQuery := initializers.DB.Model(models.Question{}).Select("questions.*")
-	globalQuestionQuery = globalQuestionQuery.Where("active = ?", true)
-	globalQuestionQuery = globalQuestionQuery.InnerJoins("CourseLink", initializers.DB.Where("CourseLink.course_id = ?", template.CourseID))
+	globalQuestionQuery := initializers.DB.
+		Model(models.Question{}).
+		Select("questions.*").
+		Where("active = ?", true).
+		InnerJoins("CourseLink", initializers.DB.Where("CourseLink.course_id = ?", template.CourseID)).
+		Where("question_type = ?", courseItem.TestDetail.TestType)
+
 	if courseItem.ManagedBy == enums.CourseUserRoleGarant {
 		// Course item owned by garant, so picking only questions managed by garant
-		globalQuestionQuery = globalQuestionQuery.Where("managed_by = ?", enums.CourseUserRoleGarant)
+		globalQuestionQuery = globalQuestionQuery.
+			Where("managed_by = ?", enums.CourseUserRoleGarant)
 	} else {
 		// Owned by tutor so picking only his questions
-		globalQuestionQuery = globalQuestionQuery.Where("managed_by = ?", enums.CourseUserRoleTutor)
-		globalQuestionQuery = globalQuestionQuery.Where("created_by_id = ?", courseItem.CreatedById)
+		globalQuestionQuery = globalQuestionQuery.
+			Where("managed_by = ?", enums.CourseUserRoleTutor).
+			Where("created_by_id = ?", courseItem.CreatedById)
 	}
 
 	// Load all possible questions into memory
 	for _, blockData := range template.Blocks {
-		blockQuestionQuery := globalQuestionQuery.Session(&gorm.Session{})
-		// Select only questions from the same course as template
-		// Question format
-		blockQuestionQuery = blockQuestionQuery.Where("question_format = ?", blockData.QuestionFormat)
-		// Only questions where is enough answers available
-		// TODO Check question ownership (tutor/garant mode)
+		blockQuestionQuery := globalQuestionQuery.
+			Session(&gorm.Session{}).
+			Where("question_format = ?", blockData.QuestionFormat)
 
 		// If not an open formatted question, load available answers
 		if blockData.QuestionFormat == enums.QuestionFormatTest {
@@ -84,7 +86,7 @@ func LoadQuestionsByTemplate(template *models.Template, courseItem *models.Cours
 		// blockQuestionQuery = blockQuestionQuery.Where("difficulty BETWEEN ? AND ?", blockData.difficultyFrom, blockData.diffitultyTo).
 
 		generatorCacheBlock := GeneratorCacheBlock{
-			BlockData: &blockData,
+			BlockData: blockData,
 			Segments:  make([]GeneratorCacheBlockSegment, 0),
 		}
 		for _, segmentData := range blockData.Segments {
@@ -139,6 +141,7 @@ func LoadQuestionsByTemplate(template *models.Template, courseItem *models.Cours
 					if QuestionMeetsStepsRequirements(q, segmentData.Steps, *segmentData.StepsMode) {
 						pickedQuestions = append(pickedQuestions, &TMPQ{
 							ID:             q.ID,
+							Title:          q.Title,
 							TimesUsed:      0,
 							Answers:        convertAnswers(q.Answers),
 							QuestionFormat: q.QuestionFormat,
@@ -176,6 +179,7 @@ func LoadQuestionsByTemplate(template *models.Template, courseItem *models.Cours
 					}) {
 						pickedQuestions = append(pickedQuestions, &TMPQ{
 							ID:             q.ID,
+							Title:          q.Title,
 							QuestionFormat: q.QuestionFormat,
 							TimesUsed:      0,
 							Answers:        convertAnswers(q.Answers),
@@ -201,7 +205,6 @@ func convertAnswers(answers []models.QuestionAnswer) []QuestionAnswer {
 	newAnswers := make([]QuestionAnswer, len(answers))
 	for i, answer := range answers {
 		newAnswers[i] = QuestionAnswer{
-			ID:         answer.ID,
 			QuestionID: answer.QuestionID,
 			AnswerID:   answer.AnswerID,
 			Answer: &Answer{

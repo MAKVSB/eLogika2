@@ -9,8 +9,10 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to update category
@@ -68,87 +70,45 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 	}
 
 	categoryRepo := repositories.CategoryRepository{}
+	categorySrv := services.NewCategoryService(repositories.NewCategoryRepository())
 	category, err := categoryRepo.GetCategoryByID(initializers.DB, params.CourseID, params.CategoryID, &reqData.Version)
 	if err != nil {
 		return err
 	}
 
-	transaction := initializers.DB.Begin()
-
-	// Update only selected values
-	category.Version = reqData.Version + 1
-	category.Name = reqData.Name
-	if category.ChapterID != reqData.ChapterID {
-		category.ChapterID = reqData.ChapterID
-		// Update all connected questions.
-		if err := transaction.Model(models.Question{}).
-			Where("category_id = ?", category.ID).
-			Update("chapter_id", reqData.ChapterID).Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to update connected questions",
-			}
-		}
-	}
-
-	if err := transaction.Save(&category).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update category",
-		}
-	}
-
-	// sync steps
-	for _, step := range reqData.Steps {
-		if step.Deleted {
-			if step.ID != 0 {
-				if err := transaction.Delete(&models.Step{}, step.ID).Error; err != nil {
-					transaction.Rollback()
-					return &common.ErrorResponse{
-						Code:    500,
-						Message: "Failed to delete answer",
-					}
-				}
-			}
-		} else {
-			var stepData models.Step
-			if step.ID == 0 {
-				stepData = models.Step{
-					ID:         0,
-					Name:       step.Name,
-					Difficulty: step.Difficulty,
-					CategoryID: category.ID,
-				}
-			} else {
-				if err := transaction.First(&stepData, step.ID).Error; err != nil {
-					transaction.Rollback()
-					return &common.ErrorResponse{
-						Code:    404,
-						Message: "Failed to load answer",
-					}
-				}
-				stepData.Name = step.Name
-				stepData.Difficulty = step.Difficulty
-			}
-			if err := transaction.Save(&stepData).Error; err != nil {
-				transaction.Rollback()
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		// Update only selected values
+		category.Version = reqData.Version + 1
+		category.Name = reqData.Name
+		if category.ChapterID != reqData.ChapterID {
+			category.ChapterID = reqData.ChapterID
+			// Update all connected questions
+			if err := tx.
+				Model(models.Question{}).
+				Where("category_id = ?", category.ID).
+				Update("chapter_id", reqData.ChapterID).Error; err != nil {
 				return &common.ErrorResponse{
 					Code:    500,
-					Message: "Failed to create or update answer",
-					Details: step,
+					Message: "Failed to update connected questions",
 				}
 			}
 		}
-	}
 
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
+		if err := tx.Save(&category).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update category",
+			}
 		}
+
+		// sync steps
+		categorySrv.SyncSteps(tx, category, reqData.Steps)
+
+		// TODO recalculate question difficulty
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 
 	category, err = categoryRepo.GetCategoryByID(initializers.DB, params.CourseID, params.CategoryID, nil)

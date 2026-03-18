@@ -4,6 +4,7 @@ import (
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
+	"elogika.vsb.cz/backend/modules/templates/dtos"
 	"elogika.vsb.cz/backend/repositories"
 	"gorm.io/gorm"
 )
@@ -87,4 +88,59 @@ func (r *TemplateService) ListTemplates(
 			Message: "Not enough permissions",
 		}
 	}
+}
+
+func (r *TemplateService) CheckNotUsed(
+	dbRef *gorm.DB,
+	templateId uint,
+) *common.ErrorResponse {
+	isUsed, err := r.templateRepo.IsTemplateUsed(dbRef, templateId)
+	if err != nil {
+		return err
+	}
+	if isUsed {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Template is used by other resources",
+			// TODO Resources
+		}
+	}
+
+	return nil
+}
+
+func (r *TemplateService) UpdateBlocks(
+	dbRef *gorm.DB,
+	template *models.Template,
+	updateDTOs []dtos.TemplateBlockDTO,
+) *common.ErrorResponse {
+	return r.templateRepo.UpdateBlocks(dbRef, template, updateDTOs)
+}
+
+func (r *TemplateService) CheckBlockWeightsAndCount(
+	blockData []dtos.TemplateBlockDTO,
+) *common.ErrorResponse {
+	// Check question counts and block sums are valid
+	blockWeight := 0
+	for _, block := range blockData {
+		blockWeight += int(block.Weight)
+
+		segmentQuestionsSum := uint(0)
+		for _, segment := range block.Segments {
+			segmentQuestionsSum += segment.QuestionCount
+		}
+		if segmentQuestionsSum != block.QuestionCount {
+			return &common.ErrorResponse{
+				Code:    422,
+				Message: "Question counts are not consistent",
+			}
+		}
+	}
+	if blockWeight != 100 {
+		return &common.ErrorResponse{
+			Code:    422,
+			Message: "Block weights must sum to 100%",
+		}
+	}
+	return nil
 }

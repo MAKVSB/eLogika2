@@ -9,8 +9,8 @@ import (
 
 func (r *CourseItemService) ListCourseItems(
 	dbRef *gorm.DB,
-	courseID uint,
-	userID uint,
+	courseId uint,
+	userId uint,
 	userRole enums.CourseUserRoleEnum,
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
@@ -19,43 +19,33 @@ func (r *CourseItemService) ListCourseItems(
 	parentSearch string,
 	studyForm string,
 ) ([]*models.CourseItem, int64, *common.ErrorResponse) {
-	var items []*models.CourseItem
-	var itemcount int64
-	var err *common.ErrorResponse
+	roleBasedModfifier, err := r.RoleBasedFilter(dbRef, courseId, userRole, userId)
+	if err != nil {
+		return nil, 0, err
+	}
 
-	switch userRole {
-	case enums.CourseUserRoleAdmin:
-		items, itemcount, err = r.courseItemRepo.ListCourseItems(dbRef, courseID, userID, filters, full, searchParams, recursive, parentSearch, studyForm)
-	case enums.CourseUserRoleGarant:
-		modifier := func(db *gorm.DB) *gorm.DB {
-			if filters != nil {
-				db = (*filters)(db)
-			}
-			return db.Where("created_by_role = ?", enums.CourseUserRoleGarant)
+	combinedModifier := func(db *gorm.DB) *gorm.DB {
+		if filters != nil {
+			db = (*filters)(db)
 		}
-		items, itemcount, err = r.courseItemRepo.ListCourseItems(dbRef, courseID, userID, &modifier, full, searchParams, recursive, parentSearch, studyForm)
-	case enums.CourseUserRoleTutor:
-		modifier := func(db *gorm.DB) *gorm.DB {
-			if filters != nil {
-				db = (*filters)(db)
-			}
-			return db.Where(
-				"created_by_role = ? OR (created_by_role = ? AND created_by_id = ?)",
-				enums.CourseUserRoleGarant,
-				enums.CourseUserRoleTutor,
-				userID,
-			)
+		if roleBasedModfifier != nil {
+			db = (*roleBasedModfifier)(db)
 		}
-		items, itemcount, err = r.courseItemRepo.ListCourseItems(dbRef, courseID, userID, &modifier, full, searchParams, recursive, parentSearch, studyForm)
-	default:
-		return nil, 0, &common.ErrorResponse{
+		return db
+	}
+
+	items, itemcount, err := r.courseItemRepo.ListCourseItems(dbRef, courseId, userId, &combinedModifier, full, searchParams, recursive, parentSearch, studyForm)
+
+	for _, item := range items {
+		item.AssignCoursePermissions(userId, userRole)
+	}
+
+	if userRole == enums.CourseUserRoleStudent {
+		return items, itemcount, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
 		}
 	}
 
-	for _, item := range items {
-		item.AssignCoursePermissions(userID, userRole)
-	}
 	return items, itemcount, err
 }

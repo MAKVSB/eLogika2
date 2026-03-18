@@ -34,6 +34,7 @@ export const columns: ColDef<ChapterListItemDTO>[] = $state([
 		size: 0
 	},
 	{
+		id: 'order',
 		accessorKey: 'order',
 		header: m.chapter_order(),
 		columnName: m.chapter_order(),

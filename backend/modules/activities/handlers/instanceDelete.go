@@ -11,6 +11,7 @@ import (
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type ActivityInstanceDeleteResponse struct {
@@ -57,44 +58,39 @@ func ActivityInstanceDelete(c *gin.Context, userData authdtos.LoggedUserDTO, use
 
 	// Check if tutor/garant can view/modify courseItem
 	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, activityInstance.CourseItemID, userData.ID, userRole, nil, false, nil)
+
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		courseItem, err := courseItemService.GetCourseItemByID(tx, params.CourseID, activityInstance.CourseItemID, userData.ID, userRole, nil, false, nil)
+		if err != nil {
+			return err
+		}
+		if !courseItem.IsManagable {
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Not enough permissions",
+			}
+		}
+
+		if err := tx.
+			Delete(&activityInstance.Result).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Failed to delete instance result",
+			}
+		}
+
+		if err := tx.
+			Delete(&activityInstance).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Failed to delete instance",
+			}
+		}
+
+		return nil
+	})
 	if err != nil {
 		return err
-	}
-	if !courseItem.IsManagable {
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Not enough permissions",
-		}
-	}
-
-	transaction := initializers.DB.Begin()
-
-	if err := transaction.
-		Delete(&activityInstance.Result).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Failed to delete instance result",
-		}
-	}
-
-	if err := transaction.
-		Delete(&activityInstance).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Failed to delete instance",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-			Details: err.Error(),
-		}
 	}
 
 	c.JSON(200, ActivityInstanceDeleteResponse{

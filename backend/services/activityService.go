@@ -1,6 +1,8 @@
 package services
 
 import (
+	"time"
+
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
@@ -48,6 +50,15 @@ func (r *ActivityService) GetActivityInstanceByID(
 			}
 		}
 		return activityInstance, nil
+	case enums.CourseUserRoleStudent:
+
+		modifier := func(db *gorm.DB) *gorm.DB {
+			if filters != nil {
+				db = (*filters)(db)
+			}
+			return db.Where("participant_id = ?", userID)
+		}
+		return r.activityRepo.GetActivityInstanceByID(dbRef, activityID, userID, &modifier, full)
 	default:
 		return nil, &common.ErrorResponse{
 			Code:    403,
@@ -97,4 +108,48 @@ func (r *ActivityService) ListActivityInstances(
 			Message: "Not enough permissions",
 		}
 	}
+}
+
+func (ts *ActivityService) CheckAnotherInstanceNotRunning(
+	dbRef *gorm.DB,
+	courseItemId uint,
+	studentId uint,
+) (bool, *common.ErrorResponse) {
+	var instances int64
+
+	if err := dbRef.
+		Model(&models.ActivityInstance{}).
+		Where("activity_instances.course_item_id = ?", courseItemId).
+		InnerJoins("Term", dbRef.Where("Term.active_from < ? AND Term.active_to > ?", time.Now(), time.Now())).
+		Where("participant_id = ?", studentId).
+		Count(&instances).Error; err != nil {
+		return false, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to load active or ready instances 1",
+			Details: err.Error(),
+		}
+	}
+
+	return instances == 0, nil
+}
+
+func (ts *ActivityService) GetStudentOnlineInstances(
+	dbRef *gorm.DB,
+	studentId uint,
+) ([]*models.ActivityInstance, *common.ErrorResponse) {
+	var instances []*models.ActivityInstance
+
+	if err := dbRef.
+		InnerJoins("Term").
+		InnerJoins("CourseItem").
+		Where("Term.active_from < ? AND Term.active_to > ?", time.Now(), time.Now()).
+		Where("participant_id = ?", studentId).
+		Find(&instances).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to load active or ready instances 2",
+		}
+	}
+
+	return instances, nil
 }

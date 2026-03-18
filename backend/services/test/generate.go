@@ -164,7 +164,9 @@ func (ts TestService) GenerateTestSingle(
 	}
 
 	var courseItem *models.CourseItem
-	if err := dbRef.First(&courseItem, courseItemId).Error; err != nil {
+	if err := dbRef.
+		InnerJoins("TestDetail").
+		First(&courseItem, courseItemId).Error; err != nil {
 		return 0, &common.ErrorResponse{
 			Code:    404,
 			Message: "Failed to fetch course item",
@@ -290,9 +292,10 @@ func generateVariantQuestions(generatorCache *helpers.GeneratorCache, mixBlocks 
 					}
 
 					pickedQuestion := &models.TestQuestion{
-						Order:      order,
-						BlockID:    block.BlockData.ID,
-						QuestionID: segment.QuestionPool[q].ID,
+						Order:          order,
+						BlockID:        block.BlockData.ID,
+						QuestionID:     segment.QuestionPool[q].ID,
+						QuestionFormat: segment.QuestionPool[q].QuestionFormat,
 					}
 
 					if segment.QuestionPool[q].QuestionFormat == enums.QuestionFormatTest {

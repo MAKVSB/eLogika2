@@ -8,10 +8,12 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_items/dtos"
+	"elogika.vsb.cz/backend/repositories"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type ActivityDetailCourseItemInsertRequest struct {
@@ -34,6 +36,7 @@ type TestDetailCourseItemInsertRequest struct {
 	IsPaper         bool                   `json:"isPaper"`                            // Test is written physically on paper
 	IPRanges        string                 `json:"ipRanges"`                           // Allowed ip ranges to write a test
 	TestTemplateID  uint                   `json:"testTemplateId" validate:"required"` // Id of selected test template
+	RRWeb           bool                   `json:"rrweb"`
 }
 
 // @Description Request to insert new course item
@@ -155,92 +158,95 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		courseItem.ParentID = reqData.ParentID
 	}
 
-	transaction := initializers.DB.Begin()
-
-	switch reqData.Type {
-	case enums.CourseItemTypeActivity:
-		innerCourseItem := models.CourseItemActivity{
-			Description:    reqData.ActivityDetail.Description,
-			ExpectedResult: reqData.ActivityDetail.ExpectedResult,
-		}
-
-		err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.ActivityDetail.Description, &innerCourseItem, "DescriptionFiles")
-		if err != nil {
-			return err
-		}
-		err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.ActivityDetail.ExpectedResult, &innerCourseItem, "ExpectedResultFiles")
-		if err != nil {
-			return err
-		}
-
-		if err := transaction.Save(&innerCourseItem).Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to insert inner object",
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		switch reqData.Type {
+		case enums.CourseItemTypeActivity:
+			innerCourseItem := models.CourseItemActivity{
+				Description:    reqData.ActivityDetail.Description,
+				ExpectedResult: reqData.ActivityDetail.ExpectedResult,
 			}
+
+			err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.ActivityDetail.Description, &innerCourseItem, "DescriptionFiles")
+			if err != nil {
+				return err
+			}
+			err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.ActivityDetail.ExpectedResult, &innerCourseItem, "ExpectedResultFiles")
+			if err != nil {
+				return err
+			}
+
+			if err := tx.Save(&innerCourseItem).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to insert activity",
+					Details: "Failed to save object",
+				}
+			}
+
+			courseItem.ActivityDetail = &innerCourseItem
+			courseItem.ActivityDetailID = &innerCourseItem.ID
+		case enums.CourseItemTypeGroup:
+			innerCourseItem := models.CourseItemGroup{
+				Choice:    reqData.GroupDetail.Choice,
+				ChooseMin: reqData.GroupDetail.ChooseMin,
+				ChooseMax: reqData.GroupDetail.ChooseMax,
+			}
+			if err := tx.Save(&innerCourseItem).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to insert activity",
+					Details: "Failed to save object",
+				}
+			}
+
+			courseItem.GroupDetail = &innerCourseItem
+			courseItem.GroupDetailID = &innerCourseItem.ID
+		case enums.CourseItemTypeTest:
+			if userRole != enums.CourseUserRoleGarant && reqData.TestDetail.TestType == enums.QuestionTypeExam {
+				return &common.ErrorResponse{
+					Code:    409,
+					Message: "Failed to insert test",
+					Details: "Exam type test can be only created by garant",
+				}
+			}
+
+			innerCourseItem := models.CourseItemTest{
+				TestType:        reqData.TestDetail.TestType,
+				TimeLimit:       reqData.TestDetail.TimeLimit,
+				ShowTest:        reqData.TestDetail.ShowTest,
+				ShowCorrectness: reqData.TestDetail.ShowCorrectness,
+				AllowOffline:    reqData.TestDetail.AllowOffline,
+				IsPaper:         reqData.TestDetail.IsPaper,
+				IPRanges:        reqData.TestDetail.IPRanges,
+				TestTemplateID:  reqData.TestDetail.TestTemplateID,
+				RRWeb:           reqData.TestDetail.RRWeb,
+			}
+			if err := tx.Save(&innerCourseItem).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to insert test",
+					Details: "Failed to save object",
+				}
+			}
+
+			courseItem.TestDetail = &innerCourseItem
+			courseItem.TestDetailID = &innerCourseItem.ID
 		}
 
-		courseItem.ActivityDetail = &innerCourseItem
-		courseItem.ActivityDetailID = &innerCourseItem.ID
-	case enums.CourseItemTypeGroup:
-		innerCourseItem := models.CourseItemGroup{
-			Choice:    reqData.GroupDetail.Choice,
-			ChooseMin: reqData.GroupDetail.ChooseMin,
-			ChooseMax: reqData.GroupDetail.ChooseMax,
-		}
-		if err := transaction.Save(&innerCourseItem).Error; err != nil {
-			transaction.Rollback()
+		if err := tx.Save(&courseItem).Error; err != nil {
 			return &common.ErrorResponse{
 				Code:    500,
-				Message: "Failed to insert inner object",
+				Message: "Failed to insert course item",
 				Details: err.Error(),
 			}
 		}
 
-		courseItem.GroupDetail = &innerCourseItem
-		courseItem.GroupDetailID = &innerCourseItem.ID
-	case enums.CourseItemTypeTest:
-		innerCourseItem := models.CourseItemTest{
-			TestType:        reqData.TestDetail.TestType,
-			TimeLimit:       reqData.TestDetail.TimeLimit,
-			ShowTest:        reqData.TestDetail.ShowTest,
-			ShowCorrectness: reqData.TestDetail.ShowCorrectness,
-			AllowOffline:    reqData.TestDetail.AllowOffline,
-			IsPaper:         reqData.TestDetail.IsPaper,
-			IPRanges:        reqData.TestDetail.IPRanges,
-			TestTemplateID:  reqData.TestDetail.TestTemplateID,
-		}
-		if err := transaction.Save(&innerCourseItem).Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to insert inner object",
-			}
-		}
-
-		courseItem.TestDetail = &innerCourseItem
-		courseItem.TestDetailID = &innerCourseItem.ID
+		return nil
+	}); err != nil {
+		return err
 	}
 
-	if err := transaction.Save(&courseItem).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert course item",
-			Details: err.Error(),
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
-	}
-
-	courseItemService := services_course_item.CourseItemService{}
+	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
 	courseItem, err = courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, courseItem.ID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err

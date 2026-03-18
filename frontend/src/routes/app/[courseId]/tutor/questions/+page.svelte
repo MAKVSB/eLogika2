@@ -16,6 +16,10 @@
 	import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 	import Loader from '$lib/components/ui/loader/loader.svelte';
 	import { DataTableSearchParams } from '$lib/api_types_static';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: QuestionListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -103,8 +107,10 @@
 							.catch(() => {});
 						break;
 					case 'delete':
-						if (!confirm(m.question_delete_confirm())) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm(m.question_delete_confirm())) {
+								return;
+							}
 						}
 						API.request<any, Blob>(
 							`/api/v2/courses/${page.params.courseId}/questions/${id}`,

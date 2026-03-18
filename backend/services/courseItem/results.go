@@ -4,90 +4,49 @@ import (
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
 	"elogika.vsb.cz/backend/utils"
 	"gorm.io/gorm"
 )
 
-func (cis CourseItemService) ViewResultsStudent(dbRef *gorm.DB, courseId uint, studentId uint, courseItemId *uint) (*CourseItemResult, *common.ErrorResponse) {
-	courseRepo := repositories.NewCourseRepository()
-
-	tutorIds, err := courseRepo.GetStudentTutorIds(dbRef, courseId, studentId)
-	if err != nil {
-		return nil, err
-	}
-
-	rootFilters := func(db *gorm.DB) *gorm.DB {
-		query := db.
-			Where(
-				"(created_by_role = ? and created_by_id in ?) or created_by_role = ?",
-				enums.CourseUserRoleTutor,
-				tutorIds,
-				enums.CourseUserRoleGarant,
-			)
-		return query.Preload("Results", func(db *gorm.DB) *gorm.DB {
-			return db.
-				Where("student_id = ?", studentId).
-				Where("selected = ?", true).
-				Joins("TestInstance")
-		})
-	}
-
-	var rootItem *models.CourseItem
-
-	if courseItemId == nil {
-		rootItem, err = cis.courseItemRepo.LoadTreeCourse(dbRef, courseId, &rootFilters, &rootFilters)
-	} else {
-		rootItem, err = cis.courseItemRepo.LoadTree(dbRef, courseId, *courseItemId, &rootFilters, &rootFilters)
-	}
-	if err != nil {
-		return nil, err
-	}
-
-	return calculateResultRecursive(rootItem, studentId), nil
-}
-
-func (cis CourseItemService) ViewResultsTutor(dbRef *gorm.DB, courseId uint, studentId uint, courseItemId *uint, tutorId uint, tutorRole enums.CourseUserRoleEnum) (*CourseItemResult, *common.ErrorResponse) {
-	var err *common.ErrorResponse
-	rootFilters := func(db *gorm.DB) *gorm.DB {
-		query := db
-
-		switch tutorRole {
-		case enums.CourseUserRoleGarant:
-			query = query.Where(
-				"created_by_role = ?",
-				enums.CourseUserRoleGarant,
-			)
-		case enums.CourseUserRoleTutor:
-			query = query.Where(
-				"(created_by_role = ? and created_by_id = ?) or (created_by_role = ? and managed_by = ?)",
-				enums.CourseUserRoleTutor,
-				tutorId,
-				enums.CourseUserRoleGarant,
-				enums.CourseUserRoleTutor,
-			)
-		default:
-			err = &common.ErrorResponse{
-				Message: "Access to result not allowed",
-			}
+func (cis CourseItemService) ViewResults(
+	dbRef *gorm.DB,
+	courseId uint,
+	studentId uint,
+	courseItemId *uint,
+	userId uint,
+	userRole enums.CourseUserRoleEnum,
+) (*CourseItemResult, *common.ErrorResponse) {
+	// Get student studyForm
+	var studentData models.CourseUser
+	if err := dbRef.
+		Model(&models.CourseUser{}).
+		Where("user_id = ?", studentId).
+		Where("course_id = ?", courseId).
+		First(&studentData).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to fetch student tutors",
+			Details: err.Error(),
 		}
-		return query.Preload("Results", func(db *gorm.DB) *gorm.DB {
-			return db.
-				Where("student_id = ?", studentId).
-				Where("selected = ?", true).
-				Joins("TestInstance")
-		})
 	}
-	if err != nil {
-		return nil, err
+
+	rootFilters := func(db *gorm.DB) *gorm.DB {
+		return db.
+			Where("study_form = ?", studentData.StudyForm).
+			Preload("Results", func(db *gorm.DB) *gorm.DB {
+				return db.
+					Where("student_id = ?", studentId).
+					Where("selected = ?", true).
+					Joins("TestInstance")
+			})
 	}
 
 	var rootItem *models.CourseItem
-
+	var err *common.ErrorResponse
 	if courseItemId == nil {
-		rootItem, err = cis.courseItemRepo.LoadTreeCourse(dbRef, courseId, &rootFilters, &rootFilters)
+		rootItem, err = cis.LoadTreeCourse(dbRef, courseId, userId, userRole, &rootFilters, &rootFilters)
 	} else {
-		rootItem, err = cis.courseItemRepo.LoadTree(dbRef, courseId, *courseItemId, &rootFilters, &rootFilters)
+		rootItem, err = cis.LoadTree(dbRef, courseId, *courseItemId, userId, userRole, &rootFilters, &rootFilters)
 	}
 	if err != nil {
 		return nil, err

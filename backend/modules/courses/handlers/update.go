@@ -12,6 +12,7 @@ import (
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert new course
@@ -73,51 +74,44 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 	}
 
 	courseService := services.CourseService{}
-	course, err := courseService.GetCourseByID(initializers.DB, params.CourseID, userData.ID, userRole, nil, true, &reqData.Version)
-	if err != nil {
+
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		course, err := courseService.GetCourseByID(tx, params.CourseID, userData.ID, userRole, nil, true, &reqData.Version)
+		if err != nil {
+			return err
+		}
+
+		// Update only selected values
+		course.Version = reqData.Version + 1
+		course.Name = reqData.Name
+		err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.Content, &course, "ContentFiles")
+		if err != nil {
+			return err
+		}
+		course.Content = reqData.Content
+		course.Shortname = reqData.Shortname
+		course.Public = reqData.Public
+		course.Year = reqData.Year
+		course.PointsMin = reqData.PointsMin
+		course.PointsMax = reqData.PointsMax
+		course.Semester = reqData.Semester
+		course.ImportOptions = reqData.ImportOptions
+
+		if err := tx.Save(&course).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update course",
+			}
+		}
+
+		return nil
+	}); err != nil {
 		return err
 	}
 
-	transaction := initializers.DB.Begin()
-
-	// Update only selected values
-	course.Version = reqData.Version + 1
-	course.Name = reqData.Name
-	err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.Content, &course, "ContentFiles")
+	course, err := courseService.GetCourseByID(initializers.DB, params.CourseID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
-	}
-	course.Content = reqData.Content
-	course.Shortname = reqData.Shortname
-	course.Public = reqData.Public
-	course.Year = reqData.Year
-	course.PointsMin = reqData.PointsMin
-	course.PointsMax = reqData.PointsMax
-	course.Semester = reqData.Semester
-	course.ImportOptions = reqData.ImportOptions
-
-	if err := transaction.Save(&course).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update course",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
-	}
-
-	if err := initializers.DB.
-		First(&course, course.ID).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch updated data",
-		}
 	}
 
 	c.JSON(200, CourseUpdateResponse{

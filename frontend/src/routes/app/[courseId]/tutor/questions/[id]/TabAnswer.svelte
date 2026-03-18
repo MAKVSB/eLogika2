@@ -7,7 +7,8 @@
 	import { type ErrorObject } from '$lib/components/ui/form/types';
 	import { Label } from '$lib/components/ui/label';
 	import { m } from '$lib/paraglide/messages';
-	import { intToLabel } from '$lib/utils';
+	import * as NumberField from '$lib/components/ui/number-field';
+	import type { QuestionAnswerAdminDTO } from '$lib/schemas';
 
 	let {
 		form = $bindable()
@@ -17,29 +18,34 @@
 
 	let changeCounter = $state(0);
 	let answerCount = $derived(
-		form.fields.answers.length
+		form.fields.answers.filter((a: QuestionAnswerAdminDTO) => !a.deleted).length
 	);
 
 	function deleteAnswer(index: number) {
-		form.fields.answers.splice(index, 1)
-		changeCounter += 1;
+		if (form.fields.answers.length > index) {
+			form.fields.answers[index].deleted = true;
+			changeCounter += 1;
+		}
 	}
-	
-	function addAnswer() {
-		form.fields.answers.push({
+
+	function addAnswer(arr: QuestionAnswerAdminDTO[]) {
+		arr.push({
 			id: 0,
 			version: 1,
 			content: TipTapDefaultContent,
 			explanation: TipTapDefaultContent,
 			timeToSolve: 30,
 			correct: false,
+			deleted: false
 		});
 	}
 
 	function setAnswerCount(requestedCount: number) {
+		const arrCopy = [...form.fields.answers];
+
 		let nonDeletedAnswers = 0;
 
-		for (let answer of form.fields.answers) {
+		for (let answer of arrCopy) {
 			if (!answer.deleted) {
 				nonDeletedAnswers += 1;
 			}
@@ -50,23 +56,34 @@
 
 		while (nonDeletedAnswers < requestedCount) {
 			nonDeletedAnswers += 1;
-			addAnswer();
+			addAnswer(arrCopy);
 		}
 
+		form.fields.answers = arrCopy;
 		changeCounter += 1;
 	}
 </script>
 
-<div class="flex flex-col gap-4 p-2 my-4">
-	<div class="flex items-center gap-4 pb-4">
+<div class="my-4 flex flex-col gap-4 p-2">
+	<div class="flex items-center justify-between gap-4 pb-4">
 		<h1 class="text-xl text-nowrap">{m.question_answer_count()}</h1>
-		<Input type="number" bind:value={answerCount}></Input>
-		<Button
-			variant="outline"
-			onclick={() => {
-				setAnswerCount(answerCount);
-			}}>{m.question_answer_count_set()}</Button
-		>
+		<div class="flex gap-4">
+			<NumberField.Root min={0} max={1000} bind:value={answerCount}>
+				<NumberField.Group class="flex">
+					<NumberField.Decrement />
+					<NumberField.Input />
+					<NumberField.Increment />
+				</NumberField.Group>
+			</NumberField.Root>
+			<Button
+				variant="outline"
+				onclick={() => {
+					setAnswerCount(answerCount);
+				}}
+			>
+				{m.question_answer_count_set()}
+			</Button>
+		</div>
 	</div>
 
 	<Table.Root>
@@ -92,7 +109,7 @@
 							<Form.Checkbox
 								name="correct"
 								id="correct"
-								class="w-full h-8"
+								class="h-8 w-full"
 								innerClass="border-red-500 bg-red-500 data-[state=checked]:border-green-500 data-[state=checked]:bg-green-500 dark:border-red-500 dark:bg-red-500 dark:data-[state=checked]:border-green-500 dark:data-[state=checked]:bg-green-500"
 								bind:value={answer.correct}
 								error={error.correct}
@@ -123,7 +140,7 @@
 						<Table.Cell class="h-full">
 							<div class="table h-full">
 								<div class="table-cell h-full">
-									<div class="flex flex-col items-center justify-between h-full gap-4 lg:flex-row">
+									<div class="flex h-full flex-col items-center justify-between gap-4 lg:flex-row">
 										<Form.TextInput
 											title="Time to solve (s)"
 											name="timeToSolve"
@@ -137,7 +154,7 @@
 											<Button
 												variant="destructive"
 												onclick={() => {
-													deleteAnswer(index)
+													deleteAnswer(index);
 												}}
 											>
 												{m.delete()}
@@ -149,7 +166,7 @@
 						</Table.Cell>
 						<Table.Cell class="font-bold">{index + 1}</Table.Cell>
 					</Table.Row>
-					{/if}
+				{/if}
 			{/each}
 		</Table.Body>
 	</Table.Root>
@@ -157,7 +174,7 @@
 		<Button
 			variant="outline"
 			onclick={() => {
-				addAnswer();
+				addAnswer(form.fields.answers);
 				changeCounter += 1;
 			}}>{m.answer_add()}</Button
 		>

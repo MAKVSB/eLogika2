@@ -18,7 +18,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { AutoBonusAsssignmentUpdateRequestSchema } from '$lib/schemas';
 	import { AutoBonusSetCourseItemsRequestSchema } from '$lib/schemas_static';
-	import GlobalConfig from '$lib/shared.svelte.js';
+	import GlobalState from '$lib/shared.svelte.js';
 	import { tableConfig } from './schema.svelte.js';
 	import { DataTable } from '$lib/components/ui/data-table/index.js';
 	import {
@@ -107,7 +107,7 @@
 		forceRecalculation: false;
 	} = {
 		updated: {},
-		forceRecalculation: false,
+		forceRecalculation: false
 	};
 
 	let form = $state(Form.createForm(AutoBonusAsssignmentUpdateRequestSchema, defaultFormData));
@@ -153,8 +153,8 @@
 	}
 
 	let canSelectItems = $derived(
-		GlobalConfig.activeRole &&
-			[CourseUserRoleEnum.ADMIN, CourseUserRoleEnum.GARANT].includes(GlobalConfig.activeRole)
+		GlobalState.activeRole &&
+			[CourseUserRoleEnum.ADMIN, CourseUserRoleEnum.GARANT].includes(GlobalState.activeRole)
 	);
 
 	const pointsColumn = tableConfig.columns.find((c) => c.id == 'points');
@@ -172,7 +172,7 @@
 		};
 	}
 
-	let errors = $state<string[]>([])
+	let errors = $state<string[]>([]);
 
 	const onUpload: FileDropZoneProps['onUpload'] = async (files) => {
 		await Promise.allSettled(files.map((file) => uploadFile(file)));
@@ -209,13 +209,15 @@
 				if (foundUserInd >= 0) {
 					if (metadata[foundUserInd].points != points) {
 						metadata[foundUserInd].points = points;
-						form.fields.updated[metadata[foundUserInd].studentId] = points;
+						if (form.fields.updated) {
+							form.fields.updated[metadata[foundUserInd].studentId] = points;
+						}
 					}
 				} else {
-					errors.push(line)
+					errors.push(line);
 				}
 			}
-			updateCounter++
+			updateCounter++;
 		};
 
 		reader.readAsText(file, 'UTF-8');
@@ -239,9 +241,7 @@
 </script>
 
 {#snippet customButtons()}
-	<Button
-		onclick={() => forceSave()}
-	>
+	<Button onclick={() => forceSave()}>
 		{m.bonus_force_recalculation()}
 	</Button>
 {/snippet}
@@ -272,7 +272,12 @@
 		></Form.MultiSelect>
 	</Form.Root>
 
-	<Form.Root bind:form onsubmit={handleSubmit} class="flex flex-col gap-8 mb-8" additionalButtons={customButtons}>
+	<Form.Root
+		bind:form
+		onsubmit={handleSubmit}
+		class="mb-8 flex flex-col gap-8"
+		additionalButtons={customButtons}
+	>
 		<div class="flex flex-col gap-2">
 			<Label>{m.bonus_upload()}</Label>
 			<FileDropZone {onUpload} maxFileSize={MEGABYTE} accept="text/csv"></FileDropZone>
@@ -286,7 +291,12 @@
 			</div>
 		</div>
 	</Form.Root>
-	<Form.Root bind:form onsubmit={handleSubmit} class="flex flex-col gap-8 mb-8" additionalButtons={customButtons}>
+	<Form.Root
+		bind:form
+		onsubmit={handleSubmit}
+		class="mb-8 flex flex-col gap-8"
+		additionalButtons={customButtons}
+	>
 		<div class="flex flex-col gap-2">
 			{#key updateCounter}
 				<Label>{m.bonus_set_manually()}</Label>

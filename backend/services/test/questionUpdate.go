@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"time"
 
-	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
@@ -31,8 +30,8 @@ func (ts TestService) UpdateTestQuestion(dbRef *gorm.DB, testInstance *models.Te
 		Where("test_instance_id = ?", testInstance.ID).
 		Preload("Answers", func(db *gorm.DB) *gorm.DB {
 			return db.Unscoped().
-				InnerJoins("TestQuestionAnswer", initializers.DB.Unscoped()).
-				InnerJoins("TestQuestionAnswer.Answer", initializers.DB.Unscoped())
+				InnerJoins("TestQuestionAnswer", dbRef.Unscoped()).
+				InnerJoins("TestQuestionAnswer.Answer", dbRef.Unscoped())
 		}).
 		InnerJoins("TestQuestion").
 		First(&instanceQuestion, answerData.QuestionID).Error; err != nil {
@@ -59,8 +58,10 @@ func (ts TestService) UpdateTestQuestion(dbRef *gorm.DB, testInstance *models.Te
 		}
 
 		eventData, _ := json.Marshal(map[string]interface{}{
-			"QuestionOrder": instanceQuestion.TestQuestion.Order,
-			"AnswerData":    answerData.TextAnswer,
+			"type":          instanceQuestion.TestQuestion.QuestionFormat,
+			"questionId":    instanceQuestion.ID,
+			"questionOrder": instanceQuestion.TestQuestion.Order,
+			"textValue":     instanceQuestion.TextAnswer,
 		})
 
 		if err := dbRef.Save(&models.TestInstanceEvent{
@@ -69,7 +70,7 @@ func (ts TestService) UpdateTestQuestion(dbRef *gorm.DB, testInstance *models.Te
 			OccuredAt:      time.Now(),
 			ReceivedAt:     time.Now(),
 			EventSource:    enums.TestInstanceEventSourceServer,
-			EventType:      enums.TestInstanceEventTypeQuestionUpdate,
+			EventType:      enums.TestInstanceEventTypeAnswerChanged,
 			EventData:      eventData,
 			PageID:         "",
 		}).Error; err != nil {
@@ -101,9 +102,12 @@ func (ts TestService) UpdateTestQuestion(dbRef *gorm.DB, testInstance *models.Te
 				}
 
 				eventData, _ := json.Marshal(map[string]interface{}{
-					"QuestionOrder": instanceQuestion.TestQuestion.Order,
-					"AnswerOrder":   ta.TestQuestionAnswer.Order,
-					"AnswerData":    ra.Selected,
+					"type":          instanceQuestion.TestQuestion.QuestionFormat,
+					"questionId":    instanceQuestion.ID,
+					"questionOrder": instanceQuestion.TestQuestion.Order,
+					"answerOrder":   ta.TestQuestionAnswer.Order,
+					"answerId":      ta.ID,
+					"boolvalue":     ta.Selected,
 				})
 
 				if err := dbRef.Save(&models.TestInstanceEvent{
@@ -112,7 +116,7 @@ func (ts TestService) UpdateTestQuestion(dbRef *gorm.DB, testInstance *models.Te
 					OccuredAt:      time.Now(),
 					ReceivedAt:     time.Now(),
 					EventSource:    enums.TestInstanceEventSourceServer,
-					EventType:      enums.TestInstanceEventTypeQuestionUpdate,
+					EventType:      enums.TestInstanceEventTypeAnswerChanged,
 					EventData:      eventData,
 					PageID:         "",
 				}).Error; err != nil {
@@ -124,6 +128,8 @@ func (ts TestService) UpdateTestQuestion(dbRef *gorm.DB, testInstance *models.Te
 				}
 			}
 		}
+	default:
+		panic("Unknown question format")
 	}
 
 	// Run question evaluation

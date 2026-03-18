@@ -1,8 +1,6 @@
 package handlers
 
 import (
-	"strconv"
-
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -96,10 +94,6 @@ func ListJoinedStudents(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 			userData, err := courseItemService.PickResults(initializers.DB, params.CourseID, js.UserID, &params.TermID, &params.CourseItemID)
 			if err != nil {
 				return err
-			}
-
-			if !userData.RequirementsMet {
-				utils.DebugFileSave(userData, strconv.FormatUint(uint64(js.ID), 10)+"userData.json")
 			}
 
 			dtoList[i] = dtos.JoinedStudentDTO{}.From(js, userData.Points, userData.RequirementsMet)

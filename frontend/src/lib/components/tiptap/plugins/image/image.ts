@@ -90,6 +90,9 @@ export const Image = Node.create<ImageOptions>({
 			},
 			width: {
 				default: null
+			},
+			label: {
+				default: ''
 			}
 		};
 	},

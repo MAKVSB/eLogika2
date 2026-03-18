@@ -20,7 +20,7 @@ func (m CategoryDTO) From(d *models.Category) CategoryDTO {
 	}
 
 	for i, s := range d.Steps {
-		dto.Steps[i] = StepDTO{}.From(&s)
+		dto.Steps[i] = StepDTO{}.From(s)
 	}
 
 	return dto

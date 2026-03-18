@@ -52,7 +52,9 @@ func ActivityInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 		return err
 	}
 
+	courseItemServ := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
 	activityService := services.NewActivityService(repositories.NewActivityRepository())
+
 	activityInstance, err := activityService.GetActivityInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true)
 	if err != nil {
 		return err
@@ -60,31 +62,31 @@ func ActivityInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 
 	editable := true
 
+	courseItem, err := courseItemServ.GetCourseItemByID(initializers.DB, params.CourseID, activityInstance.CourseItemID, userData.ID, userRole, nil, false, nil)
+	if err != nil {
+		return err
+	}
+
 	// Check if tutor/garant can view/modify courseItem
-	if userRole == enums.CourseUserRoleAdmin || userRole == enums.CourseUserRoleGarant || userRole == enums.CourseUserRoleTutor {
-		courseItemServ := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		courseItem, err := courseItemServ.GetCourseItemByID(initializers.DB, params.CourseID, activityInstance.CourseItemID, userData.ID, userRole, nil, false, nil)
-		if err != nil {
-			return err
-		}
+	switch userRole {
+	case enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant, enums.CourseUserRoleTutor:
 		if !courseItem.IsManagable {
 			return &common.ErrorResponse{
 				Code:    403,
 				Message: "Not enough permission for this item",
 			}
 		}
-	} else if userRole == enums.CourseUserRoleStudent {
+	case enums.CourseUserRoleStudent:
 		if activityInstance.ParticipantID != userData.ID {
 			return &common.ErrorResponse{
 				Code:    403,
 				Message: "Not enough permissions",
 			}
 		}
-
 		if activityInstance.Term.ActiveTo.Compare(time.Now()) < 0 {
 			editable = false
 		}
-	} else {
+	default:
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",

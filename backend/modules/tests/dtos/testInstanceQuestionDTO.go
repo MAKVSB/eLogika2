@@ -34,7 +34,7 @@ func (m TestInstanceQuestionDTO) From(
 		BlockID:        d.TestQuestion.BlockID,
 		QuestionID:     d.TestQuestion.QuestionID,
 		Order:          d.TestQuestion.Order,
-		QuestionFormat: d.TestQuestion.Question.QuestionFormat,
+		QuestionFormat: d.TestQuestion.QuestionFormat,
 		Answers:        make([]TestInstanceQuestionAnswerDTO, len(d.Answers)),
 	}
 

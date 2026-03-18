@@ -13,12 +13,15 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { API } from '$lib/services/api.svelte';
-	import { Button } from '$lib/components/ui/button';
+	import { Button, buttonVariants } from '$lib/components/ui/button';
 	import Loader from '$lib/components/ui/loader/loader.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { cn, enumToOptions } from '$lib/utils';
 	import { GradeExportRequestSchema } from '$lib/schemas_static';
 	import { toast } from 'svelte-sonner';
+	import SignoutMulti from './SignoutMulti.svelte';
+	import AddUserDialog from './UserAddDialog/UserAddDialog.svelte';
+	import * as Dialog from '$lib/components/ui/dialog';
 
 	let rowItems: JoinedStudentDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -26,6 +29,7 @@
 
 	let { data } = $props();
 
+	let addStudentModalOpen = $state(false);
 	let showHistory = $state(data.showHistory);
 
 	$effect(() => {
@@ -141,9 +145,7 @@
 <div class="flex flex-col gap-8">
 	<div class="flex flex-row justify-between">
 		<h1 class="text-2xl">Signed students</h1>
-		<div class="flex gap-2">
-			<!-- <Button href="{base}/app/{page.params.courseId}/tutor/questions/0">{m.questions_add()}</Button> -->
-		</div>
+		<div class="flex gap-2"></div>
 	</div>
 	<div class="flex flex-row justify-between">
 		<Form.Checkbox
@@ -162,6 +164,24 @@
 				goto(newUrl, { replaceState: true });
 			}}
 		></Form.Checkbox>
+		<div class="flex flex-col gap-4">
+			<div class="justify-end text-right">
+				<Dialog.Root bind:open={addStudentModalOpen}>
+					<Dialog.Trigger class={buttonVariants({ variant: 'outline' })}
+						>{m.class_student_add()}</Dialog.Trigger
+					>
+					{#if addStudentModalOpen}
+						<AddUserDialog></AddUserDialog>
+					{/if}
+				</Dialog.Root>
+			</div>
+
+			<SignoutMulti
+				courseId={page.params.courseId}
+				itemId={page.params.itemId}
+				termId={page.params.termId}
+			></SignoutMulti>
+		</div>
 	</div>
 	<DataTable data={rowItems} {rowCount} {...tableConfig} />
 	<div class="flex justify-end gap-4">

@@ -29,7 +29,8 @@ func (r *ActivityRepository) GetActivityInstanceByID(
 		query = query.
 			InnerJoins("CourseItem").
 			InnerJoins("CourseItem.ActivityDetail").
-			InnerJoins("Result")
+			InnerJoins("Result").
+			InnerJoins("Term")
 	}
 
 	var activityInstance *models.ActivityInstance
@@ -69,6 +70,9 @@ func (r *ActivityRepository) ListActivityInstances(
 	}
 
 	if full {
+		query = query.
+			Preload("Term").
+			Preload("Result")
 	}
 
 	if searchParams != nil {

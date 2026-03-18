@@ -4,8 +4,7 @@
 	import GlobalState from '$lib/shared.svelte';
 	import { toast } from 'svelte-sonner';
 	import { base } from '$app/paths';
-	import {Announcements} from '$lib/components/ui/announcements';
-	import GlobalConfig from '$lib/shared.svelte';
+	import { Announcements } from '$lib/components/ui/announcements';
 
 	let { children } = $props();
 
@@ -18,15 +17,34 @@
 			}
 		}
 		toast.error('Missing permissions to access course');
-		console.log("Transfering 16")
-		goto(base+'/app/');
+		console.log('Transfering 16');
+		goto(base + '/app/');
 		return false;
+	});
+
+	$effect(() => {
+		if (
+			GlobalState.activeCourse &&
+			page.params.courseId &&
+			GlobalState.activeCourse.id != Number(page.params.courseId)
+		) {
+			const findCourse = GlobalState.availableCourses.find(
+				(c) => c.id == Number(page.params.courseId)
+			);
+			if (findCourse) {
+				GlobalState.activeCourse = findCourse;
+			}
+		}
 	});
 </script>
 
 {#if valid}
-	{#if GlobalConfig.activeCourse}
-		<Announcements courseId={Number(page.params.courseId ?? 0)} announcements={GlobalConfig.activeCourse.announcements} userId={GlobalConfig.loggedUser?.id ?? 0}></Announcements>
+	{#if GlobalState.activeCourse}
+		<Announcements
+			courseId={Number(page.params.courseId ?? 0)}
+			announcements={GlobalState.activeCourse.announcements}
+			userId={GlobalState.loggedUser?.id ?? 0}
+		></Announcements>
 	{/if}
 	{@render children()}
 {/if}

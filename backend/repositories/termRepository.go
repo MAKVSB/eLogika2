@@ -1,11 +1,13 @@
 package repositories
 
 import (
+	"errors"
 	"strconv"
+	"time"
 
-	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
+	"elogika.vsb.cz/backend/modules/common/enums"
 	"gorm.io/gorm"
 )
 
@@ -200,7 +202,10 @@ func (r *TermRepository) ListJoinedTermsIDs(
 ) ([]uint, *common.ErrorResponse) {
 	// Get all terms that are already joined by student
 	var allJoinedTerms []uint
-	if err := initializers.DB.Model(&models.UserTerm{}).Where("user_id = ?", studentId).Pluck("term_id", &allJoinedTerms).Error; err != nil {
+	if err := dbRef.
+		Model(&models.UserTerm{}).
+		Where("user_id = ?", studentId).
+		Pluck("term_id", &allJoinedTerms).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    500,
 			Message: "Failed to load all joined terms",
@@ -208,4 +213,113 @@ func (r *TermRepository) ListJoinedTermsIDs(
 		}
 	}
 	return allJoinedTerms, nil
+}
+
+func (r *TermRepository) HasInstance(
+	dbRef *gorm.DB,
+	termId uint,
+) (bool, *common.ErrorResponse) {
+	// Check generated tests
+	var testsCount int64
+	if err := dbRef.
+		Model(&models.Test{}).
+		Where("term_id = ?", termId).
+		Count(&testsCount).Error; err != nil {
+		return false, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to get number of generated tests",
+			Details: err.Error(),
+		}
+	}
+
+	if testsCount != 0 {
+		return true, nil
+	}
+
+	// Check activities
+	var activityCount int64
+	if err := dbRef.
+		Model(&models.ActivityInstance{}).
+		Where("term_id = ?", termId).
+		Count(&activityCount).Error; err != nil {
+		return false, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to get number of submitted activities",
+			Details: err.Error(),
+		}
+	}
+	return activityCount != 0, nil
+}
+
+func (r *TermRepository) GetJoinedStudents(
+	dbRef *gorm.DB,
+	termId uint,
+	userId uint,
+) (*models.UserTerm, *common.ErrorResponse) {
+	var userTerm *models.UserTerm
+	if err := dbRef.
+		Where("term_id = ?", termId).
+		Where("user_id = ?", userId).
+		First(&userTerm).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			// Not found is NOT an error
+			return nil, nil
+		}
+		// DB failure
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to get if user is joined",
+		}
+	}
+
+	return userTerm, nil
+}
+
+func (r *TermRepository) GetJoinedActiveTerms(
+	dbRef *gorm.DB,
+	userId uint,
+) ([]*models.Term, *common.ErrorResponse) {
+	var terms []*models.Term
+
+	now := time.Now()
+
+	if err := dbRef.
+		Joins("Joined", dbRef.Where("Joined.user_id = ?", userId)).
+		Where("active_from < ?", now).
+		Where("active_to > ?", now).
+		Where("Joined.user_id IS NOT NULL OR requires_sign = ?", false).
+		Find(&terms).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to load active and joined terms",
+		}
+	}
+
+	return terms, nil
+}
+
+func (r *TermRepository) GetAvailableTerms(
+	dbRef *gorm.DB,
+	courseId uint,
+	courseItemIds []uint,
+	studentId uint,
+	studyForm enums.StudyFormEnum,
+) ([]*models.Term, *common.ErrorResponse) {
+	var terms []*models.Term
+	if err := dbRef.
+		Model(&models.Term{}).
+		InnerJoins("CourseItem", dbRef.Where("study_form = ?", studyForm)).
+		Preload("Joined", dbRef.Where("user_terms.user_id = ?", studentId)).
+		Preload("CourseItem.Parent").
+		Where("terms.course_id = ?", courseId).
+		Where("terms.course_item_id in ?", courseItemIds).
+		Order("terms.active_from ASC").
+		Find(&terms).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to fetch terms",
+			Details: err.Error(),
+		}
+	}
+	return terms, nil
 }

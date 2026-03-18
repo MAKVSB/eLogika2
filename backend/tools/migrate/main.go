@@ -71,7 +71,8 @@ func main() {
 		&models.ClassTutor{},
 		&models.TestInstanceEvent{},
 		&models.ActivityInstance{},
-		&models.Email{},
+		&models.EmailRecipient{},
+		&models.EmailMessage{},
 		&models.RecognizerFile{},
 		&models.LogAccess{},
 		&models.LogError{},
@@ -82,6 +83,7 @@ func main() {
 		&models.AutoBonusAssignment{},
 		&Migration{},
 		&models.PushToken{},
+		&models.TestInstanceRRWEB{},
 	)
 
 	if err != nil {
@@ -221,30 +223,6 @@ var migrations = []MigrationFn{
 		},
 	},
 	{
-		Name: "20260128_assign_question_points_1_assign_max_points",
-		Run: func(tx *gorm.DB) error {
-			var tests []models.Test
-			if err := tx.
-				Model(&models.Test{}).Unscoped().
-				Preload("Questions").
-				Preload("CourseItem").
-				Find(&tests).Error; err != nil {
-				return errors.New("migration failed")
-			}
-
-			for _, test := range tests {
-				services_test.NewTestService(repositories.NewTestRepository()).AssignMaxPointsPerQuestion(&test, test.CourseItem.PointsMax)
-
-				for _, testQuestion := range test.Questions {
-					if err := tx.Save(&testQuestion).Error; err != nil {
-						return err
-					}
-				}
-			}
-			return nil
-		},
-	},
-	{
 		Name: "20260128_assign_question_points_2_create_column",
 		Run: func(tx *gorm.DB) error {
 			if err := tx.Exec(`ALTER TABLE course_item_results ADD old_points float;`).Error; err != nil {
@@ -304,26 +282,16 @@ var migrations = []MigrationFn{
 
 			for _, result := range results {
 				result.BonusPoints = utils.Round(result.OldPoints-result.Points, 2)
+				message := "(System update  -> Rounding error fix)"
+				if result.BonusPointsReason == "" {
+					result.BonusPointsReason = message
+				} else {
+					result.BonusPointsReason = result.BonusPointsReason + "\n" + message
+				}
 
 				if err := tx.Save(&result).Error; err != nil {
 					return err
 				}
-			}
-			return nil
-		},
-	},
-	{
-		Name: "20260128_assign_question_points_5_reselect_old_and_update_total_points",
-		Run: func(tx *gorm.DB) error {
-			var courseUsers []*models.CourseUser
-			if err := tx.Find(&courseUsers).Error; err != nil {
-				return err
-			}
-
-			courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-
-			for _, courseUser := range courseUsers {
-				courseItemService.RepickAllResults(tx, courseUser.CourseID, courseUser.UserID)
 			}
 			return nil
 		},

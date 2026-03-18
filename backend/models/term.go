@@ -35,7 +35,8 @@ type Term struct {
 	CourseItem *CourseItem ``
 
 	// Result calculation
-	Results []*CourseItemResult
+	Results []*CourseItemResult ``
+	Joined  *UserTerm           ``
 }
 
 func (Term) TableName() string {

@@ -61,69 +61,62 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 	courseService := services.NewCourseService(repositories.NewCourseRepository())
 	autobonusService := services_autobonus.NewAutobonusService(repositories.NewAutobonusRepository())
 
-	transaction := initializers.DB.Begin()
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		if reqData.Updated != nil {
+			for student_id, points := range *reqData.Updated {
+				modifier := func(db *gorm.DB) *gorm.DB {
+					return db.Joins("AutoBonusAssignment", initializers.DB.Where("AutoBonusAssignment.course_id = ?", params.CourseID))
+				}
+				isTeached, student_data, err := courseService.IsStudentTeached(tx, params.CourseID, userData.ID, userRole, &modifier, student_id)
+				if err != nil {
+					return err
+				}
+				if !isTeached {
+					return &common.ErrorResponse{
+						Code:       401,
+						Message:    "Not teaching the student",
+						FormErrors: common.ErrorObject{},
+					}
+				}
 
-	if reqData.Updated != nil {
-		for student_id, points := range *reqData.Updated {
-			modifier := func(db *gorm.DB) *gorm.DB {
-				return db.Joins("AutoBonusAssignment", initializers.DB.Where("AutoBonusAssignment.course_id = ?", params.CourseID))
+				if student_data.AutoBonusAssignment == nil {
+					student_data.AutoBonusAssignment = &models.AutoBonusAssignment{
+						ID:        0,
+						CourseID:  params.CourseID,
+						StudentID: student_id,
+					}
+				}
+
+				student_data.AutoBonusAssignment.Points = points
+				student_data.AutoBonusAssignment.AssignedByID = userData.ID
+				student_data.AutoBonusAssignment.AssignedAt = time.Now()
+
+				if err := tx.Save(&student_data.AutoBonusAssignment).Error; err != nil {
+					return &common.ErrorResponse{
+						Code:    404,
+						Message: "Failed to save points",
+						Details: err.Error(),
+					}
+				}
+
+				err = autobonusService.SplitBonusPoints(tx, params.CourseID, student_id)
+				if err != nil {
+					return err
+				}
 			}
-			isTeached, student_data, err := courseService.IsStudentTeached(transaction, params.CourseID, userData.ID, userRole, &modifier, student_id)
+		}
+
+		if reqData.ForceRecalculation != nil && *reqData.ForceRecalculation {
+			err = autobonusService.SplitBonusPointsAllStudents(tx, params.CourseID)
 			if err != nil {
 				return err
 			}
-			if !isTeached {
-				return &common.ErrorResponse{
-					Code:       401,
-					Message:    "Not teaching the student",
-					FormErrors: common.ErrorObject{},
-				}
-			}
-
-			if student_data.AutoBonusAssignment == nil {
-				student_data.AutoBonusAssignment = &models.AutoBonusAssignment{
-					ID:        0,
-					CourseID:  params.CourseID,
-					StudentID: student_id,
-				}
-			}
-
-			student_data.AutoBonusAssignment.Points = points
-			student_data.AutoBonusAssignment.AssignedByID = userData.ID
-			student_data.AutoBonusAssignment.AssignedAt = time.Now()
-
-			if err := transaction.Save(&student_data.AutoBonusAssignment).Error; err != nil {
-				transaction.Rollback()
-				return &common.ErrorResponse{
-					Code:    404,
-					Message: "Failed to save points",
-					Details: err.Error(),
-				}
-			}
-
-			err = autobonusService.SplitBonusPoints(transaction, params.CourseID, student_id)
-			if err != nil {
-				transaction.Rollback()
-				return err
-			}
 		}
-	}
 
-	if reqData.ForceRecalculation != nil && *reqData.ForceRecalculation {
-		err = autobonusService.SplitBonusPointsAllStudents(transaction, params.CourseID)
-		if err != nil {
-			transaction.Rollback()
-			return err
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    404,
-			Message: "Failed to commit changes",
-			Details: err.Error(),
-		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 
 	c.JSON(200, AutoBonusAsssignmentUpdateResponse{

@@ -59,3 +59,23 @@ func (r *ChapterService) ListChapters(
 		}
 	}
 }
+
+func (r *ChapterService) GetNextInOrder(
+	dbRef *gorm.DB,
+	courseId uint,
+	parentId uint,
+	direction enums.MoveDirectionEnum,
+	originalOrder uint,
+) (*models.Chapter, *common.ErrorResponse) {
+	return r.chapterRepo.GetNextInOrder(dbRef, courseId, parentId, direction, originalOrder)
+}
+
+func (r *ChapterService) ListChildChapters(
+	dbRef *gorm.DB,
+	parentId *uint,
+) ([]*models.Chapter, *common.ErrorResponse) {
+	if parentId == nil {
+		return nil, nil
+	}
+	return r.chapterRepo.ListChildChapters(dbRef, *parentId)
+}

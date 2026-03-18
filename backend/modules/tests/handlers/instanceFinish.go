@@ -59,6 +59,7 @@ func TestInstanceFinish(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 	transaction := initializers.DB.Begin()
 	var testInstance *models.TestInstance
 	if err := transaction.
+		Preload("Test").
 		Where("participant_id = ?", userData.ID).
 		Where("state = ?", enums.TestInstanceStateActive).
 		First(&testInstance, params.InstanceID).Error; err != nil {

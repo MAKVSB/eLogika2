@@ -16,6 +16,10 @@
 	import UserAddDialog from './UserAddDialog/UserAddDialog.svelte';
 	import GlobalState from '$lib/shared.svelte';
 	import { toast } from 'svelte-sonner';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: CourseUserDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -70,8 +74,10 @@
 			) => {
 				switch (event) {
 					case 'remove_role':
-						if (!confirm(m.user_role_remove_confirm())) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm(m.user_role_remove_confirm())) {
+								return;
+							}
 						}
 						await API.request<RemoveCourseUserRequest, RemoveCourseUserResponse>(
 							`api/v2/courses/${page.params.courseId}/users`,
@@ -107,7 +113,7 @@
 	<div>
 		{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN}
 			<Dialog.Root bind:open={dialogOpen}>
-				<Dialog.Trigger class={buttonVariants({ variant: 'outline' })}>
+				<Dialog.Trigger class={buttonVariants()}>
 					{m.course_user_add()}
 				</Dialog.Trigger>
 				{#if dialogOpen}

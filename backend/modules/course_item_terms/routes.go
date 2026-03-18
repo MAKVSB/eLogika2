@@ -17,6 +17,7 @@ func RegisterRoutes(rg *gin.RouterGroup) {
 	rg.GET("courses/:courseId/items/:courseItemId/terms/:termId/students", wrappers.WithUserDataRole(handlers.ListJoinedStudents))
 	rg.POST("courses/:courseId/items/:courseItemId/terms/:termId/students", wrappers.WithUserDataRole(handlers.UserJoin))
 	rg.DELETE("courses/:courseId/items/:courseItemId/terms/:termId/students", wrappers.WithUserDataRole(handlers.UserLeave))
+	rg.DELETE("courses/:courseId/items/:courseItemId/terms/:termId/students/multi", wrappers.WithUserDataRole(handlers.UserLeaveMulti))
 
 	rg.GET("courses/:courseId/terms", wrappers.WithUserDataRole(handlers.ListForStudent))
 }

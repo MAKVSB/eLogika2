@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { API, ApiError } from '$lib/services/api.svelte';
+	import { API } from '$lib/services/api.svelte';
 	import { page } from '$app/state';
-	import { toast } from 'svelte-sonner';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
+	import { base } from '$app/paths';
 
 	import * as Table from '$lib/components/ui/table/index.js';
 	import DateRange from '$lib/components/date-range.svelte';
@@ -23,7 +23,8 @@
 	let { data } = $props();
 	let lastData: ListAvailableTestsResponse = $state({
 		instances: [],
-		items: []
+		items: [],
+		practise: []
 	});
 
 	$effect(() => {
@@ -57,7 +58,7 @@
 
 	const openInstance = async (instanceId: number) => {
 		window.open(
-			`/test/${instanceId}`,
+			`${base}/test/${instanceId}`,
 			'_blank',
 			'toolbar=no,menubar=no,scrollbars=no,resizable=yes,width=screen.width,height=screen.height'
 		);
@@ -66,21 +67,20 @@
 
 {#snippet TableHeader()}
 	<Table.Row>
-		<Table.Head>Name</Table.Head>
-		<Table.Head>Activity</Table.Head>
-		<Table.Head>Attempts left</Table.Head>
-		<Table.Head>Active (from/to)</Table.Head>
+		<Table.Head>{m.test_title_listing()}</Table.Head>
+		<Table.Head>{m.term()}</Table.Head>
+		<Table.Head>{m.attempts_left()}</Table.Head>
+		<Table.Head>{m.term_active_range()}</Table.Head>
 		<Table.Head>{m.actions()}</Table.Head>
 	</Table.Row>
 {/snippet}
 {#snippet TableHeaderRunning()}
 	<Table.Row>
-		<Table.Head>Name</Table.Head>
-		<Table.Head>Activity</Table.Head>
-		<Table.Head>State</Table.Head>
-
-		<Table.Head>Start until</Table.Head>
-		<Table.Head>Started at</Table.Head>
+		<Table.Head>{m.test_title_listing()}</Table.Head>
+		<Table.Head>{m.term()}</Table.Head>
+		<Table.Head>{m.test_instance_state()}</Table.Head>
+		<Table.Head>{m.test_active_until()}</Table.Head>
+		<Table.Head>{m.test_started_at()}</Table.Head>
 		<Table.Head>Ends at</Table.Head>
 		<Table.Head>{m.actions()}</Table.Head>
 	</Table.Row>
@@ -96,7 +96,7 @@
 		<div class="flex flex-col gap-4">
 			<h2 class="text-xl">{m.tests_running()}</h2>
 			<Table.Root>
-				<Table.Header class="font-medium border-t bg-muted/50">
+				<Table.Header class="bg-muted/50 border-t font-medium">
 					{@render TableHeaderRunning()}
 				</Table.Header>
 				<Table.Body>
@@ -107,9 +107,13 @@
 						</Table.Row>
 					{:else}
 						{#each filtered as item}
-							<Table.Row class={item.state == TestInstanceStateEnum.ACTIVE ? 'bg-green-100' : ';'}>
-								<Table.Cell>{item.termName}</Table.Cell>
+							<Table.Row
+								class={item.state == TestInstanceStateEnum.ACTIVE
+									? 'bg-green-200 hover:bg-green-100 dark:bg-green-800'
+									: ';'}
+							>
 								<Table.Cell>{item.courseItemName}</Table.Cell>
+								<Table.Cell>{item.termName}</Table.Cell>
 								<Table.Cell>{m.test_instance_state_enum({ value: item.state })}</Table.Cell>
 								<Table.Cell>
 									{new Date(item.startUntil).toLocaleString('cs', {
@@ -118,7 +122,7 @@
 									})}
 								</Table.Cell>
 								<Table.Cell>
-									{#if new Date(item.startedAt).getTime() > 0}
+									{#if item.startedAt && new Date(item.startedAt).getTime() > 0}
 										{new Date(item.startedAt).toLocaleString('cs', {
 											dateStyle: 'short',
 											timeStyle: 'short'
@@ -126,7 +130,7 @@
 									{/if}
 								</Table.Cell>
 								<Table.Cell>
-									{#if new Date(item.endsAt).getTime() > 0}
+									{#if item.endsAt && new Date(item.endsAt).getTime() > 0}
 										{new Date(item.endsAt).toLocaleString('cs', {
 											dateStyle: 'short',
 											timeStyle: 'short'
@@ -134,7 +138,9 @@
 									{/if}
 								</Table.Cell>
 								<Table.Cell>
-									<Button onclick={() => openInstance(item.id)}>{m.test_instance_continue()}</Button>
+									<Button onclick={() => openInstance(item.id)}>
+										{m.test_instance_continue()}
+									</Button>
 								</Table.Cell>
 							</Table.Row>
 						{/each}
@@ -151,7 +157,7 @@
 		<div class="flex flex-col gap-4">
 			<h2 class="text-xl">{m.tests_ready_to_start()}</h2>
 			<Table.Root>
-				<Table.Header class="font-medium border-t bg-muted/50">
+				<Table.Header class="bg-muted/50 border-t font-medium">
 					{@render TableHeader()}
 				</Table.Header>
 				<Table.Body>
@@ -163,8 +169,8 @@
 					{:else}
 						{#each filtered as item}
 							<Table.Row class={item.canStart ? '' : 'opacity-50'}>
-								<Table.Cell>{item.termName}</Table.Cell>
 								<Table.Cell>{item.courseItemName}</Table.Cell>
+								<Table.Cell>{item.termName}</Table.Cell>
 								<Table.Cell>{item.triesLeft}</Table.Cell>
 								<Table.Cell>
 									<DateRange start={item.activeFrom} end={item.activeTo} showTime={true}

@@ -13,6 +13,7 @@ import (
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to update question
@@ -86,108 +87,109 @@ func asNewVersion(c *gin.Context, userData authdtos.LoggedUserDTO, reqData *Ques
 		return err
 	}
 
-	// Get question
-	question, err := questionService.GetQuestionByID(initializers.DB, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, &reqData.Version)
-	if err != nil {
-		return err
-	}
-
-	transaction := initializers.DB.Begin()
-
-	maxVersion, err := questionRepo.GetMaxVersion(transaction, question.QuestionGroupID)
-	if err != nil {
-		transaction.Rollback()
-		return err
-	}
-
-	newQuestion := models.Question{
-		ID:                 0,
-		Version:            maxVersion + 1,
-		Title:              reqData.Title,
-		Content:            reqData.Content,
-		TimeToRead:         reqData.TimeToRead,
-		TimeToProcess:      reqData.TimeToProcess,
-		QuestionType:       reqData.QuestionType,
-		QuestionFormat:     reqData.QuestionFormat,
-		IncludeAnswerSpace: reqData.IncludeAnswerSpace,
-		CreatedByID:        userData.ID,
-		UpdatedByID:        userData.ID,
-		ManagedBy:          question.ManagedBy,
-		Active:             reqData.Active,
-		QuestionGroupID:    question.QuestionGroupID,
-		AnswerCount:        uint(len(reqData.Answers)),
-	}
-
-	err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.Content, &newQuestion, "ContentFiles")
-	if err != nil {
-		return err
-	}
-
-	if err := transaction.Save(&newQuestion).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert question",
-			Details: err.Error(),
+	var newQuestionId uint
+	err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		// Get question
+		question, err := questionService.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, &reqData.Version)
+		if err != nil {
+			return err
 		}
-	}
 
-	// Unlink question from course
-	if err := transaction.Model(&models.CourseQuestion{}).
-		Where("course_id = ?", params.CourseID).
-		Where("question_id = ?", params.QuestionID).
-		Delete(&models.CourseQuestion{}).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to unlink old question from course",
-			Details: err.Error(),
+		maxVersion, err := questionRepo.GetMaxVersion(tx, question.QuestionGroupID)
+		if err != nil {
+			return err
 		}
-	}
 
-	// Link new question instance to course
-	new_course_question := &models.CourseQuestion{
-		ID:         0,
-		Version:    maxVersion + 1,
-		CourseID:   params.CourseID,
-		QuestionID: newQuestion.ID,
-		ChapterID:  reqData.ChapterID,
-		CategoryID: reqData.CategoryID,
-	}
-
-	if err := transaction.Save(&new_course_question).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to link new question to course",
-			Details: err.Error(),
+		newQuestion := models.Question{
+			ID:                 0,
+			Version:            maxVersion + 1,
+			Title:              reqData.Title,
+			Content:            reqData.Content,
+			TimeToRead:         reqData.TimeToRead,
+			TimeToProcess:      reqData.TimeToProcess,
+			QuestionType:       reqData.QuestionType,
+			QuestionFormat:     reqData.QuestionFormat,
+			IncludeAnswerSpace: reqData.IncludeAnswerSpace,
+			CreatedByID:        userData.ID,
+			UpdatedByID:        userData.ID,
+			ManagedBy:          question.ManagedBy,
+			Active:             reqData.Active,
+			QuestionGroupID:    question.QuestionGroupID,
+			AnswerCount:        uint(len(reqData.Answers)),
 		}
-	}
 
-	// Sync steps
-	question, err = questionRepo.SyncSteps(transaction, question, reqData.CategoryID, reqData.Steps)
+		if err := tx.Save(&newQuestion).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert question",
+				Details: err.Error(),
+			}
+		}
+
+		err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.Content, &newQuestion, "ContentFiles")
+		if err != nil {
+			return err
+		}
+
+		if err := tx.Save(&newQuestion).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert question",
+				Details: err.Error(),
+			}
+		}
+
+		// Unlink question from course
+		if err := tx.Model(&models.CourseQuestion{}).
+			Where("course_id = ?", params.CourseID).
+			Where("question_id = ?", params.QuestionID).
+			Delete(&models.CourseQuestion{}).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to unlink old question from course",
+				Details: err.Error(),
+			}
+		}
+
+		// Link new question instance to course
+		new_course_question := &models.CourseQuestion{
+			ID:         0,
+			Version:    maxVersion + 1,
+			CourseID:   params.CourseID,
+			QuestionID: newQuestion.ID,
+			ChapterID:  reqData.ChapterID,
+			CategoryID: reqData.CategoryID,
+		}
+
+		if err := tx.Save(&new_course_question).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to link new question to course",
+				Details: err.Error(),
+			}
+		}
+
+		// Sync steps
+		question, err = questionRepo.SyncSteps(tx, question, reqData.CategoryID, reqData.Steps)
+		if err != nil {
+			return err
+		}
+
+		// sync answers
+		err = questionService.SyncAnswers(tx, userData.ID, question, reqData.Answers)
+		if err != nil {
+			return err
+		}
+
+		newQuestionId = newQuestion.ID
+		return nil
+	})
 	if err != nil {
-		transaction.Rollback()
 		return err
-	}
-
-	// sync answers
-	err = questionService.SyncAnswers(transaction, userData.ID, question, reqData.Answers)
-	if err != nil {
-		transaction.Rollback()
-		return err
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
 	}
 
 	// Fetch updated data
-	question, err = questionService.GetQuestionByID(initializers.DB, params.CourseID, newQuestion.ID, userData.ID, userRole, nil, true, nil)
+	question, err := questionService.GetQuestionByID(initializers.DB, params.CourseID, newQuestionId, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}
@@ -206,82 +208,74 @@ func updateExisting(c *gin.Context, userData authdtos.LoggedUserDTO, reqData *Qu
 		return err
 	}
 
-	// Get question
-	question, err := questionService.GetQuestionByID(initializers.DB, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, &reqData.Version)
-	if err != nil {
-		return err
-	}
-
-	transaction := initializers.DB.Begin()
-
-	maxVersion, err := questionRepo.GetMaxVersion(transaction, question.QuestionGroupID)
-	if err != nil {
-		transaction.Rollback()
-		return err
-	}
-
-	// Update only selected values
-	question.Version = maxVersion + 1
-	question.Title = reqData.Title
-	err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.Content, &question, "ContentFiles")
-	if err != nil {
-		return err
-	}
-	question.Content = reqData.Content
-	question.TimeToRead = reqData.TimeToRead
-	question.TimeToProcess = reqData.TimeToProcess
-	question.QuestionType = reqData.QuestionType
-	question.QuestionFormat = reqData.QuestionFormat
-	question.IncludeAnswerSpace = reqData.IncludeAnswerSpace
-	question.Active = reqData.Active
-	question.AnswerCount = uint(len(reqData.Answers))
-	question.UpdatedByID = userData.ID
-
-	if err := transaction.Save(&question).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update question",
-			Details: err.Error(),
+	err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		// Get question
+		question, err := questionService.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, &reqData.Version)
+		if err != nil {
+			return err
 		}
-	}
 
-	question.CourseLink.ChapterID = reqData.ChapterID
-	question.CourseLink.CategoryID = reqData.CategoryID
-
-	if err := transaction.Save(&question.CourseLink).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update question link",
-			Details: err.Error(),
+		maxVersion, err := questionRepo.GetMaxVersion(tx, question.QuestionGroupID)
+		if err != nil {
+			return err
 		}
-	}
 
-	// Sync steps
-	question, err = questionRepo.SyncSteps(transaction, question, reqData.CategoryID, reqData.Steps)
-	if err != nil {
-		transaction.Rollback()
-		return err
-	}
-
-	// sync answers
-	err = questionService.SyncAnswers(transaction, userData.ID, question, reqData.Answers)
-	if err != nil {
-		transaction.Rollback()
-		return err
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
+		// Update only selected values
+		question.Version = maxVersion + 1
+		question.Title = reqData.Title
+		err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.Content, &question, "ContentFiles")
+		if err != nil {
+			return err
 		}
+		question.Content = reqData.Content
+		question.TimeToRead = reqData.TimeToRead
+		question.TimeToProcess = reqData.TimeToProcess
+		question.QuestionType = reqData.QuestionType
+		question.QuestionFormat = reqData.QuestionFormat
+		question.IncludeAnswerSpace = reqData.IncludeAnswerSpace
+		question.Active = reqData.Active
+		question.AnswerCount = uint(len(reqData.Answers))
+		question.UpdatedByID = userData.ID
+
+		if err := tx.Save(&question).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update question",
+				Details: err.Error(),
+			}
+		}
+
+		question.CourseLink.ChapterID = reqData.ChapterID
+		question.CourseLink.CategoryID = reqData.CategoryID
+
+		if err := tx.Save(&question.CourseLink).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update question link",
+				Details: err.Error(),
+			}
+		}
+
+		// Sync steps
+		question, err = questionRepo.SyncSteps(tx, question, reqData.CategoryID, reqData.Steps)
+		if err != nil {
+			return err
+		}
+
+		// sync answers
+		err = questionService.SyncAnswers(tx, userData.ID, question, reqData.Answers)
+		if err != nil {
+			return err
+		}
+
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 
 	// Fetch updated data
-	question, err = questionService.GetQuestionByID(initializers.DB, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, nil)
+	question, err := questionService.GetQuestionByID(initializers.DB, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}

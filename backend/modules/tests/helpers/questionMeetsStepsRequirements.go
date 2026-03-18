@@ -17,7 +17,7 @@ func QuestionMeetsStepsRequirements(question models.Question, requiredSteps []mo
 		}
 
 		for _, cs := range requiredSteps { // Verifies that they are indeed the ones selected
-			if !slices.ContainsFunc(question.CourseLink.Steps, func(qs models.Step) bool {
+			if !slices.ContainsFunc(question.CourseLink.Steps, func(qs *models.Step) bool {
 				return qs.ID == cs.ID
 			}) {
 				return false
@@ -34,7 +34,7 @@ func QuestionMeetsStepsRequirements(question models.Question, requiredSteps []mo
 		}
 
 		for _, cs := range requiredSteps { // At least one of requested is present
-			if slices.ContainsFunc(question.CourseLink.Steps, func(s models.Step) bool {
+			if slices.ContainsFunc(question.CourseLink.Steps, func(s *models.Step) bool {
 				return s.ID == cs.ID
 			}) {
 				return true
@@ -43,7 +43,7 @@ func QuestionMeetsStepsRequirements(question models.Question, requiredSteps []mo
 		return false
 	case enums.StepSelectionSC: // Only questions that use all selected steps and possibly others
 		for _, cs := range requiredSteps {
-			if !slices.ContainsFunc(question.CourseLink.Steps, func(s models.Step) bool {
+			if !slices.ContainsFunc(question.CourseLink.Steps, func(s *models.Step) bool {
 				return s.ID == cs.ID
 			}) {
 				return false
@@ -52,7 +52,7 @@ func QuestionMeetsStepsRequirements(question models.Question, requiredSteps []mo
 		return true
 	case enums.StepSelectionSD: // Only questions that use at least one of the selected steps and possibly others
 		for _, cs := range requiredSteps { // Ověřuje, že jsou to opravdu ty vybrané
-			if slices.ContainsFunc(question.CourseLink.Steps, func(s models.Step) bool {
+			if slices.ContainsFunc(question.CourseLink.Steps, func(s *models.Step) bool {
 				return s.ID == cs.ID
 			}) {
 				return true

@@ -17,6 +17,7 @@ func RegisterRoutes(rg *gin.RouterGroup) {
 	rg.PUT("courses/:courseId/tests/:courseItemId/instance/:instanceId/tutorsave", wrappers.WithUserDataRole(handlers.TestInstanceTutorSave))
 	rg.GET("courses/:courseId/tests/:courseItemId/instance/:instanceId", wrappers.WithUserDataRole(handlers.TestInstanceTutorGet))
 	rg.GET("courses/:courseId/tests/:courseItemId/instance/:instanceId/telemetry", wrappers.WithUserDataRole(handlers.TestInstanceGetTelemetry))
+	rg.GET("courses/:courseId/tests/:courseItemId/instance/:instanceId/rrweb/:sessionToken", wrappers.WithUserDataRole(handlers.TestInstanceGetRRWEB))
 	rg.DELETE("courses/:courseId/tests/:courseItemId/instance/:instanceId", wrappers.WithUserDataRole(handlers.TestInstanceDelete))
 
 	rg.GET("courses/:courseId/tests/available", wrappers.WithUserDataRole(handlers.ListAvailable))
@@ -28,4 +29,5 @@ func RegisterRoutes(rg *gin.RouterGroup) {
 	rg.PUT("tests/:instanceId/save", wrappers.WithUserDataRole(handlers.TestInstanceSave))
 	rg.PUT("tests/:instanceId/finish", wrappers.WithUserDataRole(handlers.TestInstanceFinish))
 	rg.POST("tests/:instanceId/telemetry", wrappers.WithUserDataRole(handlers.TestInstanceTelemetry))
+	rg.POST("tests/:instanceId/rrweb", wrappers.WithUserDataRole(handlers.TestInstanceRRWEB))
 }

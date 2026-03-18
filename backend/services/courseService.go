@@ -1,7 +1,6 @@
 package services
 
 import (
-	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
@@ -32,7 +31,7 @@ func (r *CourseService) GetCourseByID(
 	case enums.CourseUserRoleStudent:
 
 		var courseUser *models.CourseUser
-		if err := initializers.DB.
+		if err := dbRef.
 			Where("course_id = ?", courseID).
 			Where("user_id = ?", userID).
 			First(&courseUser).Error; err != nil {
@@ -71,7 +70,7 @@ func (s *CourseService) GetTutoredClassIDs(
 	case enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant:
 		if err := dbRef.
 			Model(&models.ClassTutor{}).
-			InnerJoins("Class", initializers.DB.Where("course_id = ?", courseID).Where("type != ?", enums.ClassTypeP)).
+			InnerJoins("Class", dbRef.Where("course_id = ?", courseID)).
 			Pluck("class_id", &tutoredClasses).Error; err != nil {
 			return nil, &common.ErrorResponse{
 				Code:    404,
@@ -82,7 +81,7 @@ func (s *CourseService) GetTutoredClassIDs(
 	case enums.CourseUserRoleTutor:
 		if err := dbRef.
 			Model(&models.ClassTutor{}).
-			InnerJoins("Class", initializers.DB.Where("course_id = ?", courseID).Where("type != ?", enums.ClassTypeP)).
+			InnerJoins("Class", dbRef.Where("course_id = ?", courseID)).
 			Where("user_id = ?", userID).
 			Pluck("class_id", &tutoredClasses).Error; err != nil {
 			return nil, &common.ErrorResponse{

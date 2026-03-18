@@ -15,9 +15,14 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type TestInstanceSaveRequest = services_test.TestInstanceQuestionUpdateRequest
+type TestInstanceSaveRequest struct {
+	services_test.TestInstanceQuestionUpdateRequest
+	SessionToken string `json:"sessionToken"`
+}
 
 type TestInstanceSaveResponse struct {
+	Success        bool `json:"success"`
+	InvalidSession bool `json:"invalidSession"`
 }
 
 // @Summary Starts test instance for user
@@ -59,6 +64,7 @@ func TestInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 	if err := transaction.
 		Where("participant_id = ?", userData.ID).
 		Where("state = ?", enums.TestInstanceStateActive).
+		InnerJoins("Test").
 		First(&testInstance, params.InstanceID).Error; err != nil {
 		transaction.Rollback()
 		return &common.ErrorResponse{
@@ -66,6 +72,28 @@ func TestInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 			Message: "Failed to fetch test instance",
 			Details: err.Error(),
 		}
+	}
+
+	if reqData.SessionToken == "" || reqData.SessionToken != testInstance.LastSessionToken {
+		if err := initializers.DB.Create(&models.TestInstanceEvent{
+			TestInstanceID: params.InstanceID,
+			UserID:         userData.ID,
+			OccuredAt:      time.Time{},
+			ReceivedAt:     time.Time{},
+			EventSource:    enums.TestInstanceEventSourceServer,
+			EventType:      enums.TestInstanceEventTypeSessionClash,
+			EventData:      json.RawMessage(c.ClientIP()),
+		}).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert log report",
+			}
+		}
+		c.JSON(200, TestInstanceSaveResponse{
+			Success:        false,
+			InvalidSession: true,
+		})
+		return nil
 	}
 
 	var courseItem *models.CourseItem
@@ -113,7 +141,7 @@ func TestInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 
 	testService := services_test.NewTestService(repositories.NewTestRepository())
 	// Saves current answer to DB and calculates partial points
-	err = testService.UpdateTestQuestion(transaction, testInstance, reqData, userData.ID, false)
+	err = testService.UpdateTestQuestion(transaction, testInstance, &reqData.TestInstanceQuestionUpdateRequest, userData.ID, false)
 	if err != nil {
 		return err
 	}
@@ -134,7 +162,10 @@ func TestInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 		}
 	}
 
-	c.JSON(200, TestInstanceSaveResponse{})
+	c.JSON(200, TestInstanceSaveResponse{
+		Success:        true,
+		InvalidSession: false,
+	})
 
 	return nil
 }

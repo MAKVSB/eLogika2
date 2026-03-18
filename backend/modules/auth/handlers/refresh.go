@@ -54,16 +54,10 @@ func Refresh(c *gin.Context) {
 	}
 
 	if strings.HasPrefix(authHeader, "Bearer at_") {
-		// I dont particulary caare if access token is expired here
+		// I dont particulary care if access token is expired here
 		err := accessToken.Parse(strings.TrimPrefix(authHeader, "Bearer at_"), true)
 		if err != nil {
 			c.AbortWithStatusJSON(401, err)
-			return
-		}
-		if accessToken.IsRevoked() {
-			c.AbortWithStatusJSON(401, common.ErrorResponse{
-				Message: "Token revoked",
-			})
 			return
 		}
 	} else {

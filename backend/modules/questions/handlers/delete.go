@@ -9,6 +9,7 @@ import (
 	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Newly created question
@@ -51,42 +52,36 @@ func QuestionDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		return err
 	}
 
-	transaction := initializers.DB.Begin()
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		// Get question
+		question, err := questionService.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, nil)
+		if err != nil {
+			return err
+		}
 
-	// Get question
-	question, err := questionService.GetQuestionByID(transaction, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, nil)
+		question.UpdatedByID = userData.ID
+
+		if err := tx.Save(&question).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert question",
+			}
+		}
+
+		// Unlink question from course
+		if err := tx.
+			Delete(&question.CourseLink).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to unlink question from course",
+				Details: err.Error(),
+			}
+		}
+
+		return nil
+	})
 	if err != nil {
 		return err
-	}
-
-	question.UpdatedByID = userData.ID
-
-	if err := transaction.Save(&question).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to insert question",
-		}
-	}
-
-	// Unlink question from course
-	if err := transaction.
-		Delete(&question.CourseLink).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to unlink question from course",
-			Details: err.Error(),
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-			Details: err.Error(),
-		}
 	}
 
 	c.JSON(200, QuestionDeleteResponse{

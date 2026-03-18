@@ -1,63 +1,121 @@
 <script lang="ts">
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import AppHeader from '$lib/components/app-header.svelte';
-	import TestSidebar from '$lib/components/test-sidebar.svelte';
-	import TiptapRenderer from '$lib/components/tiptap-renderer/tiptap-renderer.svelte';
-	import Tiptap from '$lib/components/tiptap/Tiptap.svelte';
-	import * as Table from '$lib/components/ui/table/index.js';
-	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import {
 		QuestionFormatEnum,
 		TestInstanceEventTypeEnum,
 		TestInstanceStateEnum,
 		type TestInstanceDTO,
 		type TestInstanceGetResponse,
-		type TestInstanceQuestion,
 		type TestInstanceQuestionAnswerDTO,
 		type TestInstanceQuestionDTO,
+		type TestInstanceSaveRequest,
+		type TestInstanceSaveResponse,
 		type TestInstanceStartResponse
 	} from '$lib/api_types';
-	import Button from '$lib/components/ui/button/button.svelte';
-	import { onDestroy, onMount } from 'svelte';
-	import { API, ApiError } from '$lib/services/api.svelte';
+	import { API } from '$lib/services/api.svelte';
 	import { page } from '$app/state';
-	import { toast } from 'svelte-sonner';
-	import { m } from '$lib/paraglide/messages';
 	import ExamLogger from './ExamLogger';
-	import { cn } from '$lib/utils';
-
-	function formatTime(seconds: number): string {
-		const h = Math.floor(seconds / 3600);
-		const m = Math.floor((seconds % 3600) / 60);
-		const s = seconds % 60;
-		return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-	}
+	import { toast } from 'svelte-sonner';
+	import Loader from '$lib/components/ui/loader/loader.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { m } from '$lib/paraglide/messages';
+	import TestSidebar from './test-sidebar.svelte';
+	import TiptapRenderer from '$lib/components/tiptap-renderer/tiptap-renderer.svelte';
+	import Tiptap from '$lib/components/tiptap/Tiptap.svelte';
+	import * as Table from '$lib/components/ui/table/index.js';
+	import { Checkbox } from '$lib/components/ui/checkbox';
+	import { record } from '@rrweb/record';
+	import { isStorageAvailable } from '$lib/swdb';
+	import { dev } from '$app/environment';
 
 	let instanceData: TestInstanceDTO | undefined = $state();
-	let endTime: number = $state(Date.now());
-	let isLoading = $derived(instanceData === undefined);
+	let instanceDataLoading: boolean = $state(true);
 
-	onMount(async () => {
-		loadTest();
+	let indexDBAvailable = $state(false);
+	let isPersistentStorage = $state(false);
+	let isSessionValid = $derived(instanceData?.sessionToken != '');
+
+	let logger: ExamLogger = new ExamLogger({
+		instanceId: page.params.instanceId,
+		includeDebugWidget: dev,
+		endpoint: import.meta.env.VITE_API_URL + `/api/v2/tests/${page.params.instanceId}/telemetry`
 	});
 
-	const loadTest = () => {
+	async function LoadTestInstance() {
+		instanceDataLoading = true;
 		API.request<null, TestInstanceGetResponse>(`/api/v2/tests/${page.params.instanceId}`)
-			.then((res) => {
-				instanceData = res.instanceData;
-				endTime = Math.floor(new Date(res.instanceData.endsAt).getTime() / 1000);
+			.then(async (res) => {
 				if (
-					instanceData &&
-					(instanceData.state == TestInstanceStateEnum.ACTIVE ||
-						instanceData.state == TestInstanceStateEnum.READY)
+					res.instanceData.state == TestInstanceStateEnum.ACTIVE ||
+					res.instanceData.state == TestInstanceStateEnum.READY
 				) {
-					if (logger.running() == false) {
-						logger.start();
+					logger.assignToken(res.instanceData.sessionToken);
+					logger.event_start();
+					if (res.instanceData.recordSession) {
+						logger.rrweb_start();
 					}
 				}
+
+				if (res.instanceData.state == TestInstanceStateEnum.FINISHED) {
+					syncData();
+				}
+
+				instanceData = res.instanceData;
+
+				endTime = Math.floor(new Date(res.instanceData.endsAt as string).getTime() / 1000);
+				instanceDataLoading = false;
 			})
-			.catch(() => {});
-	};
+			.catch(() => {
+				instanceDataLoading = false;
+			});
+	}
+
+	async function requestPersistentStorage() {
+		if (navigator.storage && navigator.storage.persist) {
+			return await navigator.storage.persist();
+		}
+		return false;
+	}
+
+	let timeUpdateInterval = $state<NodeJS.Timeout>();
+	onMount(() => {
+		timeUpdateInterval = setInterval(() => {
+			currentTime = Math.floor(Date.now() / 1000);
+		}, 1000);
+		isStorageAvailable()
+			.then((res) => {
+				if (res.available) {
+					indexDBAvailable = true;
+					requestPersistentStorage()
+						.then((res) => {
+							if (res) {
+								isPersistentStorage = true;
+								LoadTestInstance();
+							} else {
+								isPersistentStorage = false;
+								instanceDataLoading = false;
+							}
+						})
+						.catch(() => {
+							console.log('aa', false);
+						});
+				} else {
+					indexDBAvailable = false;
+					instanceDataLoading = false;
+				}
+			})
+			.catch(() => {
+				indexDBAvailable = false;
+			});
+		return () => {
+			logger.destroy();
+			if (timeUpdateInterval) clearInterval(timeUpdateInterval);
+		};
+	});
+
+	onDestroy(() => {});
 
 	const startTest = async () => {
 		logger.record(TestInstanceEventTypeEnum.TESTSTART);
@@ -67,12 +125,32 @@
 				method: 'PUT'
 			}
 		)
-			.then(() => loadTest())
+			.then(() => LoadTestInstance())
 			.catch(() => {});
 	};
 
+	let endTime: number = $state(new Date().getTime() / 1000);
+
+	function formatTime(seconds: number): string {
+		const h = Math.floor(seconds / 3600);
+		const m = Math.floor((seconds % 3600) / 60);
+		const s = seconds % 60;
+		return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+	}
+
+	let currentTime = $state(Math.floor(Date.now() / 1000));
+	let timeLeft = $derived.by(() => {
+		const timeDiff = endTime - currentTime;
+		if (timeDiff < 0) {
+			if (instanceData?.state == TestInstanceStateEnum.ACTIVE) {
+				finishTest();
+			}
+		}
+		return formatTime(endTime - currentTime);
+	});
+
 	const saveAnswers = async (instanceQuestionData: TestInstanceQuestionDTO) => {
-		await API.request<TestInstanceQuestion, TestInstanceGetResponse>(
+		const res = await API.request<TestInstanceSaveRequest, TestInstanceSaveResponse>(
 			`/api/v2/tests/${page.params.instanceId}/save`,
 			{
 				method: 'PUT',
@@ -84,13 +162,19 @@
 							selected: a.selected
 						};
 					}),
-					textAnswer: instanceQuestionData.textAnswer
+					textAnswer: instanceQuestionData.textAnswer,
+					sessionToken: instanceData?.sessionToken ?? ''
 				}
 			}
 		);
+		if (res.invalidSession) {
+			if (instanceData) {
+				instanceData.sessionToken = '';
+			}
+		}
 	};
 
-	const finishTest = async () => {
+	async function finishTest() {
 		if (instanceData && instanceData.questions) {
 			await API.request<any, TestInstanceGetResponse>(
 				`/api/v2/tests/${page.params.instanceId}/finish`,
@@ -114,34 +198,17 @@
 				}
 			)
 				.then((res) => {
-					logger.stop();
+					logger.event_stop();
+					logger.rrweb_stop();
+					syncData();
 					if (instanceData) {
 						instanceData.state = TestInstanceStateEnum.FINISHED;
 					}
 				})
 				.catch(() => {});
 		}
-	};
+	}
 
-	let currentTime = $state(Math.floor(Date.now() / 1000));
-	onMount(() => {
-		const interval = setInterval(() => {
-			currentTime = Math.floor(Date.now() / 1000);
-		}, 1000);
-
-		return () => {
-			clearInterval(interval);
-		};
-	});
-	let timeLeft = $derived.by(() => {
-		const timeDiff = endTime - currentTime;
-		if (timeDiff < 0) {
-			if (instanceData?.state == TestInstanceStateEnum.ACTIVE) {
-				finishTest();
-			}
-		}
-		return formatTime(endTime - currentTime);
-	});
 	let questionIndex = $state(0);
 	let selectedQuestion = $derived.by(() => {
 		if (instanceData) {
@@ -165,98 +232,176 @@
 		return false;
 	};
 
-	let switchQuestion = (newQuestionIndex: number) => {
+	function switchQuestion(newQuestionIndex: number) {
 		if (instanceData && instanceData.questions) {
-			selectedQuestion && saveAnswers(selectedQuestion);
+			if (selectedQuestion) {
+				saveAnswers(selectedQuestion);
+			}
 			questionIndex = newQuestionIndex % instanceData.questions.length;
 			logger.record(TestInstanceEventTypeEnum.QUESTIONSWITCHED, {
 				questionId: instanceData.questions[questionIndex].id,
 				questionOrder: questionIndex
 			});
 		}
-	};
 
-	//#region Logger
-	let logger: ExamLogger;
+		setTimeout(async () => {
+			record.freezePage();
+			await tick();
+			record.takeFullSnapshot();
+		}, 0);
+	}
 
-	onMount(() => {
-		logger = new ExamLogger({
-			instanceId: page.params.instanceId,
-			includeDebugWidget: true,
-			endpoint: import.meta.env.VITE_API_URL + `/api/v2/tests/${page.params.instanceId}/telemetry`
-		});
-		return () => {
-			logger.stop();
-		};
-	});
-	//#endregion
+	let syncFinished = $state(false);
+	async function syncData() {
+		console.log('im trying');
+		if (!syncFinished) {
+			const result = await Promise.all([logger.rrweb_syncAllLogs(), logger.eventlog_syncAllLogs()]);
+			console.log(result);
+			if (result[0] == 0 && result[1] == 0) {
+				syncFinished = true;
+			}
+			setTimeout(() => {
+				syncData();
+			}, 1000);
+		}
+	}
 </script>
 
 <div class="[--header-height:calc(--spacing(14))]">
 	<Sidebar.Provider class="flex flex-col">
 		<AppHeader />
-		{#if !isLoading && instanceData}
+		{#if instanceDataLoading}
+			<Loader></Loader>
+		{:else if !indexDBAvailable || !isPersistentStorage}
+			<Sidebar.Inset>
+				<div class="flex h-full flex-col items-center gap-4 pt-40">
+					<h1 class="text-2xl">Testing Environment Not Ready</h1>
+					<p class="max-w-180">
+						To ensure your progress is saved securely and protected against internet interruptions,
+						this test requires access to local browser storage and at least 5 GB of available disk
+						space.
+					</p>
+					<p class="max-w-180">
+						Index DB available: {indexDBAvailable}<br />
+						Persistent storage: {isPersistentStorage}<br />
+					</p>
+					<p>Please free up some disk space or disable Private/Incognito mode and try again.</p>
+				</div>
+			</Sidebar.Inset>
+		{:else if instanceData?.state == TestInstanceStateEnum.ACTIVE && !isSessionValid}
+			<Sidebar.Inset>
+				<div class="flex h-full flex-col items-center gap-4 pt-40 text-center">
+					<h1 class="text-2xl">Multiple sessions detected</h1>
+					<p class="max-w-180">
+						To keep your progress safe, we only allow one active session at a time. You might have
+						opened this test in another tab or on a different device.
+					</p>
+					<p>Refresh the page to continue on this device.</p>
+				</div>
+			</Sidebar.Inset>
+		{:else if instanceData}
 			{#if instanceData.state == TestInstanceStateEnum.READY}
 				<Sidebar.Inset>
-					<div class="flex flex-col items-center h-full gap-4 pt-40">
-						<h1 class="text-2xl">Your test is ready</h1>
-						<p>Time limit for this test is: {instanceData.timeLimit} minutes</p>
-						<Button variant="default" onclick={startTest}>Start test</Button>
+					<div class="flex h-full flex-col items-center gap-4 pt-40">
+						<h1 class="text-2xl">
+							{m.testwriter_test_ready()}
+						</h1>
+						<p>
+							{m.testwriter_test_ready_timelimit({ x: instanceData.timeLimit })}
+						</p>
+						<Button variant="default" onclick={startTest}
+							>{m.testwriter_test_ready_startbtn()}</Button
+						>
 					</div>
 				</Sidebar.Inset>
 			{:else if instanceData.state == TestInstanceStateEnum.FINISHED}
-				<Sidebar.Inset>
-					<div class="flex flex-col items-center justify-center h-full gap-4 pt-40 text-center">
-						<h1 class="text-2xl">Test has finished</h1>
-						<p>Time limit for this test was: {instanceData.timeLimit} minutes</p>
-						<p>You can now close this window. Results will be soon available in eLogika</p>
-					</div>
-				</Sidebar.Inset>
+				{#if syncFinished}
+					<Sidebar.Inset>
+						<div class="flex h-full flex-col items-center justify-center gap-4 pt-40 text-center">
+							<h1 class="text-2xl">
+								{m.testwriter_test_finished()}
+							</h1>
+							<p>
+								{m.testwriter_test_finished_limit({ x: instanceData.timeLimit })} <br />
+								{m.testwriter_test_finished_close()}
+							</p>
+						</div>
+					</Sidebar.Inset>
+				{:else}
+					<Sidebar.Inset>
+						<div class="flex h-full flex-col items-center justify-center gap-4 pt-40 text-center">
+							<h1 class="text-2xl">Waiting for results and telemetry to be uploaded</h1>
+						</div>
+					</Sidebar.Inset>
+				{/if}
 			{:else if instanceData.state == TestInstanceStateEnum.ACTIVE}
 				<div class="flex flex-1">
-					<TestSidebar bind:questionIndex bind:instanceData />
+					<TestSidebar {questionIndex} {instanceData} changeQuestionCallback={switchQuestion} />
 					<Sidebar.Inset>
-						<div class="flex flex-col flex-1 w-full mx-auto contain-inline-size">
-							<div class="flex flex-col h-full gap-8 m-8">
-								<div class="text-right">
+						<div class="mx-auto flex w-full flex-1 flex-col contain-inline-size">
+							<div class="m-8 flex h-full flex-col gap-8">
+								<div class="rr-ignore text-right">
 									{m.testwriter_timeleft()}
 									<span class="text-red-500">
 										{timeLeft}
 									</span>
 								</div>
 								{#if selectedQuestion}
-									<div>
-										<h1 class="font-bold">{m.testwriter_question()}:</h1>
-										<div class="p-4 border">
-											<TiptapRenderer jsonContent={selectedQuestion.content!}></TiptapRenderer>
+									{#key selectedQuestion.id}
+										<div>
+											<h1 class="font-bold">{m.testwriter_question()}:</h1>
+											<div class="border p-4">
+												<TiptapRenderer jsonContent={selectedQuestion.content!}></TiptapRenderer>
+											</div>
 										</div>
-									</div>
-									<div>
-										<h1 class="font-bold">{m.testwriter_answer()}:</h1>
-										{#if selectedQuestion.questionFormat == QuestionFormatEnum.ABCD}
-											<Table.Root>
-												<Table.Body>
-													{#each selectedQuestion.answers as answer}
-														<Table.Row>
-															<Table.Cell>
-																<div class="p-4">
-																	<Checkbox bind:checked={answer.selected}></Checkbox>
-																</div>
-															</Table.Cell>
-
-															<Table.Cell class="w-full">
-																<TiptapRenderer jsonContent={answer.content}></TiptapRenderer>
-															</Table.Cell>
-														</Table.Row>
-													{/each}
-												</Table.Body>
-											</Table.Root>
-										{:else if selectedQuestion.questionFormat == QuestionFormatEnum.OPEN}
-											{#key selectedQuestion.id}
-												<Tiptap bind:value={selectedQuestion.textAnswer}></Tiptap>
-											{/key}
-										{/if}
-									</div>
+										<div>
+											<h1 class="font-bold">{m.testwriter_answer()}:</h1>
+											{#if selectedQuestion.questionFormat == QuestionFormatEnum.ABCD}
+												<Table.Root>
+													<Table.Body>
+														{#each selectedQuestion.answers as answer}
+															<Table.Row>
+																<Table.Cell class="p-4">
+																	<Checkbox
+																		bind:checked={answer.selected}
+																		onclick={() => {
+																			setTimeout(() => {
+																				logger.record(TestInstanceEventTypeEnum.ANSWERCHANGED, {
+																					type: selectedQuestion.questionFormat,
+																					questionId: selectedQuestion.id,
+																					questionOrder: selectedQuestion.order,
+																					answerOrder: answer.order,
+																					answerId: answer.id,
+																					boolvalue: answer.selected
+																				});
+																			}, 0);
+																		}}
+																	></Checkbox>
+																</Table.Cell>
+																<Table.Cell class="w-full">
+																	{#if answer.content}
+																		<TiptapRenderer jsonContent={answer.content}></TiptapRenderer>
+																	{/if}
+																</Table.Cell>
+															</Table.Row>
+														{/each}
+													</Table.Body>
+												</Table.Root>
+											{:else if selectedQuestion.questionFormat == QuestionFormatEnum.OPEN}
+												{#key selectedQuestion.id}
+													<Tiptap
+														bind:value={selectedQuestion.textAnswer}
+														onblur={() => {
+															logger.record(TestInstanceEventTypeEnum.ANSWERCHANGED, {
+																type: selectedQuestion.questionFormat,
+																textvalue: selectedQuestion.textAnswer
+															});
+														}}
+													></Tiptap>
+												{/key}
+											{/if}
+										</div>
+									{/key}
 								{:else}
 									Failed to load instance data. Please refresh the page
 								{/if}
@@ -292,6 +437,8 @@
 					</Sidebar.Inset>
 				</div>
 			{/if}
+		{:else}
+			Failed to load test data
 		{/if}
 	</Sidebar.Provider>
 </div>

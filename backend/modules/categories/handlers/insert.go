@@ -11,6 +11,7 @@ import (
 	"elogika.vsb.cz/backend/repositories"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert new category
@@ -64,8 +65,6 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 	}
 
-	transaction := initializers.DB.Begin()
-
 	category := &models.Category{
 		ID:        0,
 		Version:   1,
@@ -74,39 +73,36 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		ChapterID: reqData.ChapterID,
 	}
 
-	if err := transaction.Save(&category).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update category",
-		}
-	}
-
-	// sync steps
-	for _, step := range reqData.Steps {
-		if !step.Deleted {
-			stepData := models.Step{
-				ID:         0,
-				CategoryID: category.ID,
-				Name:       step.Name,
-				Difficulty: step.Difficulty,
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		if err := tx.Save(&category).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update category",
 			}
-			if err := transaction.Save(&stepData).Error; err != nil {
-				transaction.Rollback()
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to create step",
+		}
+
+		// sync steps
+		for _, step := range reqData.Steps {
+			if !step.Deleted {
+				stepData := models.Step{
+					ID:         0,
+					CategoryID: category.ID,
+					Name:       step.Name,
+					Difficulty: step.Difficulty,
+				}
+				if err := tx.Save(&stepData).Error; err != nil {
+					return &common.ErrorResponse{
+						Code:    500,
+						Message: "Failed to create step",
+					}
 				}
 			}
 		}
-	}
 
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 
 	categoryRepo := repositories.CategoryRepository{}

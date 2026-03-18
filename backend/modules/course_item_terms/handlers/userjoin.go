@@ -1,17 +1,19 @@
 package handlers
 
 import (
-	"time"
+	"fmt"
 
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
-	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/modules/course_item_terms/helpers"
+	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
+	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Newly created question
@@ -54,263 +56,66 @@ func UserJoin(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 		return err
 	}
 
-	// // TODO validate from here
-	userToJoin := userData.ID
+	// TODO validate from here
 
+	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+	termSrv := services.NewTermService(repositories.NewTermRepository())
+
+	// If elevated role, check permissions for courseItem
+	var joinUserId uint
+	bypassChecks := false
 	switch userRole {
-	case enums.CourseUserRoleAdmin:
-		if reqData.UserID != nil {
-			userToJoin = *reqData.UserID
-		} else {
-			return &common.ErrorResponse{
-				Code:    422,
-				Message: "Student not specified",
-			}
+	case enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant, enums.CourseUserRoleTutor:
+		courseItem, err := courseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
+		if err != nil {
+			return err
 		}
-	case enums.CourseUserRoleGarant:
-		if reqData.UserID != nil {
-			userToJoin = *reqData.UserID
-		} else {
+		if !courseItem.IsManagable {
 			return &common.ErrorResponse{
-				Code:    422,
-				Message: "Student not specified",
+				Code:    403,
+				Message: "Not enough permissions",
 			}
 		}
 
-		var courseItem models.CourseItem
-		if err := initializers.DB.
-			Where("managed_by = ?", enums.CourseUserRoleGarant).
-			Find(&courseItem, params.CourseItemID).Error; err != nil {
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "Not enough permission for this item",
-			}
-		}
-	case enums.CourseUserRoleTutor:
 		if reqData.UserID != nil {
-			userToJoin = *reqData.UserID
+			joinUserId = *reqData.UserID
 		} else {
 			return &common.ErrorResponse{
 				Code:    422,
 				Message: "Student not specified",
 			}
 		}
-
-		var courseItem models.CourseItem
-		if err := initializers.DB.
-			Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userToJoin).
-			Find(&courseItem, params.CourseItemID).Error; err != nil {
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "Not enough permission for this item",
-			}
-		}
+		bypassChecks = true
 	case enums.CourseUserRoleStudent:
-		// Get all students classes
-		var studentClassIds []uint
-		if err := initializers.DB.
-			Model(&models.ClassStudent{}).
-			Where("user_id = ?", userToJoin).
-			Pluck("class_id", &studentClassIds).Error; err != nil {
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to fetch student tutors",
-				Details: err.Error(),
-			}
+		_, err := courseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
+		if err != nil {
+			return err
 		}
 
-		// Get all tutors that teach the student
-		var studentTutorIds []uint
-		if err := initializers.DB.
-			Model(&models.ClassTutor{}).
-			InnerJoins("INNER JOIN classes on classes.id = class_tutors.class_id AND classes.type = ?", enums.ClassTypeC).
-			InnerJoins("INNER JOIN class_students on class_students.class_id = classes.id AND class_students.user_id = ? AND class_students.deleted_at is NULL", userToJoin).
-			Pluck("class_tutors.id", &studentTutorIds).Error; err != nil {
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to fetch student tutors",
-				Details: err.Error(),
-			}
-		}
-
-		// Get all course items available for student
-		var courseItem []models.CourseItem
-		if err := initializers.DB.
-			Model(&models.CourseItem{}).
-			Where("managed_by = ? OR (managed_by = ? AND created_by_id in ?)", enums.CourseUserRoleGarant, enums.CourseUserRoleTutor, studentTutorIds).
-			Find(&courseItem, params.CourseItemID).Error; err != nil {
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to fetch course items",
-				Details: err.Error(),
-			}
-		}
-		// TODO Check if user can modify courseItem
+		joinUserId = userData.ID
 	default:
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Not enough permissions",
-		}
+		panic(fmt.Sprintf("unexpected enums.CourseUserRoleEnum: %#v", userRole))
 	}
 
-	// Check if user in course
-	var courseUser models.CourseUser
-	if err := initializers.DB.
-		Where("course_id = ?", params.CourseID).
-		Where("user_id = ?", userToJoin).
-		Where("roles like ?", "%"+enums.CourseUserRoleStudent+"%").
-		Find(&courseUser, params.CourseItemID).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Not enough permission for this item",
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		// Get term and check if able to join/leave
+		term, err := termSrv.GetTermByID(tx, params.CourseID, params.CourseItemID, params.TermID, joinUserId, enums.CourseUserRoleAdmin, nil, false, nil)
+		if err != nil {
+			return err
 		}
-	}
 
-	transaction := initializers.DB.Begin()
-
-	// Get term data
-	var term models.Term
-	if err := transaction.
-		Where("id = ?", params.TermID).
-		First(&term).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to get term info",
-			Details: err.Error(),
+		_, err = termSrv.JoinStudent(tx, term, joinUserId, bypassChecks, userData.ID, userRole)
+		if err != nil {
+			return err
 		}
-	}
 
-	// Get all students classes
-	var studentClassIds []uint
-	if err := transaction.
-		Model(&models.ClassStudent{}).
-		Where("user_id = ?", userToJoin).
-		Pluck("class_id", &studentClassIds).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch student tutors",
-			Details: err.Error(),
+		if err := courseItemSrv.RepickAllResults(tx, params.CourseID, joinUserId); err != nil {
+			return err
 		}
-	}
 
-	// Get all tutors that teach the student
-	var studentTutorIds []uint
-	if err := transaction.
-		Model(&models.ClassTutor{}).
-		InnerJoins("INNER JOIN classes on classes.id = class_tutors.class_id AND classes.type = ?", enums.ClassTypeC).
-		InnerJoins("INNER JOIN class_students on class_students.class_id = classes.id AND class_students.user_id = ? AND class_students.deleted_at is NULL", userToJoin).
-		Pluck("class_tutors.id", &studentTutorIds).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch student tutors",
-			Details: err.Error(),
-		}
-	}
-
-	joinedStudentsCount, err := helpers.GetJoinedLocking(transaction, params.TermID, term.PerClass, studentClassIds, true)
-	if err != nil {
-		transaction.Rollback()
+		return nil
+	}); err != nil {
 		return err
-	}
-
-	var studentJoinedCheck models.UserTerm
-	if err := transaction.
-		Model(&models.UserTerm{}).
-		Where("user_id = ?", userToJoin).
-		Where("term_id = ?", params.TermID).
-		Find(&studentJoinedCheck).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch student tutors",
-			Details: err.Error(),
-		}
-	}
-
-	isJoined := false
-	if studentJoinedCheck.ID != 0 {
-		isJoined = true
-	}
-
-	canJoinError := helpers.CanJoin(isJoined, term, joinedStudentsCount)
-	if canJoinError != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to sign in to term",
-			Details: canJoinError.Error(),
-		}
-	}
-
-	var alreadyJoinedTerm []models.UserTerm
-	if err := transaction.
-		Where("user_id = ?", userToJoin).
-		InnerJoins("Term", initializers.DB.Where("active_to > ?", time.Now())).
-		InnerJoins("Term.CourseItem", initializers.DB.Where("Term__CourseItem.id = ?", term.CourseItemID)).
-		Find(&alreadyJoinedTerm).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to get already joined info",
-			Details: err.Error(),
-		}
-	}
-
-	for _, ajt := range alreadyJoinedTerm {
-		if ajt.Term.SignOutTo.Before(time.Now()) {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    409,
-				Message: "Cannot sign out from joined term",
-			}
-		}
-
-		ajt.DeletedByID = &userData.ID
-
-		if err := transaction.
-			Save(&ajt).Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to sign out from joined term",
-			}
-		}
-
-		if err := transaction.
-			Delete(&ajt).Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to sign out from joined term",
-			}
-		}
-	}
-
-	termJoin := models.UserTerm{
-		ID:          0,
-		CreatedByID: userData.ID,
-		UserID:      userToJoin,
-		TermID:      params.TermID,
-	}
-
-	if err := transaction.Save(&termJoin).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to join term",
-			Details: err.Error(),
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
 	}
 
 	c.JSON(200, TermsJoinResponse{

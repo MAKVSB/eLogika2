@@ -103,29 +103,17 @@ func UserInsert(c *gin.Context, userData authdtos.LoggedUserDTO) {
 
 	// TODO Generate random password and send it to email
 
-	transaction := initializers.DB.Begin()
-
-	if err := transaction.Save(&user).Error; err != nil {
-		transaction.Rollback()
+	if err := initializers.DB.Save(&user).Error; err != nil {
 		c.AbortWithStatusJSON(500, common.ErrorResponse{
 			Message: "Failed to insert user",
 		})
 		return
 	}
 
-	if err := transaction.
+	if err := initializers.DB.
 		First(&user, user.ID).Error; err != nil {
-		transaction.Rollback()
 		c.AbortWithStatusJSON(500, common.ErrorResponse{
 			Message: "Failed to fetch updated data",
-		})
-		return
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		c.AbortWithStatusJSON(500, common.ErrorResponse{
-			Message: "Failed to commit changes",
 		})
 		return
 	}

@@ -1,15 +1,15 @@
 import {
 	renderComponent,
-	SortButton,
 	type ColDef,
 	type TableConfig
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import type { ActivityListItemDTO } from '$lib/api_types';
-import { type Filter } from '$lib/components/ui/data-table/filter';
+import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import { displayUserName } from '$lib/utils';
 import type { InitialTableState } from '@tanstack/table-core';
+import DataTableDate from '$lib/components/ui/data-table/data-table-date.svelte';
 
 export const searchParam = 'search';
 
@@ -20,9 +20,17 @@ export const initialState: InitialTableState = {
 	}
 };
 
-export const filters: Filter[] = [];
+export const filters: Filter[] = $state([
+	{
+		type: FilterTypeEnum.SELECT,
+		accessorKey: 'termId',
+		values: [], //Fill from page
+		placeholder: m.filter_term(),
+		emptyValue: m.no_filter()
+	}
+]);
 
-export const columns: ColDef<ActivityListItemDTO>[] = [
+export const columns: ColDef<ActivityListItemDTO>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -54,9 +62,27 @@ export const columns: ColDef<ActivityListItemDTO>[] = [
 	// 	enableHiding: false
 	// },
 	{
+		accessorKey: 'createdAt',
+		columnName: m.created_at(),
+		header: m.created_at(),
+		cell: ({ row }) =>
+			renderComponent(DataTableDate, {
+				dateTime: row.original.createdAt
+			})
+	},
+	{
+		accessorKey: 'updatedAt',
+		columnName: m.updated_at(),
+		header: m.updated_at(),
+		cell: ({ row }) =>
+			renderComponent(DataTableDate, {
+				dateTime: row.original.updatedAt
+			})
+	},
+	{
 		accessorKey: 'participant',
-		columnName: m.created_by(),
-		header: m.created_by(),
+		columnName: m.test_participants(),
+		header: m.test_participants(),
 		cell: ({ row }) => {
 			return `${displayUserName(row.original.participant)} (${row.original.participant.username})`;
 		}
@@ -64,12 +90,18 @@ export const columns: ColDef<ActivityListItemDTO>[] = [
 	{
 		accessorKey: 'termId',
 		columnName: m.activity_term(),
-		header: ({ column }) =>
-			renderComponent(SortButton, {
-				name: m.activity_term(),
-				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
-			})
+		header: m.activity_term(),
+		cell: ({ row }) => {
+			return row.original.term;
+		}
+	},
+	{
+		accessorKey: 'points',
+		columnName: m.points(),
+		header: m.points(),
+		cell: ({ row }) => {
+			return row.original.points + (row.original.final ? '' : '*');
+		}
 	},
 	{
 		header: m.actions(),
@@ -83,7 +115,7 @@ export const columns: ColDef<ActivityListItemDTO>[] = [
 		enableHiding: false,
 		id: 'actions'
 	}
-];
+]);
 
 export const tableConfig: TableConfig = $state({
 	columns,

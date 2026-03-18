@@ -25,6 +25,10 @@
 	import { DataTableSearchParams } from '$lib/api_types_static';
 	import * as Form from '$lib/components/ui/form';
 	import { enumToOptions } from '$lib/utils';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: TestListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -89,8 +93,10 @@
 								console.log(err);
 							});
 					case 'delete':
-						if (!confirm(m.test_delete_confirm())) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm(m.test_delete_confirm())) {
+								return;
+							}
 						}
 						API.request<any, Blob>(
 							`/api/v2/courses/${page.params.courseId}/tests/${page.params.itemId}/instances/${id}`,

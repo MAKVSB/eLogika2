@@ -5,13 +5,13 @@ import (
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
-	"elogika.vsb.cz/backend/modules/classes/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/repositories"
 	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Course data
@@ -49,67 +49,59 @@ func ClassDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		return err
 	}
 
-	transaction := initializers.DB.Begin()
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		classService := services.NewClassService(repositories.NewClassRepository())
+		class, err := classService.GetClassByID(tx, params.CourseID, params.ClassID, userData.ID, userRole, nil, false, nil)
+		if err != nil {
+			return err
+		}
 
-	classService := services.NewClassService(repositories.NewClassRepository())
-	class, err := classService.GetClassByID(transaction, params.CourseID, params.ClassID, userData.ID, userRole, nil, false, nil)
+		// Check if class has students
+		// Get term count
+		var studentCount int64
+		if err := tx.
+			Model(&models.ClassStudent{}).
+			Where("class_id = ?", params.ClassID).
+			Count(&studentCount).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to get students count",
+			}
+		}
+		if studentCount != 0 {
+			return &common.ErrorResponse{
+				Code:    409,
+				Message: "Failed to delete class",
+				Details: "Class has students assigned",
+			}
+		}
+
+		// Unlink class tutors
+		var tutors []*models.ClassTutor
+		if err := tx.
+			Where("class_id = ?", params.ClassID).
+			Delete(&tutors).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to get unlink tutors",
+			}
+		}
+
+		if err := tx.Delete(&class).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to get delete class",
+			}
+		}
+
+		return nil
+	})
 	if err != nil {
-		transaction.Rollback()
 		return err
 	}
 
-	// Check if class has students
-	// Get term count
-	var studentCount int64
-	if err := transaction.
-		Model(&models.ClassStudent{}).
-		Where("class_id = ?", params.ClassID).
-		Count(&studentCount).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to get students count",
-		}
-	}
-	if studentCount != 0 {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    409,
-			Message: "Failed to delete class",
-			Details: "Class has students assigned",
-		}
-	}
-
-	// Unlink class tutors
-	var tutors []*models.ClassTutor
-	if err := transaction.
-		Where("class_id = ?", params.ClassID).
-		Delete(&tutors).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to get unlink tutors",
-		}
-	}
-
-	if err := transaction.Delete(&class).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to get delete class",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to get commit changes",
-		}
-	}
-
-	c.JSON(200, ClassGetByIdResponse{
-		Data: dtos.ClassDTO{}.From(class),
+	c.JSON(200, ClassDeleteResponse{
+		Success: true,
 	})
 	return nil
 }

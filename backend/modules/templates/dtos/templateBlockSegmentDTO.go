@@ -6,14 +6,15 @@ import (
 )
 
 type TemplateBlockSegmentDTO struct {
-	ID            uint                     `json:"id"`
+	ID            uint                     `json:"id" binding:"required"`
 	ChapterID     *uint                    `json:"chapterId"`
 	CategoryID    *uint                    `json:"categoryId"`
-	QuestionCount uint                     `json:"questionCount"`
+	QuestionCount uint                     `json:"questionCount" binding:"required"`
 	StepsMode     *enums.StepSelectionEnum `json:"stepsMode"`
-	FilterBy      enums.CategoryFilterEnum `json:"filterBy"`
-	Steps         []uint                   `json:"steps"`
-	Questions     []uint                   `json:"questions"`
+	FilterBy      enums.CategoryFilterEnum `json:"filterBy" binding:"required"`
+	Steps         []uint                   `json:"steps" binding:"required"`
+	Questions     []uint                   `json:"questions" binding:"required"`
+	Deleted       bool                     `json:"deleted"`
 }
 
 func (TemplateBlockSegmentDTO) From(d *models.TemplateBlockSegment) TemplateBlockSegmentDTO {
@@ -26,6 +27,7 @@ func (TemplateBlockSegmentDTO) From(d *models.TemplateBlockSegment) TemplateBloc
 		FilterBy:      d.FilterBy,
 		Steps:         make([]uint, len(d.Steps)),
 		Questions:     make([]uint, len(d.Questions)),
+		Deleted:       false,
 	}
 
 	for i, step := range d.Steps {

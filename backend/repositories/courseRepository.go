@@ -3,7 +3,6 @@ package repositories
 import (
 	"strconv"
 
-	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
@@ -65,8 +64,8 @@ func (r *CourseRepository) GetStudentTutorIds(
 	if err := dbRef.
 		Model(&models.ClassTutor{}).
 		Select("class_tutors.user_id").
-		InnerJoins("Class", initializers.DB.Select("class.id").Where("Class.type != ?", enums.ClassTypeP).Where("Class.course_id = ?", courseId)).
-		InnerJoins("Class.Students", initializers.DB.Select("class.id").Where("Class__Students.user_id = ?", studentID)).
+		InnerJoins("Class", dbRef.Select("class.id").Where("Class.type != ?", enums.ClassTypeP).Where("Class.course_id = ?", courseId)).
+		InnerJoins("Class.Students", dbRef.Select("class.id").Where("Class__Students.user_id = ?", studentID)).
 		Pluck("class_tutors.user_id", &tutors).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    401,
@@ -162,7 +161,7 @@ func (r *CourseRepository) GetCourseGarantsIds(
 	if err := dbRef.
 		Model(&models.CourseUser{}).
 		Preload("Course").
-		Where("roles like GARANT", "%"+enums.CourseUserRoleGarant+"%").
+		Where("roles like ?", "%"+enums.CourseUserRoleGarant+"%").
 		Pluck("user_id", &garantIDs).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    401,
@@ -171,4 +170,23 @@ func (r *CourseRepository) GetCourseGarantsIds(
 		}
 	}
 	return garantIDs, nil
+}
+
+func (r *CourseRepository) GetCourseUser(
+	dbRef *gorm.DB,
+	courseId uint,
+	userId uint,
+) (*models.CourseUser, *common.ErrorResponse) {
+	var courseUser *models.CourseUser
+	if err := dbRef.
+		Where("user_id = ?", userId).
+		Where("course_id = ?", courseId).
+		First(&courseUser).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    404,
+			Message: "User not in course",
+		}
+	}
+
+	return courseUser, nil
 }

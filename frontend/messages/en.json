@@ -404,8 +404,10 @@
 				"value=TABHIDDEN": "Tab closed",
 				"value=PRINTSCREEN": "Printscreen",
 				"value=SHORTCUT": "Shortcut",
-				"value=QUESTIONUPDATE": "Question updated",
+				"value=ANSWERCHANGED": "Answer changed",
 				"value=QUESTIONSWITCHED": "Question switched",
+				"value=TESTOPENREQUEST": "Test opened",
+				"value=SESSIONCLASH": "Access form alternative session",
 				"value=*": "{value}"
 			}
 		}
@@ -828,7 +830,7 @@
 	"menu_support_create": "Create support ticket",
 	"menu_support_view": "View support tickets",
 	"courseitem": "Test/Activity",
-	"test_started_at": "StartedAt",
+	"test_started_at": "Started at",
 	"points": "Points",
 	"term": "Termín",
 	"course_item_createdByRole": "Created by",
@@ -847,5 +849,119 @@
 				"value=*": "{value}"
 			}
 		}
-	]
+	],
+	"term_leave_multi_mode_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=REQUIREMENTS_NOT_MET": "Did not met requirements",
+				"value=POINTS_BELOW": "Have below"
+			}
+		}
+	],
+	"term_signout_running": "Signing out",
+	"term_signout_multi": "Sign out",
+	"term_signout_multi_points": "points",
+	"term_signout_multi_header": "Sign out student which:",
+	"warning_question_may_be_used": "This question may be already used in test. \nSaving without new version will override already generated tests and change assigned points.",
+	"courseitem_group_test_rrweb": "Session replay",
+	"courseitem_group_test_rrweb_tooltip": "Records students behavior exactly",
+	"email_send": "Send email",
+	"email_subject": "Subject",
+	"email_scheduled_for": "Scheduled for",
+	"email_body": "Body",
+	"email_recipient": "Recipient",
+	"email_status": "Status",
+	"email_recipient_add": "Add recipient",
+	"email_recipient_modal_title": "Add recipient",
+	"email_modal_select_course": "Select course",
+	"email_modal_select_class": "Select class",
+	"email_recipient_modal_entitytype": "Add entity",
+	"email_modal_username": "Username",
+	"recipient_entity_type_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=USER": "User",
+				"value=CLASS": "Class",
+				"value=COURSE": "Course"
+			}
+		}
+	],
+	"email_modal_search": "Search",
+	"email_modal_add": "Add",
+	"email_modal_add_close": "Add and close",
+	"class_btn_contant": "Contact",
+	"email_recipients": "Recipients",
+	"email_status_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=NEW": "Added",
+				"value=PENDING": "Pending",
+				"value=PROCESSING": "Processing",
+				"value=SENT": "Sent",
+				"value=FAILED": "Failed",
+				"value=DELETED": "Deleted"
+			}
+		}
+	],
+	"menu_tutor_emails": "Email messages",
+	"email_last_try": "Last try",
+	"activity_instance_assignment": "Assignment:",
+	"activity_instance_assignment_missing": "Assignment is empty",
+	"activity_instance_expectation": "Expected result:",
+	"activity_editable_until": "Editable until",
+	"attempts_left": "Attempts left",
+	"activities_submitted": "Submitted activities",
+	"activities_available": "Activities to submit",
+	"activity_submit": "Submit activity",
+	"activity_modify": "Modify submission",
+	"test_title_listing": "Name",
+	"activity_title_listing": "Activity",
+	"test_active_until": "Active until",
+	"activity_instance_submission": "Submission",
+	"activity_title": "Activity name",
+	"activity_instance_points": "Points (Min: {min}, Max: {max})",
+	"testinstance_tabs_recording": "Session recording",
+	"testwriter_test_ready": "Your test is ready",
+	"testwriter_test_ready_timelimit": "Time limit for this test is: {x} minutes",
+	"testwriter_test_ready_startbtn": "Start test",
+	"testwriter_test_finished": "Test has finished",
+	"testwriter_test_finished_close": "You can now close this window. Results will be soon available in eLogika",
+	"testwriter_test_finished_limit": "Time limit for this test was: {x} minutes",
+	"academic_years": "Academic years",
+	"attachment": "Attachment",
+	"attachment_source": "File source",
+	"attachment_label": "File label",
+	"file_download": "Download file",
+	"file_delete": "Delete file",
+	"created_at": "Created at",
+	"updated_at": "Updated at",
+	"questions": "Questions",
+	"role": "Role",
+	"role_no_available": "No role available",
+	"email_no_events": "No events recoded",
+	"emails_recipient_retry": "Retry",
+	"term_tutor_sign_in": "Sign in student",
+	"profile": "Profile",
+	"refresh_user_data": "Refresh user data",
+	"template_preview_title": "Template preview",
+	"template_preview_nodata": "Failed to load preview data",
+	"template_preview": "Preview"
 }

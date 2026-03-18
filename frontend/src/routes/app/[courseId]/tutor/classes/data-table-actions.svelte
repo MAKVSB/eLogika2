@@ -20,7 +20,11 @@
 </script>
 
 <div class="flex justify-between gap-2">
-	<Button variant="outline" class="relative" href="{base}/app/{page.params.courseId}/tutor/classes/{id}">
+	<Button
+		variant="outline"
+		class="relative"
+		href="{base}/app/{page.params.courseId}/tutor/classes/{id}"
+	>
 		<span>{m.edit()}</span>
 	</Button>
 	<Button
@@ -30,9 +34,14 @@
 	>
 		<span>{m.class_btn_students()}</span>
 	</Button>
-	<!-- TODO <Button variant="outline" class="relative" href="{base}/app/{page.params.courseId}/tutor/classes/{id}">
-	<span>Import</span>
-</Button> -->
+	<Button
+		variant="outline"
+		class="relative"
+		href="{base}/app/{page.params
+			.courseId}/tutor/emails/0?email_default_type=CLASS&email_default_class={id}"
+	>
+		<span>{m.class_btn_contant()}</span>
+	</Button>
 	<Button variant="destructive" class="relative" onclick={() => handleActionClick('delete')}>
 		<span>{m.delete()}</span>
 	</Button>

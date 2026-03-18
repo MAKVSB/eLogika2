@@ -1,7 +1,6 @@
 package repositories
 
 import (
-	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
@@ -94,15 +93,15 @@ func (r *TestRepository) GetTestInstanceByID(
 			Preload("Questions", func(db *gorm.DB) *gorm.DB {
 				return db.
 					Unscoped().
-					Joins("TestQuestion", initializers.DB.Unscoped()).
-					Joins("TestQuestion.Question", initializers.DB.Unscoped()).
+					Joins("TestQuestion", dbRef.Unscoped()).
+					Joins("TestQuestion.Question", dbRef.Unscoped()).
 					Order("TestQuestion__order ASC")
 			}).
 			Preload("Questions.Answers", func(db *gorm.DB) *gorm.DB {
 				return db.
 					Unscoped().
-					Joins("TestQuestionAnswer", initializers.DB.Unscoped()).
-					Joins("TestQuestionAnswer.Answer", initializers.DB.Unscoped()).
+					Joins("TestQuestionAnswer", dbRef.Unscoped()).
+					Joins("TestQuestionAnswer.Answer", dbRef.Unscoped()).
 					Order("TestQuestionAnswer__order ASC")
 			}).
 			Preload("RecognizerFiles", func(db *gorm.DB) *gorm.DB {
@@ -123,8 +122,8 @@ func (r *TestRepository) GetTestInstanceByID(
 		for i, question := range testInstance.Questions {
 			if question.TestQuestion.Question.QuestionFormat == enums.QuestionFormatOpen {
 				var openAnswers []*models.Answer
-				if err := initializers.DB.
-					InnerJoins("Question", initializers.DB.Where("question_id = ?", question.TestQuestion.QuestionID)).
+				if err := dbRef.
+					InnerJoins("Question", dbRef.Where("question_id = ?", question.TestQuestion.QuestionID)).
 					Find(&openAnswers).Error; err != nil {
 					return nil, &common.ErrorResponse{
 						Code:    500,

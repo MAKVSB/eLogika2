@@ -15,25 +15,34 @@ import (
 var GlobalAppConfig *AppConfig
 
 type AppConfig struct {
-	PORT                     int64
-	MODE                     string
-	PROTOCOL                 string
-	CERTPATH                 *string
-	CERTPASS                 *string
-	PLATFORM                 string
-	GIN_RELEASE_MODE         bool
-	DB_URL                   string
-	ACCESS_SECRET            []byte
-	ACCESS_LENGTH            time.Duration
-	REFRESH_SECRET           []byte
-	REFRESH_LENGTH           time.Duration
-	API_SECRET               []byte
-	API_LENGTH               time.Duration
-	ACCESS_TOKEN_REVOKE_SYNC bool
-	UPLOADS_DESTINATION      string
-	INBUS_BASE_URL           string
-	INBUS_CLIENT_ID          string
-	INBUS_CLIENT_SECRET      string
+	PORT                      int64
+	MODE                      string
+	PROTOCOL                  string
+	CERTPATH                  *string
+	CERTPASS                  *string
+	PLATFORM                  string
+	GIN_RELEASE_MODE          bool
+	DB_URL                    string
+	ACCESS_SECRET             []byte
+	ACCESS_LENGTH             time.Duration
+	REFRESH_SECRET            []byte
+	REFRESH_LENGTH            time.Duration
+	API_SECRET                []byte
+	API_LENGTH                time.Duration
+	ACCESS_TOKEN_REVOKE_SYNC  bool
+	UPLOADS_DESTINATION       string
+	INBUS_BASE_URL            string
+	INBUS_CLIENT_ID           string
+	INBUS_CLIENT_SECRET       string
+	MAX_COURSEITEM_TREE_DEPTH int
+
+	SMTP_HOST   string
+	SMTP_PORT   int64
+	SMTP_USER   string
+	SMTP_PASS   string
+	SMTP_FROM   string
+	EMAIL_RPS   float64 //Rate limiting emails per second
+	EMAIL_BURST int64   // How many at once
 }
 
 func LoadEnvVariables(filePaths *string) {
@@ -49,39 +58,35 @@ func LoadEnvVariables(filePaths *string) {
 		}
 	}
 
-	accessLen, err := parseAdvancedDuration(getEnv("ACCESS_LENGTH", "15m"))
-	if err != nil {
-		log.Fatalf("Invalid ACCESS_LENGTH format: %v", err)
-	}
-	refreshLen, err := parseAdvancedDuration(getEnv("REFRESH_LENGTH", "7d"))
-	if err != nil {
-		log.Fatalf("Invalid REFRESH_LENGTH format: %v", err)
-	}
-	apiLen, err := parseAdvancedDuration(getEnv("API_LENGTH", "30d"))
-	if err != nil {
-		log.Fatalf("Invalid REFRESH_LENGTH format: %v", err)
-	}
-
 	GlobalAppConfig = &AppConfig{
-		PORT:                     getEnvInt("PORT", 8080),
-		MODE:                     getEnv("MODE", "prod"),
-		PROTOCOL:                 getEnv("PROTOCOL", "https"),
-		CERTPATH:                 getEnvNilable("CERTPATH"),
-		CERTPASS:                 getEnvNilable("CERTPASS"),
-		PLATFORM:                 getEnvPlatform("PLATFORM"),
-		GIN_RELEASE_MODE:         getEnvBool("GIN_RELEASE_MODE", false),
-		DB_URL:                   getEnv("DB_URL", ""),
-		ACCESS_SECRET:            []byte(getEnv("ACCESS_SECRET", "")),
-		ACCESS_LENGTH:            accessLen,
-		REFRESH_SECRET:           []byte(getEnv("REFRESH_SECRET", "")),
-		REFRESH_LENGTH:           refreshLen,
-		API_SECRET:               []byte(getEnv("REFRESH_SECRET", "")),
-		API_LENGTH:               apiLen,
-		ACCESS_TOKEN_REVOKE_SYNC: getEnvBool("ACCESS_TOKEN_REVOKE_SYNC", false),
-		UPLOADS_DESTINATION:      getEnv("UPLOADS_DESTINATION", "./uploads"),
-		INBUS_BASE_URL:           getEnv("INBUS_BASE_URL", "https://inbus.vsb.cz/"),
-		INBUS_CLIENT_ID:          getEnv("INBUS_CLIENT_ID", ""),
-		INBUS_CLIENT_SECRET:      getEnv("INBUS_CLIENT_SECRET", ""),
+		PORT:                      getEnvInt("PORT", 8080),
+		MODE:                      getEnv("MODE", "prod"),
+		PROTOCOL:                  getEnv("PROTOCOL", "https"),
+		CERTPATH:                  getEnvNilable("CERTPATH"),
+		CERTPASS:                  getEnvNilable("CERTPASS"),
+		PLATFORM:                  getEnvPlatform("PLATFORM"),
+		GIN_RELEASE_MODE:          getEnvBool("GIN_RELEASE_MODE", false),
+		DB_URL:                    getEnv("DB_URL", ""),
+		ACCESS_SECRET:             []byte(getEnv("ACCESS_SECRET", "")),
+		ACCESS_LENGTH:             parseAdvancedDuration("ACCESS_LENGTH", time.Minute*15),
+		REFRESH_SECRET:            []byte(getEnv("REFRESH_SECRET", "")),
+		REFRESH_LENGTH:            parseAdvancedDuration("REFRESH_LENGTH", time.Hour*24*7),
+		API_SECRET:                []byte(getEnv("REFRESH_SECRET", "")),
+		API_LENGTH:                parseAdvancedDuration("API_LENGTH", time.Hour*24*30),
+		ACCESS_TOKEN_REVOKE_SYNC:  getEnvBool("ACCESS_TOKEN_REVOKE_SYNC", false),
+		UPLOADS_DESTINATION:       getEnv("UPLOADS_DESTINATION", "./uploads"),
+		INBUS_BASE_URL:            getEnv("INBUS_BASE_URL", "https://inbus.vsb.cz/"),
+		INBUS_CLIENT_ID:           getEnv("INBUS_CLIENT_ID", ""),
+		INBUS_CLIENT_SECRET:       getEnv("INBUS_CLIENT_SECRET", ""),
+		MAX_COURSEITEM_TREE_DEPTH: 5,
+
+		SMTP_HOST:   getEnv("SMTP_HOST", ""),
+		SMTP_PORT:   getEnvInt("SMTP_PORT", 587),
+		SMTP_USER:   getEnv("SMTP_USER", ""),
+		SMTP_PASS:   getEnv("SMTP_PASS", ""),
+		SMTP_FROM:   getEnv("SMTP_FROM", ""),
+		EMAIL_RPS:   getEnvFloat("EMAIL_RPS", 10),
+		EMAIL_BURST: getEnvInt("EMAIL_BURST", 5),
 	}
 }
 
@@ -109,6 +114,14 @@ func getEnvInt(key string, fallback int64) int64 {
 	return fallback
 }
 
+func getEnvFloat(key string, fallback float64) float64 {
+	val := os.Getenv(key)
+	if i, err := strconv.ParseFloat(val, 64); err == nil {
+		return i
+	}
+	return fallback
+}
+
 func getEnvBool(key string, fallback bool) bool {
 	val := strings.ToLower(os.Getenv(key))
 	if val == "true" || val == "1" {
@@ -128,7 +141,9 @@ func getEnvPlatform(key string) string {
 	return val
 }
 
-func parseAdvancedDuration(input string) (time.Duration, error) {
+func parseAdvancedDuration(key string, fallback time.Duration) time.Duration {
+	input := getEnv(key, "")
+
 	re := regexp.MustCompile(`(?i)(\d+)([smhdw])`)
 	matches := re.FindAllStringSubmatch(input, -1)
 
@@ -144,15 +159,15 @@ func parseAdvancedDuration(input string) (time.Duration, error) {
 	for _, match := range matches {
 		val, err := strconv.Atoi(match[1])
 		if err != nil {
-			return 0, err
+			return fallback
 		}
 		unit := strings.ToLower(match[2])
 		multiplier, ok := unitMap[unit]
 		if !ok {
-			return 0, err
+			return fallback
 		}
 		total += time.Duration(val) * multiplier
 	}
 
-	return total, nil
+	return total
 }

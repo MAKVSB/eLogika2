@@ -6,11 +6,15 @@
 	import katex from 'katex';
 	import CodeBlock from '../ui/code-block/code-block.svelte';
 	import { resize } from '@svelte-put/resize';
+	import { Button } from '../ui/button';
+	import { API } from '$lib/services/api.svelte';
+	import { toast } from 'svelte-sonner';
+	import { m } from '$lib/paraglide/messages';
 
 	let {
 		jsonContent
 	}: {
-		jsonContent: JSONContent;
+		jsonContent?: JSONContent;
 	} = $props();
 
 	function isVisiblyEmpty(str?: string) {
@@ -19,183 +23,223 @@
 		const cleaned = str.replace(/[\s\u200B-\u200D\uFEFF]/g, '');
 		return cleaned.length === 0;
 	}
+
+	async function downloadFile(src: string, mode: string) {
+		try {
+			await API.request<any, Blob>(
+				mode === 'storage' ? import.meta.env.VITE_API_URL + '/api/v2/files/' + src : src,
+				{
+					method: 'GET'
+				},
+				null,
+				true
+			);
+		} catch (err) {
+			toast.error('Download failed');
+			console.error(err);
+		}
+	}
 </script>
 
-{#if jsonContent.type == 'text'}
-	{#if jsonContent.marks && jsonContent.marks.length > 0}
-		{@const mark = jsonContent.marks[0]}
-		{@const rest = {
-			...jsonContent,
-			marks: jsonContent.marks.slice(1)
-		}}
-		{#if mark.type == 'highlight'}
-			<span class="bg-amber-200">
-				<TiptapRenderer jsonContent={rest}></TiptapRenderer>
-			</span>
-		{:else if mark.type == 'subscript'}
-			<sub>
-				<TiptapRenderer jsonContent={rest}></TiptapRenderer>
-			</sub>
-		{:else if mark.type == 'superscript'}
-			<sup>
-				<TiptapRenderer jsonContent={rest}></TiptapRenderer>
-			</sup>
-		{:else if mark.type == 'strike'}
-			<span class="line-through">
-				<TiptapRenderer jsonContent={rest}></TiptapRenderer>
-			</span>
-		{:else if mark.type == 'bold'}
-			<span class="font-bold">
-				<TiptapRenderer jsonContent={rest}></TiptapRenderer>
-			</span>
-		{:else if mark.type == 'underline'}
-			<span class="underline">
-				<TiptapRenderer jsonContent={rest}></TiptapRenderer>
-			</span>
-		{:else if mark.type == 'italic'}
-			<span class="italic">
-				<TiptapRenderer jsonContent={rest}></TiptapRenderer>
-			</span>
-		{:else if mark.type == 'link'}
-			<a
-				href={mark.attrs?.href}
-				target={mark.attrs?.target}
-				rel={mark.attrs?.rel}
-				class="underline"
-			>
-				<TiptapRenderer jsonContent={rest}></TiptapRenderer>
-			</a>
-		{:else}
-			<span class="text-red-500">{JSON.stringify(mark)}</span>
-		{/if}
-	{:else if isVisiblyEmpty(jsonContent.text)}
-		<br />
-	{:else}
-		{jsonContent.text}
-	{/if}
-{:else if jsonContent.type == 'heading'}
-	<h1
-		class={cn(
-			jsonContent.attrs?.level == 1 ? 'text-2xl' : '',
-			jsonContent.attrs?.level == 2 ? 'text-xl' : '',
-			jsonContent.attrs?.level == 3 ? 'text-lg' : '',
-			jsonContent.attrs?.textAlign == 'right' ? 'text-right' : '',
-			jsonContent.attrs?.textAlign == 'left' ? 'text-left' : '',
-			jsonContent.attrs?.textAlign == 'center' ? 'text-center' : '',
-			jsonContent.attrs?.textAlign == 'justify' ? 'text-justify' : ''
-		)}
-	>
-		{#each jsonContent.content ?? [] as innerContent}
-			<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
-		{/each}
-	</h1>
-{:else if jsonContent.type == 'paragraph'}
-	<p
-		class={cn(
-			jsonContent.attrs?.textAlign == 'right' ? 'text-right' : '',
-			jsonContent.attrs?.textAlign == 'left' ? 'text-left' : '',
-			jsonContent.attrs?.textAlign == 'center' ? 'text-center' : '',
-			jsonContent.attrs?.textAlign == 'justify' ? 'text-justify' : ''
-		)}
-	>
-		{#each jsonContent.content ?? [] as innerContent}
-			<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
-		{:else}
+{#if jsonContent}
+	{#if jsonContent.type == 'text'}
+		{#if jsonContent.marks && jsonContent.marks.length > 0}
+			{@const mark = jsonContent.marks[0]}
+			{@const rest = {
+				...jsonContent,
+				marks: jsonContent.marks.slice(1)
+			}}
+			{#if mark.type == 'highlight'}
+				<span class="bg-amber-200">
+					<TiptapRenderer jsonContent={rest}></TiptapRenderer>
+				</span>
+			{:else if mark.type == 'subscript'}
+				<sub>
+					<TiptapRenderer jsonContent={rest}></TiptapRenderer>
+				</sub>
+			{:else if mark.type == 'superscript'}
+				<sup>
+					<TiptapRenderer jsonContent={rest}></TiptapRenderer>
+				</sup>
+			{:else if mark.type == 'strike'}
+				<span class="line-through">
+					<TiptapRenderer jsonContent={rest}></TiptapRenderer>
+				</span>
+			{:else if mark.type == 'bold'}
+				<span class="font-bold">
+					<TiptapRenderer jsonContent={rest}></TiptapRenderer>
+				</span>
+			{:else if mark.type == 'underline'}
+				<span class="underline">
+					<TiptapRenderer jsonContent={rest}></TiptapRenderer>
+				</span>
+			{:else if mark.type == 'italic'}
+				<span class="italic">
+					<TiptapRenderer jsonContent={rest}></TiptapRenderer>
+				</span>
+			{:else if mark.type == 'link'}
+				<a
+					href={mark.attrs?.href}
+					target={mark.attrs?.target}
+					rel={mark.attrs?.rel}
+					class="underline"
+				>
+					<TiptapRenderer jsonContent={rest}></TiptapRenderer>
+				</a>
+			{:else}
+				<span class="text-red-500">{JSON.stringify(mark)}</span>
+			{/if}
+		{:else if isVisiblyEmpty(jsonContent.text)}
 			<br />
-		{/each}
-	</p>
-{:else if jsonContent.type == 'custom-image'}
-	<div class="my-4 overflow-auto resize-x w-fit" use:resize style="width: {jsonContent.attrs?.width}px">
-		<img
-			src={jsonContent.attrs?.mode === 'storage'
-				? import.meta.env.VITE_API_URL + '/api/v2/files/' + jsonContent.attrs?.src
-				: jsonContent.attrs?.src}
-			alt={jsonContent.attrs?.alt}
-			class="w-full my-4"
-		/>
-	</div>
-{:else if jsonContent.type == 'table'}
-	<div class="w-full overflow-scroll">
-		<table class="border">
+		{:else}
+			{jsonContent.text}
+		{/if}
+	{:else if jsonContent.type == 'hardBreak'}
+		<br />
+	{:else if jsonContent.type == 'heading'}
+		<h1
+			class={cn(
+				jsonContent.attrs?.level == 1 ? 'text-2xl' : '',
+				jsonContent.attrs?.level == 2 ? 'text-xl' : '',
+				jsonContent.attrs?.level == 3 ? 'text-lg' : '',
+				jsonContent.attrs?.textAlign == 'right' ? 'text-right' : '',
+				jsonContent.attrs?.textAlign == 'left' ? 'text-left' : '',
+				jsonContent.attrs?.textAlign == 'center' ? 'text-center' : '',
+				jsonContent.attrs?.textAlign == 'justify' ? 'text-justify' : ''
+			)}
+		>
 			{#each jsonContent.content ?? [] as innerContent}
 				<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
 			{/each}
-		</table>
-	</div>
-{:else if jsonContent.type == 'tableRow'}
-	<tr class="border">
-		{#each jsonContent.content ?? [] as innerContent}
-			<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
-		{/each}
-	</tr>
-{:else if jsonContent.type == 'tableHeader'}
-	<th
-		class="p-2 border"
-		colspan={jsonContent.attrs?.colspan}
-		rowspan={jsonContent.attrs?.rowspan}
-		style="width:{jsonContent.attrs?.colwidth}px"
-	>
-		{#each jsonContent.content ?? [] as innerContent}
-			<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
-		{/each}
-	</th>
-{:else if jsonContent.type == 'tableCell'}
-	<td
-		class="p-2 border"
-		colspan={jsonContent.attrs?.colspan}
-		rowspan={jsonContent.attrs?.rowspan}
-		style="width:{jsonContent.attrs?.colwidth}px"
-	>
-		{#each jsonContent.content ?? [] as innerContent}
-			<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
-		{/each}
-	</td>
-{:else if jsonContent.type == 'orderedList'}
-	<ol start={jsonContent.attrs?.start ?? 1}>
-		{#each jsonContent.content ?? [] as innerContent}
-			<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
-		{/each}
-	</ol>
-{:else if jsonContent.type == 'bulletList'}
-	<ul>
-		{#each jsonContent.content ?? [] as innerContent}
-			<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
-		{/each}
-	</ul>
-{:else if jsonContent.type == 'listItem'}
-	<li>
-		{#each jsonContent.content ?? [] as innerContent}
-			<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
-		{/each}
-	</li>
-{:else if jsonContent.type == 'inlineMath'}
-	{#if jsonContent.attrs && jsonContent.attrs.latex}
-		{@html katex.renderToString(jsonContent.attrs?.latex)}
-	{/if}
-{:else if jsonContent.type == 'blockMath'}
-	<div class="w-full text-center">
+		</h1>
+	{:else if jsonContent.type == 'paragraph'}
+		<p
+			class={cn(
+				jsonContent.attrs?.textAlign == 'right' ? 'text-right' : '',
+				jsonContent.attrs?.textAlign == 'left' ? 'text-left' : '',
+				jsonContent.attrs?.textAlign == 'center' ? 'text-center' : '',
+				jsonContent.attrs?.textAlign == 'justify' ? 'text-justify' : ''
+			)}
+		>
+			{#each jsonContent.content ?? [] as innerContent}
+				<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
+			{:else}
+				<br />
+			{/each}
+		</p>
+	{:else if jsonContent.type == 'custom-image'}
+		{#if jsonContent.attrs?.type && (jsonContent.attrs?.type as string).startsWith('image/')}
+			<div
+				class="my-4 w-fit resize-x overflow-auto"
+				use:resize
+				style="width: {jsonContent.attrs?.width}px"
+			>
+				<img
+					src={jsonContent.attrs?.mode === 'storage'
+						? import.meta.env.VITE_API_URL + '/api/v2/files/' + jsonContent.attrs?.src
+						: jsonContent.attrs?.src}
+					alt={jsonContent.attrs?.label}
+					class="my-4 w-full"
+				/>
+			</div>
+		{:else}
+			<div class="flex items-center gap-4 rounded-2xl border p-4">
+				{m.attachment()}:
+				{#if jsonContent.attrs?.label}
+					{jsonContent.attrs?.label} ({jsonContent.attrs?.originalFilename})
+				{:else}
+					{jsonContent.attrs?.originalFilename}
+				{/if}
+				<Button
+					variant="default"
+					onclick={() => downloadFile(jsonContent.attrs?.src, jsonContent.attrs?.mode)}
+					>{m.file_download()}</Button
+				>
+			</div>
+		{/if}
+	{:else if jsonContent.type == 'table'}
+		<div class="w-full overflow-scroll">
+			<table class="border">
+				{#each jsonContent.content ?? [] as innerContent}
+					<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
+				{/each}
+			</table>
+		</div>
+	{:else if jsonContent.type == 'tableRow'}
+		<tr class="border">
+			{#each jsonContent.content ?? [] as innerContent}
+				<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
+			{/each}
+		</tr>
+	{:else if jsonContent.type == 'tableHeader'}
+		<th
+			class="border p-2"
+			colspan={jsonContent.attrs?.colspan}
+			rowspan={jsonContent.attrs?.rowspan}
+			style="width:{jsonContent.attrs?.colwidth}px"
+		>
+			{#each jsonContent.content ?? [] as innerContent}
+				<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
+			{/each}
+		</th>
+	{:else if jsonContent.type == 'tableCell'}
+		<td
+			class="border p-2"
+			colspan={jsonContent.attrs?.colspan}
+			rowspan={jsonContent.attrs?.rowspan}
+			style="width:{jsonContent.attrs?.colwidth}px"
+		>
+			{#each jsonContent.content ?? [] as innerContent}
+				<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
+			{/each}
+		</td>
+	{:else if jsonContent.type == 'orderedList'}
+		<ol start={jsonContent.attrs?.start ?? 1}>
+			{#each jsonContent.content ?? [] as innerContent}
+				<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
+			{/each}
+		</ol>
+	{:else if jsonContent.type == 'bulletList'}
+		<ul>
+			{#each jsonContent.content ?? [] as innerContent}
+				<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
+			{/each}
+		</ul>
+	{:else if jsonContent.type == 'listItem'}
+		<li>
+			{#each jsonContent.content ?? [] as innerContent}
+				<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
+			{/each}
+		</li>
+	{:else if jsonContent.type == 'inlineMath'}
 		{#if jsonContent.attrs && jsonContent.attrs.latex}
 			{@html katex.renderToString(jsonContent.attrs?.latex)}
 		{/if}
-	</div>
-{:else if jsonContent.type == 'details'}
-	<TiptapRendererDetail {jsonContent}></TiptapRendererDetail>
-{:else if jsonContent.type == 'codeBlock'}
-	{#if jsonContent.attrs?.filename}
-		<div class="my-4 overflow-auto resize-x w-fit" use:resize>
-			<img
-				src={import.meta.env.VITE_API_URL + '/api/v2/files/' + jsonContent.attrs?.filename}
-				alt={jsonContent.attrs?.alt}
-				class="w-full bg-white"
-			/>
+	{:else if jsonContent.type == 'blockMath'}
+		<div class="w-full text-center">
+			{#if jsonContent.attrs && jsonContent.attrs.latex}
+				{@html katex.renderToString(jsonContent.attrs?.latex)}
+			{/if}
 		</div>
-	{:else if jsonContent.content?.length == 1}
-		<CodeBlock code={jsonContent.content[0].text ?? ''}></CodeBlock>
+	{:else if jsonContent.type == 'details'}
+		<TiptapRendererDetail {jsonContent}></TiptapRendererDetail>
+	{:else if jsonContent.type == 'codeBlock'}
+		{#if jsonContent.attrs?.filename}
+			<div class="my-4 w-fit resize-x overflow-auto" use:resize>
+				<img
+					src={import.meta.env.VITE_API_URL + '/api/v2/files/' + jsonContent.attrs?.filename}
+					alt={jsonContent.attrs?.alt}
+					class="w-full bg-white"
+				/>
+			</div>
+		{:else if jsonContent.content?.length == 1}
+			<CodeBlock code={jsonContent.content[0].text ?? ''}></CodeBlock>
+		{/if}
+	{:else if jsonContent.type == 'doc'}
+		{#each jsonContent.content ?? [] as innerContent}
+			<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
+		{/each}
+	{:else}
+		<p class="text-red-500">{JSON.stringify(jsonContent)}</p>
 	{/if}
-{:else if jsonContent.type == 'doc'}
-	{#each jsonContent.content ?? [] as innerContent}
-		<TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
-	{/each}
-{:else}
-	<p class="text-red-500">{JSON.stringify(jsonContent)}</p>
 {/if}

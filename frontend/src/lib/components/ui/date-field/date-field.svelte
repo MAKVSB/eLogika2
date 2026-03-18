@@ -7,17 +7,20 @@
 	import CalendarIcon from '@lucide/svelte/icons/calendar-days';
 
 	let {
+		id,
+		name,
 		value = $bindable(),
 		locale = 'en',
 		granularity = 'day',
-		class: className,
 		hideTimeZone = true,
 		onValueChange: onValueChange2,
 		disabled
-	}: WithoutChildrenOrChild<DateField.RootProps> = $props();
+	}: WithoutChildrenOrChild<DateField.RootProps> & {
+		id?: string;
+		name?: string;
+	} = $props();
 
 	const onValueChange = (e: any) => {
-		console.log('onValueChange');
 		if (onValueChange2) {
 			onValueChange2(e);
 		}
@@ -25,7 +28,6 @@
 </script>
 
 <DateField.Root
-	class="flex justify-between w-full gap-1 group"
 	bind:value
 	{granularity}
 	{locale}
@@ -40,11 +42,10 @@
 			'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
 			'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
 			'flex-col items-center sm:flex-row',
-			disabled ? 'cursor-not-allowed opacity-50' : '',
-			className
+			disabled ? 'cursor-not-allowed opacity-50' : ''
 		)}
 	>
-		<DateField.Input>
+		<DateField.Input {id} {name}>
 			{#snippet children({ segments })}
 				{#each segments as { part, value }, i (part + i)}
 					<div class="inline-block select-none">
@@ -69,7 +70,7 @@
 			<Popover.Trigger class={buttonVariants({ variant: 'ghost', size: 'sm' })}
 				><CalendarIcon /></Popover.Trigger
 			>
-			<Popover.Content class="w-64 p-0 m-0">
+			<Popover.Content class="m-0 w-64 p-0">
 				<Calendar
 					bind:value
 					{locale}

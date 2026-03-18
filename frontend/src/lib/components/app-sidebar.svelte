@@ -6,6 +6,7 @@
 	import CalendarIcon from '@lucide/svelte/icons/calendar-check';
 	import QrCodeIcon from '@lucide/svelte/icons/qr-code';
 	import GalleryVerticalEndIcon from '@lucide/svelte/icons/gallery-vertical-end';
+	import MailOpenIcon from '@lucide/svelte/icons/mail-open';
 	import AudioWaveformIcon from '@lucide/svelte/icons/audio-waveform';
 	import LifeBuoyIcon from '@lucide/svelte/icons/life-buoy';
 	import GlobalState from '$lib/shared.svelte';
@@ -31,6 +32,11 @@
 						title: m.menu_tutor_announcements(),
 						url: base + `/app/admin/announcements`,
 						icon: GalleryVerticalEndIcon
+					},
+					{
+						title: m.menu_tutor_emails(),
+						url: base + `/app/admin/emails`,
+						icon: MailOpenIcon
 					}
 				],
 				requiredRoles: [CourseUserRoleEnum.ADMIN],
@@ -85,13 +91,18 @@
 					{
 						title: m.menu_tutor_bonus(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/bonus`,
-						icon: AudioWaveformIcon //TODO
+						icon: AudioWaveformIcon, //TODO
+						requiredRoles: [CourseUserRoleEnum.GARANT]
 					},
 					{
 						title: m.menu_tutor_announcements(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/announcements`,
-						icon: GalleryVerticalEndIcon,
-						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
+						icon: GalleryVerticalEndIcon
+					},
+					{
+						title: m.menu_tutor_emails(),
+						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/emails`,
+						icon: MailOpenIcon
 					}
 					// {
 					// 	title: m.menu_tutor_consultation(),

@@ -9,9 +9,12 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/tests/helpers"
 	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
+	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type TestInstancePrepareRequest struct {
@@ -61,91 +64,91 @@ func TestInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 		}
 	}
 
-	transaction := initializers.DB.Begin()
+	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+	testSrv := services_test.NewTestService(repositories.NewTestRepository())
 
-	// TODO check if student has joined this term
-	var term models.Term
-	if err := transaction.
-		Joins("JOIN user_terms ON user_terms.term_id = terms.id AND user_terms.user_id = ?", userData.ID).
-		First(&term, reqData.TermID).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch term",
-			Details: err.Error(),
+	var testInstance *models.TestInstance
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		var term *models.Term
+		if err := tx.
+			Joins("Joined", tx.Where("Joined.user_id = ?", userData.ID)).
+			Where("Joined.id IS NOT NULL or terms.requires_sign = ?", false).
+			First(&term, reqData.TermID).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    404,
+				Message: "Failed to fetch term",
+				Details: err.Error(),
+			}
 		}
-	}
 
-	courseItemQuery := `
-		WITH course_tree AS (
-			-- start with the course_item linked to the term
-			SELECT ci.*
-			FROM course_items ci
-			INNER JOIN terms t ON ci.id = t.course_item_id
-			WHERE t.id = ?  -- replace with the term id
-			UNION ALL
-			-- recursively select children
-			SELECT ci.*
-			FROM course_items ci
-			INNER JOIN course_tree ct ON ci.parent_id = ct.id
+		if !term.RequiresSign && term.Joined == nil {
+			termSrv := services.NewTermService(repositories.NewTermRepository())
+			_, err = termSrv.JoinStudent(tx, term, userData.ID, false, userData.ID, userRole)
+			if err != nil {
+				return err
+			}
+		}
+
+		itemTree, err := courseItemSrv.LoadTree(tx, params.CourseID, term.CourseItemID, userData.ID, userRole, nil, nil)
+		if err != nil {
+			return err
+		}
+
+		courseItem := courseItemSrv.FindInTree(itemTree, reqData.CourseItemID)
+		if courseItem == nil {
+			return &common.ErrorResponse{
+				Code:    404,
+				Message: "Test activity not found",
+			}
+		}
+
+		//check attempts
+		_, errVal, err := courseItemSrv.GetAttemptsLeft(tx, term.CourseID, term.CourseItemID, userData.ID, term)
+		if err != nil {
+			return err
+		}
+		if errVal != nil {
+			return errVal
+		}
+
+		isAnotherNotRunning, err := testSrv.CheckAnotherInstanceNotRunning(tx, courseItem.ID, userData.ID)
+		if err != nil {
+			return err
+		}
+		if !isAnotherNotRunning {
+			return &common.ErrorResponse{
+				Code:    409,
+				Message: "Another instance of this test is already prepared or active",
+			}
+		}
+
+		// Generate test
+		generatedTestID, err := testSrv.GenerateTestSingle(
+			tx,
+			params.CourseID,
+			courseItem.TestDetail.TestTemplateID,
+			term.ID,
+			userData.ID,
+			userData.Username,
+			reqData.CourseItemID,
 		)
-		SELECT *
-		FROM course_tree WHERE id = ?;
-	`
-
-	var courseItem models.CourseItem
-	if err := transaction.
-		Raw(courseItemQuery, reqData.TermID, reqData.CourseItemID).
-		Preload("TestDetail").
-		First(&courseItem).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    404,
-			Message: "Failed to fetch term",
-			Details: err.Error(),
+		if err != nil {
+			return err
 		}
-	}
 
-	// TODO Check user still has attempts left on term/courseItem/childs/parents/whatever
-	// TODO lockování tabulky: 		Table(models.UserTerm{}.TableName()+" WITH (XLOCK, TABLOCK)").
-
-	// Generate test
-	testService := services_test.NewTestService(repositories.NewTestRepository())
-	generatedTestID, err := testService.GenerateTestSingle(
-		transaction,
-		params.CourseID,
-		courseItem.TestDetail.TestTemplateID,
-		term.ID,
-		userData.ID,
-		userData.Username,
-		reqData.CourseItemID,
-	)
-
-	if err != nil {
-		transaction.Rollback()
-		return err
-	}
-
-	testInstance, err := helpers.CreateInstance(
-		transaction,
-		generatedTestID,
-		userData.ID,
-		enums.TestInstanceFormOnline,
-	)
-	if err != nil {
-		transaction.Rollback()
-		return err
-	}
-
-	// TODO check that user has permission
-	// TODO check that no test is running
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
+		testInstance, err = helpers.CreateInstance(
+			tx,
+			generatedTestID,
+			userData.ID,
+			enums.TestInstanceFormOnline,
+		)
+		if err != nil {
+			return err
 		}
+
+		return nil
+	}); err != nil {
+		return err
 	}
 
 	c.JSON(200, TestInstancePrepareResponse{

@@ -32,21 +32,19 @@
 </script>
 
 {#if loaded}
-	{#key GlobalState.reloadCounter}
-		<div class="[--header-height:calc(--spacing(14))]">
-			<Sidebar.Provider class="flex flex-col">
-				<AppHeader />
-				<div class="flex flex-1">
-					<AppSidebar />
-					<Sidebar.Inset>
-						<div class="mx-auto flex w-full flex-1 flex-col contain-inline-size">
-							<div class="m-8">
-								{@render children()}
-							</div>
+	<div class="[--header-height:calc(--spacing(14))]">
+		<Sidebar.Provider class="flex flex-col">
+			<AppHeader />
+			<div class="flex flex-1">
+				<AppSidebar />
+				<Sidebar.Inset>
+					<div class="mx-auto flex w-full flex-1 flex-col contain-inline-size">
+						<div class="m-8">
+							{@render children()}
 						</div>
-					</Sidebar.Inset>
-				</div>
-			</Sidebar.Provider>
-		</div>
-	{/key}
+					</div>
+				</Sidebar.Inset>
+			</div>
+		</Sidebar.Provider>
+	</div>
 {/if}

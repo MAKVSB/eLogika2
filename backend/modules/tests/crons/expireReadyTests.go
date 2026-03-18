@@ -8,38 +8,35 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/repositories"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	"elogika.vsb.cz/backend/utils"
+	"gorm.io/gorm"
 )
 
 func ExpireReadyTests() {
-	var readyTestInstances []*models.TestInstance
-	initializers.DB.
-		InnerJoins("Term", initializers.DB.Select("").Where("active_to < ?", time.Now().Add(5*time.Minute))).
-		Preload("CourseItem").
-		Where("state = ?", enums.TestInstanceStateReady).
-		Where("form = ?", enums.TestInstanceFormOnline).
-		Find(&readyTestInstances)
+	utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		var readyTestInstances []*models.TestInstance
+		tx.
+			InnerJoins("Term", tx.Select("").Where("active_to < ?", time.Now().Add(5*time.Minute))).
+			Where("state = ?", enums.TestInstanceStateReady).
+			Where("form = ?", enums.TestInstanceFormOnline).
+			Preload("CourseItem").
+			Find(&readyTestInstances)
 
-	for _, testInstance := range readyTestInstances {
-		transaction := initializers.DB.Begin()
+		courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
 
-		testInstance.State = enums.TestInstanceStateExpired
+		for _, testInstance := range readyTestInstances {
+			testInstance.State = enums.TestInstanceStateExpired
 
-		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		err := courseItemService.RepickAllResults(transaction, testInstance.CourseItem.CourseID, testInstance.ParticipantID)
-		if err != nil {
-			transaction.Rollback()
-			continue
+			err := courseItemSrv.RepickAllResults(tx, testInstance.CourseItem.CourseID, testInstance.ParticipantID)
+			if err != nil {
+				return err
+			}
+
+			if err := tx.Save(&testInstance).Error; err != nil {
+				return err
+			}
+
 		}
-
-		if err := transaction.Save(&testInstance).Error; err != nil {
-			transaction.Rollback()
-			continue
-		}
-
-		if err := transaction.Commit().Error; err != nil {
-			transaction.Rollback()
-			continue
-		}
-
-	}
+		return nil
+	})
 }

@@ -105,7 +105,12 @@ func (ts TestService) EvaluateInstance(dbRef *gorm.DB, testInstanceId uint, tuto
 	testInstance.Result.Points = utils.Round(float64(iPointsSum)/IPointMultiplier, 2)
 	testInstance.Result.Final = final
 	testInstance.Result.UpdatedByID = tutorId
-	testInstance.Result.TargetTime = *testInstance.StartedAt
+
+	if testInstance.StartedAt != nil {
+		testInstance.Result.TargetTime = *testInstance.StartedAt
+	} else {
+		testInstance.Result.TargetTime = testInstance.CreatedAt
+	}
 
 	if err := dbRef.
 		Save(&testInstance.Result).Error; err != nil {

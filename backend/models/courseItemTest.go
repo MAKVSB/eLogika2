@@ -16,6 +16,7 @@ type CourseItemTest struct {
 	AllowOffline    bool                   ``
 	IsPaper         bool                   ``
 	IPRanges        string                 ``
+	RRWeb           bool                   ``
 
 	TestTemplate *Template ``
 }

@@ -10,7 +10,6 @@ const (
 	TestInstanceEventTypeTeststart    TestInstanceEventTypeEnum = "TESTSTART"
 	TestInstanceEventTypeClipboard    TestInstanceEventTypeEnum = "CLIPBOARD"
 	TestInstanceEventTypeContextMenu  TestInstanceEventTypeEnum = "CONTEXTMENU"
-	TestInstanceEventTypeSelectStart  TestInstanceEventTypeEnum = "SELECTSTART"
 	TestInstanceEventTypeDragStart    TestInstanceEventTypeEnum = "DRAGSTART"
 	TestInstanceEventTypeDrop         TestInstanceEventTypeEnum = "DROP"
 	TestInstanceEventTypePrint        TestInstanceEventTypeEnum = "PRINT"
@@ -24,11 +23,16 @@ const (
 	TestInstanceEventTypeTabVisible   TestInstanceEventTypeEnum = "TABHIDDEN"
 	TestInstanceEventTypePrintscreen  TestInstanceEventTypeEnum = "PRINTSCREEN"
 	TestInstanceEventTypeShortcut     TestInstanceEventTypeEnum = "SHORTCUT"
+	TestInstanceEventTypeNetwork      TestInstanceEventTypeEnum = "NETWORK"
+	TestInstanceEventTypePagehide     TestInstanceEventTypeEnum = "PAGEHIDE"
+	TestInstanceEventTypeComposition  TestInstanceEventTypeEnum = "COMPOSITION"
 
-	TestInstanceEventTypeQuestionUpdate      TestInstanceEventTypeEnum = "QUESTIONUPDATE"
 	TestInstanceEventTypeQuestionSwitched    TestInstanceEventTypeEnum = "QUESTIONSWITCHED"
 	TestInstanceEventTypeInvalidIP           TestInstanceEventTypeEnum = "INVALIDIP"
+	TestInstanceEventTypeTestOpenRequest     TestInstanceEventTypeEnum = "TESTOPENREQUEST"
 	TestInstanceEventTypeBonusPointsModified TestInstanceEventTypeEnum = "BONUSPOINTS"
+	TestInstanceEventTypeAnswerChanged       TestInstanceEventTypeEnum = "ANSWERCHANGED"
+	TestInstanceEventTypeSessionClash        TestInstanceEventTypeEnum = "SESSIONCLASH"
 )
 
 var TestInstanceEventTypeEnumAll = []TestInstanceEventTypeEnum{
@@ -37,7 +41,6 @@ var TestInstanceEventTypeEnumAll = []TestInstanceEventTypeEnum{
 	TestInstanceEventTypeTeststart,
 	TestInstanceEventTypeClipboard,
 	TestInstanceEventTypeContextMenu,
-	TestInstanceEventTypeSelectStart,
 	TestInstanceEventTypeDragStart,
 	TestInstanceEventTypeDrop,
 	TestInstanceEventTypePrint,
@@ -51,11 +54,16 @@ var TestInstanceEventTypeEnumAll = []TestInstanceEventTypeEnum{
 	TestInstanceEventTypeTabVisible,
 	TestInstanceEventTypePrintscreen,
 	TestInstanceEventTypeShortcut,
+	TestInstanceEventTypeNetwork,
+	TestInstanceEventTypePagehide,
+	TestInstanceEventTypeComposition,
 
-	TestInstanceEventTypeQuestionUpdate,
 	TestInstanceEventTypeQuestionSwitched,
 	TestInstanceEventTypeInvalidIP,
+	TestInstanceEventTypeTestOpenRequest,
 	TestInstanceEventTypeBonusPointsModified,
+	TestInstanceEventTypeAnswerChanged,
+	TestInstanceEventTypeSessionClash,
 }
 
 func (w TestInstanceEventTypeEnum) TSName() string {
@@ -71,8 +79,6 @@ func (w TestInstanceEventTypeEnum) TSName() string {
 		return "CLIPBOARD"
 	case TestInstanceEventTypeContextMenu:
 		return "CONTEXTMENU"
-	case TestInstanceEventTypeSelectStart:
-		return "SELECTSTART"
 	case TestInstanceEventTypeDragStart:
 		return "DRAGSTART"
 	case TestInstanceEventTypeDrop:
@@ -99,15 +105,25 @@ func (w TestInstanceEventTypeEnum) TSName() string {
 		return "PRINTSCREEN"
 	case TestInstanceEventTypeShortcut:
 		return "SHORTCUT"
+	case TestInstanceEventTypeNetwork:
+		return "NETWORK"
+	case TestInstanceEventTypePagehide:
+		return "PAGEHIDE"
+	case TestInstanceEventTypeComposition:
+		return "COMPOSITION"
 
-	case TestInstanceEventTypeQuestionUpdate:
-		return "QUESTIONUPDATE"
 	case TestInstanceEventTypeQuestionSwitched:
 		return "QUESTIONSWITCHED"
 	case TestInstanceEventTypeInvalidIP:
 		return "INVALIDIP"
+	case TestInstanceEventTypeTestOpenRequest:
+		return "TESTOPENREQUEST"
 	case TestInstanceEventTypeBonusPointsModified:
 		return "BONUSPOINTS"
+	case TestInstanceEventTypeAnswerChanged:
+		return "ANSWERCHANGED"
+	case TestInstanceEventTypeSessionClash:
+		return "SESSIONCLASH"
 	default:
 		return "???"
 	}

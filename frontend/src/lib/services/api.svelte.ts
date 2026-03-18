@@ -181,6 +181,24 @@ class Api {
 			return res.text() as unknown as U;
 		}
 	}
+
+	public async sendTrackingData(path?: string) {
+		try {
+			await fetch(this.baseUrl + '/track', {
+				method: 'POST',
+				headers: {
+					'X-URL': path ?? window.location.href,
+					...(GlobalState.accessToken ? { Authorization: `Bearer ${GlobalState.accessToken}` } : {})
+				},
+				body: JSON.stringify({
+					path: path,
+					timestamp: new Date().toISOString()
+				})
+			});
+		} catch (err) {
+			console.error('Tracking failed', err);
+		}
+	}
 }
 
 export const API = new Api();

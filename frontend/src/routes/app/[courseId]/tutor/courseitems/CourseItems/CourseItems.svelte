@@ -14,6 +14,10 @@
 	import { API } from '$lib/services/api.svelte';
 	import { base } from '$app/paths';
 	import { DataTableSearchParams } from '$lib/api_types_static';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let {
 		mode,
@@ -40,8 +44,10 @@
 			clickEventHandler: async (event: string, id: number) => {
 				switch (event) {
 					case 'delete':
-						if (!confirm('Course item will be deleted permanently.')) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm('Course item will be deleted permanently.')) {
+								return;
+							}
 						}
 						API.request<any, Blob>(
 							`/api/v2/courses/${page.params.courseId}/items/${id}`,

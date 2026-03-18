@@ -29,14 +29,16 @@ type TestInstance struct {
 	Term        *Term       ``
 	CourseItem  *CourseItem ``
 
-	Questions       []*TestInstanceQuestion ``
-	Result          *CourseItemResult       ``
-	RecognizerFiles []*RecognizerFile       ``
+	Questions        []*TestInstanceQuestion ``
+	Result           *CourseItemResult       ``
+	RecognizerFiles  []*RecognizerFile       ``
+	SessionTokens    []string                `gorm:"serializer:json"`
+	LastSessionToken string                  ``
 }
 
 func (ti TestInstance) IsExpired(timeNow time.Time) bool {
 	if ti.State == enums.TestInstanceStateActive {
-		return ti.EndsAt.Add(time.Minute * 1).After(timeNow)
+		return ti.EndsAt.Add(time.Minute * 1).Before(timeNow)
 	} else {
 		return true
 	}

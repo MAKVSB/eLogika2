@@ -14,6 +14,7 @@ import (
 	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert new course
@@ -90,45 +91,41 @@ func ClassUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		}
 	}
 
-	transaction := initializers.DB.Begin()
-
 	classService := services.NewClassService(repositories.NewClassRepository())
-	class, err := classService.GetClassByID(transaction, params.CourseID, params.ClassID, userData.ID, userRole, nil, true, &reqData.Version)
+
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		class, err := classService.GetClassByID(tx, params.CourseID, params.ClassID, userData.ID, userRole, nil, true, &reqData.Version)
+		if err != nil {
+			return err
+		}
+
+		// Update only selected values
+		class.Version = reqData.Version + 1
+		class.Name = reqData.Name
+		class.Room = reqData.Room
+		class.Type = reqData.Type
+		class.StudyForm = reqData.StudyForm
+		class.TimeFrom = reqData.TimeFrom
+		class.TimeTo = reqData.TimeTo
+		class.Day = reqData.Day
+		class.WeekParity = reqData.WeekParity
+		class.StudentLimit = reqData.StudentLimit
+		class.ImportOptions = reqData.ImportOptions
+
+		if err := tx.Save(&class).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update class",
+			}
+		}
+
+		return nil
+	})
 	if err != nil {
-		transaction.Rollback()
 		return err
 	}
 
-	// Update only selected values
-	class.Version = reqData.Version + 1
-	class.Name = reqData.Name
-	class.Room = reqData.Room
-	class.Type = reqData.Type
-	class.StudyForm = reqData.StudyForm
-	class.TimeFrom = reqData.TimeFrom
-	class.TimeTo = reqData.TimeTo
-	class.Day = reqData.Day
-	class.WeekParity = reqData.WeekParity
-	class.StudentLimit = reqData.StudentLimit
-	class.ImportOptions = reqData.ImportOptions
-
-	if err := transaction.Save(&class).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update class",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
-	}
-
-	class, err = classService.GetClassByID(initializers.DB, params.CourseID, params.ClassID, userData.ID, userRole, nil, true, nil)
+	class, err := classService.GetClassByID(initializers.DB, params.CourseID, params.ClassID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}

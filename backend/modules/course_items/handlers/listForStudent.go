@@ -84,7 +84,7 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		Find(&results).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to fetch student restuls",
+			Message: "Failed to fetch student results",
 			Details: err.Error(),
 		}
 	}
@@ -112,7 +112,7 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 	}
 
 	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	resultTree, err := courseItemService.ViewResultsStudent(initializers.DB, params.CourseID, userData.ID, nil)
+	resultTree, err := courseItemService.ViewResults(initializers.DB, params.CourseID, userData.ID, nil, userData.ID, userRole)
 	if err != nil {
 		return err
 	}

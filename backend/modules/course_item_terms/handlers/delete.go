@@ -3,22 +3,21 @@ package handlers
 import (
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
-	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/modules/course_item_terms/dtos"
 	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Get Term by id
 type TermsDeleteResponse struct {
-	Data dtos.TermDTO `json:"data"`
+	Success bool `json:"success"`
 }
 
-// @Summary Get term by id
+// @Summary Delete term
 // @Tags Terms
 // @Security ApiKeyAuth
 // @Produce  json
@@ -51,98 +50,40 @@ func Delete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		return err
 	}
 
-	transaction := initializers.DB.Begin()
-
 	termService := services.TermService{}
-	term, err := termService.GetTermByID(transaction, params.CourseID, params.CourseItemID, params.TermID, userData.ID, userRole, nil, false, nil)
+
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		term, err := termService.GetTermByID(tx, params.CourseID, params.CourseItemID, params.TermID, userData.ID, userRole, nil, false, nil)
+		if err != nil {
+			return err
+		}
+
+		err = termService.CheckWithoutStudents(tx, params.TermID)
+		if err != nil {
+			return err
+		}
+
+		err = termService.CheckNoInstance(tx, params.TermID)
+		if err != nil {
+			return err
+		}
+
+		if err := tx.Delete(&term).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to delete term",
+				Details: err.Error(),
+			}
+		}
+
+		return nil
+	})
 	if err != nil {
-		transaction.Rollback()
 		return err
 	}
 
-	// Check if students exists
-	var studentsCount int64
-	if err := transaction.
-		Model(&models.UserTerm{}).
-		Where("term_id = ?", params.TermID).
-		Count(&studentsCount).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to get number of joined students",
-			Details: err.Error(),
-		}
-	}
-	if studentsCount != 0 {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    409,
-			Message: "Cannot delete term with students signed in",
-		}
-	}
-
-	// Check generated tests
-	var testsCount int64
-	if err := transaction.
-		Model(&models.Test{}).
-		Where("term_id = ?", params.TermID).
-		Count(&testsCount).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to get number of generated tests",
-			Details: err.Error(),
-		}
-	}
-	if testsCount != 0 {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    409,
-			Message: "Cannot delete term with test already generated",
-		}
-	}
-
-	// Check activities
-	var activityCount int64
-	if err := transaction.
-		Model(&models.ActivityInstance{}).
-		Where("term_id = ?", params.TermID).
-		Count(&activityCount).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to get number of submitted activities",
-			Details: err.Error(),
-		}
-	}
-	if activityCount != 0 {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    409,
-			Message: "Cannot delete term with test already generated",
-		}
-	}
-
-	if err := transaction.Delete(&term).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to delete term",
-			Details: err.Error(),
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-			Details: err.Error(),
-		}
-	}
-
-	c.JSON(200, TermsGetByIdResponse{
-		Data: dtos.TermDTO{}.From(term),
+	c.JSON(200, TermsDeleteResponse{
+		Success: true,
 	})
 	return nil
 }

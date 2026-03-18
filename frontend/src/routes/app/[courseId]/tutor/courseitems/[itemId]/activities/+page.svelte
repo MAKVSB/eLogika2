@@ -1,6 +1,6 @@
 <script lang="ts">
 	import DataTable from '$lib/components/ui/data-table/data-table-component.svelte';
-	import { filters, tableConfig } from './schema.svelte';
+	import { tableConfig } from './schema.svelte';
 	import { API, decodeBase64UrlToJson } from '$lib/services/api.svelte';
 	import type { ActivityListItemDTO } from '$lib/api_types';
 	import { type TableState } from '@tanstack/table-core';
@@ -11,6 +11,10 @@
 	import { m } from '$lib/paraglide/messages';
 	import { invalidateAll } from '$app/navigation';
 	import { DataTableSearchParams } from '$lib/api_types_static';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: ActivityListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -26,8 +30,10 @@
 			clickEventHandler: async (event: string, id: number) => {
 				switch (event) {
 					case 'delete':
-						if (!confirm(m.activity_instance_delete_confirm())) {
-							return;
+						if (!keys.has('Shift')) {
+							if (!confirm(m.activity_instance_delete_confirm())) {
+								return;
+							}
 						}
 						API.request<any, Blob>(
 							`/api/v2/courses/${page.params.courseId}/activities/instance/${id}`,
@@ -67,14 +73,11 @@
 					};
 				});
 
-				if (!filters.find((f) => f.accessorKey == 'termId')) {
-					filters.push({
-						type: FilterTypeEnum.SELECT,
-						accessorKey: 'termId',
-						values: termOptions,
-						placeholder: m.filter_term(),
-						emptyValue: m.no_filter()
-					});
+				const existingFilter = tableConfig.filters?.find((f) => f.accessorKey == 'termId');
+				if (existingFilter) {
+					if (existingFilter.type == FilterTypeEnum.SELECT) {
+						existingFilter.values = termOptions;
+					}
 				}
 			})
 			.catch(() => {});

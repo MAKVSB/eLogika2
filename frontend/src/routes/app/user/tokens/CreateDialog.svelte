@@ -3,7 +3,6 @@
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { API } from '$lib/services/api.svelte';
 	import { Label } from '$lib/components/ui/label/index.js';
-	import { toast } from 'svelte-sonner';
 	import { invalidateAll } from '$app/navigation';
 	import * as Form from '$lib/components/ui/form';
 	import { m } from '$lib/paraglide/messages';
@@ -69,7 +68,7 @@
 				name="name"
 				id="name"
 				type="text"
-				bind:value={(response as TokenCreateResponse).name}
+				value={(response as TokenCreateResponse).name}
 				error=""
 				disabled
 			></Form.TextInput>
@@ -79,7 +78,7 @@
 				name="value"
 				id="value"
 				type="value"
-				bind:value={(response as TokenCreateResponse).value}
+				value={(response as TokenCreateResponse).value}
 				error=""
 			></Form.TextInput>
 		</Form.Root>
@@ -108,18 +107,17 @@
 			></Form.TextInput>
 
 			<div class="flex flex-col gap-2">
-				<Label for="active">{m.token_expires_at()}</Label>
+				<Label for="expiresAt">{m.token_expires_at()}</Label>
 				<DateField
+					id="expiresAt"
+					name="expiresAt"
 					bind:value={helperFieldExpiresAt}
 					{locale}
 					granularity="minute"
 					onValueChange={helperFieldChanged}
 				></DateField>
-				{#if form.errors.activeFrom}
-					<p class="text-sm text-red-500">{form.errors.activeFrom}</p>
-				{/if}
-				{#if form.errors.activeTo}
-					<p class="text-sm text-red-500">{form.errors.activeTo}</p>
+				{#if form.errors.expiresAt}
+					<p class="text-sm text-red-500">{form.errors.expiresAt}</p>
 				{/if}
 			</div>
 		</Form.Root>

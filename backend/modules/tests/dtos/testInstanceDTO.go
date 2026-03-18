@@ -35,6 +35,9 @@ type TestInstanceDTO struct {
 	ShowCorrectness bool `json:"showCorrectness"`
 
 	RecognizerFiles []FileDTO `json:"recognizerFiles"`
+	SessionToken    string    `json:"sessionToken"`
+	SessionTokens   []string  `json:"sessionTokens"`
+	RecordSession   bool      `json:"recordSession"`
 }
 
 func (m TestInstanceDTO) From(
@@ -75,6 +78,12 @@ func (m TestInstanceDTO) From(
 		TimeLimit:     d.CourseItem.TestDetail.TimeLimit,
 		Participant:   TestParticipantDTO{}.From(d.Participant),
 		Group:         d.Test.Group,
+		SessionToken:  d.LastSessionToken,
+		RecordSession: d.CourseItem.TestDetail.RRWeb,
+	}
+
+	if isTutor {
+		dto.SessionTokens = d.SessionTokens
 	}
 
 	if showLayout || showTestContent {

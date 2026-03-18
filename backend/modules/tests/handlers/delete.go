@@ -51,61 +51,52 @@ func TestDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.
 	}
 
 	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
+	_, err = courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
-
-	utils.DebugPrintJSON(courseItem)
-
-	transaction := initializers.DB.Begin()
 
 	testRepo := repositories.NewTestRepository()
-	modifier := func(db *gorm.DB) *gorm.DB {
-		return db.Preload("Instances").Preload("Instances.Result")
-	}
-	test, err := testRepo.GetTestByID(transaction, params.CourseID, params.TestID, userData.ID, &modifier, false)
+
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		modifier := func(db *gorm.DB) *gorm.DB {
+			return db.Preload("Instances").Preload("Instances.Result")
+		}
+		test, err := testRepo.GetTestByID(tx, params.CourseID, params.TestID, userData.ID, &modifier, false)
+		if err != nil {
+			return err
+		}
+
+		for _, v := range test.Instances {
+			if err := tx.
+				Delete(&v.Result).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    403,
+					Message: "Failed to delete instance result",
+				}
+			}
+
+			if err := tx.
+				Delete(&v).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    403,
+					Message: "Failed to delete instance",
+				}
+			}
+		}
+
+		if err := tx.
+			Delete(&test).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Failed to delete test",
+			}
+		}
+
+		return nil
+	})
 	if err != nil {
-		transaction.Rollback()
 		return err
-	}
-
-	for _, v := range test.Instances {
-		if err := transaction.
-			Delete(&v.Result).Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "Failed to delete instance result",
-			}
-		}
-
-		if err := transaction.
-			Delete(&v).Error; err != nil {
-			transaction.Rollback()
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "Failed to delete instance",
-			}
-		}
-	}
-
-	if err := transaction.
-		Delete(&test).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Failed to delete test",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-			Details: err.Error(),
-		}
 	}
 
 	c.JSON(200, TestDeleteResponse{

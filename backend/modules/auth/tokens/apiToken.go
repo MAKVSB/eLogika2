@@ -140,7 +140,7 @@ func (t *ApiToken) Invalidate() *common.ErrorResponse {
 func (t *ApiToken) InvalidateByUser() *common.ErrorResponse {
 	if err := initializers.DB.
 		Model(&models.AuthToken{}).
-		Where("user_id = ?, token_type = ?", t.UserID, t.TokenType).
+		Where("user_id = ? AND token_type = ?", t.UserID, t.TokenType).
 		Update("revoked_at", time.Now()).
 		Update("revoked_for", enums.RevokedForUser).Error; err != nil {
 		return &common.ErrorResponse{

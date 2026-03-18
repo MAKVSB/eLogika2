@@ -48,9 +48,9 @@
 	};
 	let form = $state(Form.createForm(ChapterInsertRequestSchema, defaultFormData));
 
-	const actionColumn = tableConfig.columns.find((c) => c.id == 'actions');
-	if (actionColumn) {
-		actionColumn.meta = {
+	const orderColumn = tableConfig.columns.find((c) => c.id == 'order');
+	if (orderColumn) {
+		orderColumn.meta = {
 			...(tableConfig.columns[0].meta ?? {}),
 			changeEventHandler: (id: number, direction: MoveDirectionEnum) => {
 				if (!courseId) return;

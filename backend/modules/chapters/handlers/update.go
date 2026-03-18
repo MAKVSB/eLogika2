@@ -13,6 +13,7 @@ import (
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert new chapter
@@ -75,44 +76,39 @@ func ChapterUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 		}
 	}
 
-	transaction := initializers.DB.Begin()
-
 	chapterService := services.NewChapterService(repositories.NewChapterRepository())
-	chapter, err := chapterService.GetChapterByID(transaction, params.CourseID, params.ChapterID, userRole, nil, true, &reqData.Version)
+
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		chapter, err := chapterService.GetChapterByID(tx, params.CourseID, params.ChapterID, userRole, nil, true, &reqData.Version)
+		if err != nil {
+			return err
+		}
+
+		// Partially modify data
+		chapter.Version = chapter.Version + 1
+		chapter.Name = reqData.Name
+		err = tiptap.FindAndSaveRelations(tx, userData.ID, reqData.Content, &chapter, "ContentFiles")
+		if err != nil {
+			return err
+		}
+		chapter.Content = reqData.Content
+		chapter.Visible = reqData.Visible
+
+		if err := tx.Save(&chapter).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update chapter",
+			}
+		}
+
+		return nil
+	})
 	if err != nil {
-		transaction.Rollback()
 		return err
 	}
 
-	// Partially modify data
-	chapter.Version = chapter.Version + 1
-	chapter.Name = reqData.Name
-	err = tiptap.FindAndSaveRelations(transaction, userData.ID, reqData.Content, &chapter, "ContentFiles")
+	chapter, err := chapterService.GetChapterByID(initializers.DB, params.CourseID, params.ChapterID, userRole, nil, true, nil)
 	if err != nil {
-		return err
-	}
-	chapter.Content = reqData.Content
-	chapter.Visible = reqData.Visible
-
-	if err := transaction.Save(&chapter).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update chapter",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
-	}
-
-	chapter, err = chapterService.GetChapterByID(transaction, params.CourseID, params.ChapterID, userRole, nil, true, nil)
-	if err != nil {
-		transaction.Rollback()
 		return err
 	}
 

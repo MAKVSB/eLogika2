@@ -10,6 +10,7 @@
 		courseItemId,
 		testId,
 		selected,
+		resultId,
 		meta
 	}: {
 		testInstanceId: number | string;
@@ -17,6 +18,7 @@
 		courseItemId: number | string;
 		testId: number | string;
 		selected: boolean;
+		resultId: number;
 		meta: any;
 	} = $props();
 
@@ -29,31 +31,47 @@
 
 <div class="flex justify-between gap-2">
 	{#if testInstanceId}
-		<Button variant="outline" class="relative" href="{base}/app/{page.params.courseId}/tutor/courseitems/{courseItemId}/tests/{testId}/instances/{testInstanceId}/">
+		<Button
+			variant="outline"
+			class="relative"
+			href="{base}/app/{page.params
+				.courseId}/tutor/courseitems/{courseItemId}/tests/{testId}/instances/{testInstanceId}/"
+		>
 			<span>{m.view()}</span>
 		</Button>
 	{/if}
 	{#if activityInstanceId}
-		<Button variant="outline" class="relative" href="{base}/app/{page.params.courseId}/tutor/courseitems/{courseItemId}/activities/{activityInstanceId}/">
+		<Button
+			variant="outline"
+			class="relative"
+			href="{base}/app/{page.params
+				.courseId}/tutor/courseitems/{courseItemId}/activities/{activityInstanceId}/"
+		>
 			<span>{m.view()}</span>
 		</Button>
 	{/if}
 	{#if selected}
-		<Button variant="destructive" class="relative" onclick={() => handleActionClick('toggleSelect', {
-			testInstanceId,
-			activityInstanceId,
-			courseItemId,
-			testId,
-		})}>
+		<Button
+			variant="destructive"
+			class="relative"
+			onclick={() =>
+				handleActionClick('toggleSelect', {
+					courseItemId,
+					resultId
+				})}
+		>
 			{m.result_unselect()}
 		</Button>
 	{:else}
-		<Button variant="success" class="relative" onclick={() => handleActionClick('toggleSelect', {
-			testInstanceId,
-			activityInstanceId,
-			courseItemId,
-			testId,
-		})}>
+		<Button
+			variant="success"
+			class="relative"
+			onclick={() =>
+				handleActionClick('toggleSelect', {
+					courseItemId,
+					resultId
+				})}
+		>
 			{m.result_select()}
 		</Button>
 	{/if}

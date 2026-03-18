@@ -104,6 +104,7 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 								courseItemId: row.original.courseItemId,
 								testId: row.original.testId,
 								selected: row.original.selected,
+								resultId: row.original.id,
 								meta: column.columnDef.meta
 							});
 						},

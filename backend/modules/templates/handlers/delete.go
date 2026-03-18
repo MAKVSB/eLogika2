@@ -3,13 +3,14 @@ package handlers
 import (
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
-	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
+	"elogika.vsb.cz/backend/repositories"
 	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Newly created template
@@ -48,51 +49,32 @@ func TemplateDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		return err
 	}
 
-	transaction := initializers.DB.Begin()
+	termSrv := services.NewTemplateService(repositories.NewTemplateRepository())
 
-	templateService := services.TemplateService{}
-	template, err := templateService.GetTemplateByID(transaction, params.CourseID, params.TemplateID, userData.ID, userRole, nil, true, nil)
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		templateService := services.TemplateService{}
+		template, err := templateService.GetTemplateByID(tx, params.CourseID, params.TemplateID, userData.ID, userRole, nil, true, nil)
+		if err != nil {
+			return err
+		}
+
+		err = termSrv.CheckNotUsed(tx, template.ID)
+		if err != nil {
+			return err
+		}
+
+		if err := tx.
+			Delete(&template).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Failed to delete template",
+			}
+		}
+
+		return nil
+	})
 	if err != nil {
-		transaction.Rollback()
 		return err
-	}
-
-	var courseItemsUsingTemplate []*models.CourseItem
-	if err := transaction.
-		InnerJoins("TestDetail", initializers.DB.Where("TestDetail.test_template_id = ?", template.ID)).
-		Find(&courseItemsUsingTemplate).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Failed to delete instance",
-		}
-	}
-
-	// If used by another resources, cannot delete
-	if len(courseItemsUsingTemplate) != 0 {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Template is used by other resources",
-			// TODO Resources
-		}
-	}
-
-	if err := transaction.
-		Delete(&template).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Failed to delete template",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Failed to commit changes",
-		}
 	}
 
 	c.JSON(200, TemplateDeleteResponse{

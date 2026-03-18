@@ -19,6 +19,10 @@
 	import { invalidateAll } from '$app/navigation';
 	import QuestionDetail from './QuestionDetail.svelte';
 	import AnswerSheetSummary from './AnswerSheetSummary.svelte';
+	import { PressedKeys } from 'runed';
+
+	const keys = new PressedKeys();
+	keys.onKeys(['Shift'], () => {});
 
 	let {
 		instanceData,
@@ -40,8 +44,10 @@
 			return;
 		}
 		if (instanceData.state != TestInstanceStateEnum.FINISHED) {
-			if (!confirm('Saving test instance will transfer in into "finished" state')) {
-				return;
+			if (!keys.has('Shift')) {
+				if (!confirm('Saving test instance will transfer in into "finished" state')) {
+					return;
+				}
 			}
 		}
 		// TODO validation

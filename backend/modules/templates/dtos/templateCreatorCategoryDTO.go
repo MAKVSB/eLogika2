@@ -16,7 +16,7 @@ func (TemplateCreatorCategoryDTO) From(d *models.Category) TemplateCreatorCatego
 	}
 
 	for i, step := range d.Steps {
-		dto.Steps[i] = TemplateCreatorCategoryStepDTO{}.From(&step)
+		dto.Steps[i] = TemplateCreatorCategoryStepDTO{}.From(step)
 	}
 
 	return dto

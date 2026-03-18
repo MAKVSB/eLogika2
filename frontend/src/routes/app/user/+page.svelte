@@ -26,6 +26,7 @@
 			data.userData.then((data) => setResult(data)).catch(() => {});
 		} else {
 			form.fields = defaultFormData;
+			canEdit = false;
 		}
 	});
 
@@ -71,6 +72,8 @@
 
 	function setResult(res: UserGetByIdResponse | UserInsertResponse | UserUpdateResponse) {
 		form.fields = res.data;
+		canEdit =
+			res.data.identityProvider == 'INT' || GlobalState.activeRole == CourseUserRoleEnum.ADMIN;
 	}
 
 	async function handleSubmit(): Promise<any> {
@@ -81,6 +84,8 @@
 
 		return request.then((res) => setResult(res));
 	}
+
+	let canEdit = $state(false);
 </script>
 
 <div class="flex flex-col gap-8">
@@ -107,8 +112,7 @@
 							class="order-3 lg:order-1"
 							bind:value={form.fields.degreeBefore}
 							error={form.errors.degreeBefore}
-							disabled={form.fields.identityProvider != 'VSB' &&
-								GlobalState.activeRole != CourseUserRoleEnum.ADMIN}
+							disabled={!canEdit}
 						></Form.TextInput>
 						<Form.TextInput
 							title={m.user_first_name()}
@@ -118,8 +122,7 @@
 							class="order-1 lg:order-2"
 							bind:value={form.fields.firstName}
 							error={form.errors.firstName}
-							disabled={form.fields.identityProvider != 'VSB' &&
-								GlobalState.activeRole != CourseUserRoleEnum.ADMIN}
+							disabled={!canEdit}
 						></Form.TextInput>
 						<Form.TextInput
 							title={m.user_family_name()}
@@ -129,8 +132,7 @@
 							class="order-2 lg:order-3"
 							bind:value={form.fields.familyName}
 							error={form.errors.familyName}
-							disabled={form.fields.identityProvider != 'VSB' &&
-								GlobalState.activeRole != CourseUserRoleEnum.ADMIN}
+							disabled={!canEdit}
 						></Form.TextInput>
 						<Form.TextInput
 							title={m.user_degree_after()}
@@ -140,8 +142,7 @@
 							class="order-4 lg:order-4"
 							bind:value={form.fields.degreeAfter}
 							error={form.errors.degreeAfter}
-							disabled={form.fields.identityProvider != 'VSB' &&
-								GlobalState.activeRole != CourseUserRoleEnum.ADMIN}
+							disabled={!canEdit}
 						></Form.TextInput>
 					</div>
 					<div class="grid grid-cols-3 gap-4">
@@ -152,8 +153,7 @@
 							type="text"
 							bind:value={form.fields.username}
 							error={form.errors.username}
-							disabled={form.fields.identityProvider != 'VSB' &&
-								GlobalState.activeRole != CourseUserRoleEnum.ADMIN}
+							disabled={!canEdit}
 						></Form.TextInput>
 						<Form.TextInput
 							title={m.user_email()}
@@ -163,8 +163,7 @@
 							class="col-span-2"
 							bind:value={form.fields.email}
 							error={form.errors.email}
-							disabled={form.fields.identityProvider != 'VSB' &&
-								GlobalState.activeRole != CourseUserRoleEnum.ADMIN}
+							disabled={!canEdit}
 						></Form.TextInput>
 					</div>
 				</div>

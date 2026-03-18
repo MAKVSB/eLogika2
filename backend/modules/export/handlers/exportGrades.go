@@ -78,7 +78,7 @@ func ExportGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enum
 
 	// Convert to DTOs
 	for _, u := range users {
-		studentResults, err := courseItemService.ViewResultsTutor(initializers.DB, params.CourseID, u.ID, nil, userData.ID, userRole)
+		studentResults, err := courseItemService.ViewResults(initializers.DB, params.CourseID, u.ID, nil, userData.ID, userRole)
 		if err != nil {
 			return err
 		}

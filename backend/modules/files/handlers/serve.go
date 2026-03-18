@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"path/filepath"
 
 	"elogika.vsb.cz/backend/initializers"
@@ -47,7 +48,7 @@ func FileServe(c *gin.Context) {
 	// TODO validate from here
 
 	// TODO Check route signature
-
+	c.Writer.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", fileData.StoredName))
 	filepath := filepath.Join(initializers.GlobalAppConfig.UPLOADS_DESTINATION, params.FileID)
 	c.File(filepath)
 }

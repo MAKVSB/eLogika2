@@ -1,8 +1,6 @@
 package handlers
 
 import (
-	"time"
-
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -14,6 +12,7 @@ import (
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to update announcement
@@ -64,49 +63,43 @@ func SetCourseItems(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		return err
 	}
 
+	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
 	courseService := services.NewCourseService(repositories.NewCourseRepository())
+	autobonusService := services_autobonus.NewAutobonusService(repositories.NewAutobonusRepository())
 
-	transaction := initializers.DB.Begin()
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 
-	course, err := courseService.GetCourseByID(transaction, params.CourseID, userData.ID, userRole, nil, false, nil)
-	if err != nil {
-		return err
-	}
-
-	var autobonusOrder []uint
-
-	for _, courseItemID := range reqData.CourseItemIDs {
-		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		courseItem, err := courseItemService.GetCourseItemByID(transaction, params.CourseID, courseItemID, userData.ID, userRole, nil, false, nil)
+		course, err := courseService.GetCourseByID(tx, params.CourseID, userData.ID, userRole, nil, false, nil)
 		if err != nil {
 			return err
 		}
-		autobonusOrder = append(autobonusOrder, courseItem.ID)
-	}
 
-	course.UpdatedAt = time.Now()
-	course.AutoBonusOrder = autobonusOrder
-
-	if err := transaction.Save(&course).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    404,
-			Message: "Failed to save points",
-			Details: err.Error(),
+		// Update autobonus order
+		course.AutoBonusOrder = make([]uint, len(reqData.CourseItemIDs))
+		for i, courseItemID := range reqData.CourseItemIDs {
+			courseItem, err := courseItemService.GetCourseItemByID(tx, params.CourseID, courseItemID, userData.ID, userRole, nil, false, nil)
+			if err != nil {
+				return err
+			}
+			course.AutoBonusOrder[i] = courseItem.ID
 		}
-	}
 
-	autobonusService := services_autobonus.NewAutobonusService(repositories.NewAutobonusRepository())
-	err = autobonusService.SplitBonusPointsAllStudents(transaction, params.CourseID)
-	if err != nil {
+		if err := tx.Save(&course).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    404,
+				Message: "Failed to save points",
+				Details: err.Error(),
+			}
+		}
+
+		err = autobonusService.SplitBonusPointsAllStudents(tx, params.CourseID)
+		if err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
 		return err
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    404,
-			Message: "Failed to commit changes",
-			Details: err.Error(),
-		}
 	}
 
 	c.JSON(200, AutoBonusSetCourseItemsResponse{

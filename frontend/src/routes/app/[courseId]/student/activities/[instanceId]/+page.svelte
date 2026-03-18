@@ -16,6 +16,7 @@
 		ActivityInstanceSaveRequestSchema,
 		type ActivityInstanceSaveRequest
 	} from '$lib/schemas';
+	import TiptapRenderer from '$lib/components/tiptap-renderer/tiptap-renderer.svelte';
 
 	let courseId = $derived<string | null>(page.params.courseId);
 	let { data } = $props();
@@ -24,24 +25,14 @@
 		data.activityInstance.then((data) => setResult(data)).catch(() => {});
 	});
 
-	const defaultFormData: ActivityInstanceDTO = {
-		id: 0,
+	const defaultFormData: ActivityInstanceSaveRequest = {
 		content: TipTapDefaultContent,
-
-		assignmentName: 'string',
-		assignmentDescription: TipTapDefaultContent,
-		assignmentExpectedResult: TipTapDefaultContent,
-
-		points: 0,
-		pointsMax: 0,
-		pointsMin: 0,
-		editable: true
+		points: 0
 	};
 	let form = $state(Form.createForm(ActivityInstanceSaveRequestSchema, defaultFormData));
 
 	function setResult(res: ActivityInstanceGetResponse | ActivityInstanceSaveResponse) {
 		form.fields = res.instanceData;
-		console.log("Transfering 18")
 		goto(String(res.instanceData.id), {
 			replaceState: true
 		});
@@ -58,14 +49,12 @@
 			}
 		);
 
-		return request
-			.then((res) => {
-				setResult(res);
-				toast.success('Saved');
-			});
+		return request.then((res) => {
+			setResult(res);
+			toast.success('Saved');
+		});
 	}
 </script>
-
 
 {#await data.activityInstance}
 	<Pageloader></Pageloader>
@@ -81,37 +70,30 @@
 	<Form.Root bind:form onsubmit={handleSubmit}>
 		{#key form.fields}
 			<div class="flex flex-col gap-4 p-2">
-				<div class="grid grid-cols-4 gap-4">
-					<Form.Tiptap
-						title="Assignment"
-						name="content"
-						id="content"
-						class="col-span-4"
-						bind:value={form.fields.assignmentDescription}
-						error={form.errors.assignmentDescription}
-						disabled
-					></Form.Tiptap>
-					<Form.Tiptap
-						title="Expected result"
-						name="content"
-						id="content"
-						class="col-span-4"
-						bind:value={form.fields.assignmentExpectedResult}
-						error={form.errors.assignmentExpectedResult}
-						disabled
-					></Form.Tiptap>
-					<Form.Tiptap
-						title="Submission"
-						name="content"
-						id="content"
-						class="col-span-4"
-						bind:value={form.fields.content}
-						error={form.errors.content}
-						disabled={!form.fields.editable}
-						enableFileUpload
-						enableFileLink
-					></Form.Tiptap>
-				</div>
+				<h3 class="text-2xl">{m.activity_instance_assignment()}</h3>
+				{#if staticResourceData.instanceData.assignmentDescription}
+					<TiptapRenderer jsonContent={staticResourceData.instanceData.assignmentDescription}
+					></TiptapRenderer>
+				{:else}
+					{m.activity_instance_assignment_missing()}
+				{/if}
+
+				{#if staticResourceData.instanceData.assignmentExpectedResult}
+					<h3 class="text-2xl">{m.activity_instance_expectation()}</h3>
+					<TiptapRenderer jsonContent={staticResourceData.instanceData.assignmentExpectedResult}
+					></TiptapRenderer>
+				{/if}
+				<h3 class="text-2xl">{m.activity_instance_submission()}</h3>
+				<Form.Tiptap
+					name="content"
+					id="content"
+					class="col-span-4"
+					bind:value={form.fields.content}
+					error={form.errors.content}
+					disabled={!staticResourceData.instanceData.editable}
+					enableFileUpload
+					enableFileLink
+				></Form.Tiptap>
 			</div>
 		{/key}
 	</Form.Root>

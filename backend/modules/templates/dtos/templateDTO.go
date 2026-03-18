@@ -26,7 +26,7 @@ func (TemplateDTO) From(d *models.Template) TemplateDTO {
 	}
 
 	for i, block := range d.Blocks {
-		dto.Blocks[i] = TemplateBlockDTO{}.From(&block)
+		dto.Blocks[i] = TemplateBlockDTO{}.From(block)
 	}
 
 	return dto

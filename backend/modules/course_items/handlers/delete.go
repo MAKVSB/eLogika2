@@ -3,13 +3,13 @@ package handlers
 import (
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
-	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Newly updated course item
@@ -23,8 +23,7 @@ type CourseItemDeleteResponse struct {
 // @Accept  json
 // @Produce  json
 // @Param courseId path int true "ID of the corresponding course"
-// @Param body body CourseItemUpdateRequest true "New data for question"
-// @Success 200 {object} CourseItemUpdateResponse "Successful operation"
+// @Success 200 {object} CourseItemDeleteResponse "Successful operation"
 // @Failure 400 {object} common.ErrorResponse "Invalid resource or patch"
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
@@ -57,78 +56,52 @@ func Delete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 	}
 
-	transaction := initializers.DB.Begin()
-
 	courseItemService := services_course_item.CourseItemService{}
-	courseItem, err := courseItemService.GetCourseItemByID(transaction, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
+
+	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		modifier := func(db *gorm.DB) *gorm.DB {
+			return db.Preload("Children").Preload("Terms")
+		}
+		courseItem, err := courseItemService.GetCourseItemByID(tx, params.CourseID, params.CourseItemID, userData.ID, userRole, &modifier, false, nil)
+		if err != nil {
+			return err
+		}
+
+		if !courseItem.IsEditable {
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Not enough permissions",
+			}
+		}
+
+		if len(courseItem.Children) != 0 {
+			return &common.ErrorResponse{
+				Code:    409,
+				Message: "Failed to delete course item",
+				Details: "Item has child objects",
+			}
+		}
+
+		if len(courseItem.Terms) != 0 {
+			return &common.ErrorResponse{
+				Code:    409,
+				Message: "Failed to delete course item",
+				Details: "Item has terms",
+			}
+		}
+
+		if err := tx.Delete(&courseItem).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update course item",
+			}
+
+		}
+
+		return nil
+	})
 	if err != nil {
 		return err
-	}
-
-	if !courseItem.IsEditable {
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Not enough permissions",
-		}
-	}
-
-	// Get child count
-	var childCount int64
-	if err := transaction.
-		Model(&models.CourseItem{}).
-		Where("parent_id = ?", courseItem.ID).
-		Count(&childCount).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to get child count",
-		}
-	}
-	if childCount != 0 {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    409,
-			Message: "Failed to delete course item",
-			Details: "Item has child objects",
-		}
-	}
-
-	// Get term count
-	var termCount int64
-	if err := transaction.
-		Model(&models.Term{}).
-		Where("course_item_id = ?", courseItem.ID).
-		Count(&termCount).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to get child count",
-		}
-	}
-	if termCount != 0 {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    409,
-			Message: "Failed to delete course item",
-			Details: "Item has terms",
-		}
-	}
-
-	if err := transaction.Delete(&courseItem).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to update course item",
-		}
-
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
 	}
 
 	c.JSON(200, CourseItemDeleteResponse{

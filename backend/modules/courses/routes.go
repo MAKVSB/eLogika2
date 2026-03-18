@@ -9,6 +9,7 @@ import (
 func RegisterRoutes(rg *gin.RouterGroup) {
 	rg.POST("courses", wrappers.WithUserDataRole(handlers.CourseInsert))
 	rg.PUT("courses/:courseId", wrappers.WithUserDataRole(handlers.Update))
+	rg.POST("courses/:courseId/duplicate", wrappers.WithUserDataRole(handlers.CourseDuplicate))
 	rg.GET("courses", wrappers.WithUserDataRole(handlers.List))
 	rg.GET("courses/user", wrappers.WithUserDataRole(handlers.ListUserCourses))
 	rg.GET("courses/:courseId", wrappers.WithUserDataRole(handlers.CourseGetByID))

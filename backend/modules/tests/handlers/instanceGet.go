@@ -11,15 +11,19 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/tests/dtos"
 	"elogika.vsb.cz/backend/repositories"
+	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type TestInstanceGetResponse struct {
 	InstanceData dtos.TestInstanceDTO `json:"instanceData"`
 }
 
-// @Summary Gets test instance for user
+// @Summary Gets test instance for user during active test
+// @Description Contain additional checks to prevent cheating. Use only for live tests
 // @Tags Tests
 // @Security ApiKeyAuth
 // @Accept  json
@@ -53,31 +57,103 @@ func TestInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 	// TODO validate from here
 
 	testRepo := repositories.NewTestRepository()
-	testInstance, err := testRepo.GetTestInstanceByID(initializers.DB, params.InstanceID, userData.ID, nil, true, true, nil, &userData.ID)
-	if err != nil {
-		return err
-	}
 
-	if testInstance.State == enums.TestInstanceStateActive && testInstance.CourseItem.TestDetail.IPRanges != "" {
-		if !utils.IsIPAllowed(testInstance.CourseItem.TestDetail.IPRanges, c.ClientIP()) {
-			if err := initializers.DB.Create(&models.TestInstanceEvent{
+	var testInstance *models.TestInstance
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		testInstance, err = testRepo.GetTestInstanceByID(tx, params.InstanceID, userData.ID, nil, true, true, nil, &userData.ID)
+		if err != nil {
+			return err
+		}
+
+		if testInstance.State == enums.TestInstanceStateActive && testInstance.CourseItem.TestDetail.IPRanges != "" {
+			if !utils.IsIPAllowed(testInstance.CourseItem.TestDetail.IPRanges, c.ClientIP()) {
+				if err := tx.Create(&models.TestInstanceEvent{
+					TestInstanceID: params.InstanceID,
+					UserID:         userData.ID,
+					OccuredAt:      time.Time{},
+					ReceivedAt:     time.Time{},
+					EventSource:    enums.TestInstanceEventSourceServer,
+					EventType:      enums.TestInstanceEventTypeInvalidIP,
+					EventData:      json.RawMessage(c.ClientIP()),
+				}).Error; err != nil {
+					return &common.ErrorResponse{
+						Code:    500,
+						Message: "Failed to insert log report",
+					}
+				}
+				return &common.ErrorResponse{
+					Code:    403,
+					Message: "IP is not in range of allowed IPs",
+				}
+			}
+		}
+
+		// If test active, append token
+		if testInstance.State == enums.TestInstanceStateActive {
+			testInstance.LastSessionToken = uuid.NewString()
+			testInstance.SessionTokens = append(testInstance.SessionTokens, testInstance.LastSessionToken)
+
+			eventData, _ := json.Marshal(map[string]interface{}{
+				"IpAddr": c.ClientIP(),
+				"Token":  testInstance.LastSessionToken,
+			})
+
+			if err := tx.Create(&models.TestInstanceEvent{
 				TestInstanceID: params.InstanceID,
 				UserID:         userData.ID,
-				OccuredAt:      time.Time{},
-				ReceivedAt:     time.Time{},
+				OccuredAt:      time.Now(),
+				ReceivedAt:     time.Now(),
 				EventSource:    enums.TestInstanceEventSourceServer,
-				EventType:      enums.TestInstanceEventTypeInvalidIP,
-				EventData:      json.RawMessage(c.ClientIP()),
+				EventType:      enums.TestInstanceEventTypeTestOpenRequest,
+				EventData:      eventData,
 			}).Error; err != nil {
 				return &common.ErrorResponse{
 					Code:    500,
 					Message: "Failed to insert log report",
 				}
 			}
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "IP is not in range of allowed IPs",
+			if err := tx.
+				Select("last_session_token", "session_tokens").
+				Save(&testInstance).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to generate session token",
+				}
 			}
+		}
+
+		return nil
+	}); err != nil {
+		return err
+	}
+
+	if testInstance.State == enums.TestInstanceStateActive && testInstance.IsExpired(time.Now()) {
+		utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+			nowTime := time.Now()
+			testInstance.State = enums.TestInstanceStateFinished
+			testInstance.EndedAt = &nowTime
+
+			if err := tx.Save(&testInstance).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to save answers for question",
+					Details: err.Error(),
+				}
+			}
+
+			// Sums all partial points
+			testService := services_test.NewTestService(repositories.NewTestRepository())
+			err = testService.EvaluateInstance(tx, testInstance.ID, nil, true)
+			if err != nil {
+				return err
+			}
+
+			return nil
+		})
+
+		testInstance, err = testRepo.GetTestInstanceByID(initializers.DB, params.InstanceID, userData.ID, nil, true, true, nil, &userData.ID)
+		if err != nil {
+			return err
 		}
 	}
 

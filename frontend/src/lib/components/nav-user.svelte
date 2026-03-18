@@ -11,7 +11,7 @@
 
 	import GlobalState from '$lib/shared.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { goto } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { base } from '$app/paths';
 	import { displayUserName } from '$lib/utils';
 	import { getMessaging, getToken } from 'firebase/messaging';
@@ -124,11 +124,16 @@
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item onclick={() => goto(base + '/app/user')}>
 						<SettingsIcon />
-						Profile
+						{m.profile()}
 					</DropdownMenu.Item>
-					<DropdownMenu.Item onclick={() => API.refreshAccessToken()}>
+					<DropdownMenu.Item
+						onclick={() => {
+							API.refreshAccessToken();
+							invalidateAll();
+						}}
+					>
 						<SettingsIcon />
-						Refresh user data
+						{m.refresh_user_data()}
 					</DropdownMenu.Item>
 					<DropdownMenu.Item onclick={() => logout(false)}>
 						<LogOutIcon />
