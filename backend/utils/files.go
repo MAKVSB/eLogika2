@@ -77,13 +77,8 @@ func CopyFile(source string, destination string) error {
 }
 
 func LinkFile(source string, destination string) error {
-	fileData, _ := os.Stat(destination)
-	if fileData != nil {
-		return nil
-	}
-
 	if err := os.Link(source, destination); err != nil {
-		return fmt.Errorf("failed to create hard link from %s to %s: %w", source, destination, err)
+		return nil
 	}
 
 	return nil
