@@ -8,6 +8,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { LoginRequestSchema } from '$lib/schemas';
 	import type { LoginRequest } from '$lib/api_types';
+	import { onMount } from 'svelte';
 
 	const defaultFormData: LoginRequest = {
 		email: '',
@@ -47,6 +48,11 @@
 	}
 
 	let emailLoginOpen = $state(false);
+
+	onMount(() => {
+		toast.dismiss();
+	});
+
 </script>
 
 {#snippet loginButtons()}{/snippet}

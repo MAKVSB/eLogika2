@@ -77,7 +77,13 @@ func CopyFile(source string, destination string) error {
 }
 
 func LinkFile(source string, destination string) error {
-	if _, err := os.Stat(destination); err == nil {
+	fileData, err := os.Stat(destination)
+	if err != nil {
+		if (err.(*os.PathError)).Err.Error() != "no such file or directory" {
+			return err
+		}
+	}
+	if fileData != nil {
 		return nil
 	}
 
