@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -78,6 +79,7 @@ func CopyFile(source string, destination string) error {
 
 func LinkFile(source string, destination string) error {
 	if err := os.Link(source, destination); err != nil {
+		log.Printf("Filed to link file: source: %s, dest: %s, err: %s", err.Error())
 		return nil
 	}
 

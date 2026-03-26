@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -132,14 +133,15 @@ func GenerateTestContent(
 	cmd.Stdin = nil
 	err = cmd.Run()
 	if err != nil {
-		return "", 0, err
+		log.Printf("Latex generation silently failed.")
+		// return "", 0, err
 	}
 
 	returnPath := filepath.Join(outputDir, uniqueName+".pdf")
 
 	ctx, err := api.ReadContextFile(returnPath)
 	if err != nil {
-		return "", 0, errors.New("cannot read number of pages")
+		return "", 0, errors.New("cannot read number of pages. File is probably missing")
 	}
 
 	return returnPath, ctx.PageCount, nil

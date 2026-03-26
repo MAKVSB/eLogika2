@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/utils"
 )
@@ -113,7 +114,7 @@ func (tp NodeConvertor) ConvertNodeToLaTeX(node *models.TipTapContent) (string, 
 		width := node.Attrs["width"].(float64)
 		mode := node.Attrs["mode"].(string)
 		if mode == "storage" {
-			err := utils.LinkFile(tp.WorkDir+"/uploads/"+src, tp.AssetDir+"/"+src)
+			err := utils.LinkFile(initializers.GlobalAppConfig.UPLOADS_DESTINATION+"/"+src, tp.AssetDir+"/"+src)
 			if err != nil {
 				return "", err
 			}
