@@ -39,6 +39,12 @@ jobs:
       - name: Install swag
         run: go install github.com/swaggo/swag/cmd/swag@latest
 
+      # Updater build
+      - name: Build updater
+        working-directory: updater
+        run: |
+          GOOS=windows GOARCH=amd64 go build -o updater.exe
+
       # Backend build
       - name: Build backend
         working-directory: backend
@@ -77,6 +83,7 @@ jobs:
           mv backend/tools/migrate/elogika2-migrator.exe dist/elogika2-migrator.exe
           mv backend/elogika2.exe dist/elogika2.exe
           mv frontend/build dist/public
+          mv updater/updater.exe dist/updater.exe
 
       # Upload artifacts
       - name: Upload backend artifacts
@@ -84,19 +91,27 @@ jobs:
         with:
           name: elogika2-back
           path: |
-            dist/*.exe
+            elogika2-migrator.exe
+            elogika2.exe
       - name: Upload frontend artifacts
         uses: actions/upload-artifact@v4
         with:
           name: elogika2-front
           path: |
             dist/public
+      - name: Upload updater artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: elogika2-updater
+          path: |
+            dist/updater.exe
 
       - name: Package release files
         if: ${{ inputs.release }}
         run: |
-          zip -r elogika2-back-${{ github.ref_name }}.zip dist/*.exe
+          zip -r elogika2-back-${{ github.ref_name }}.zip dist/elogika2-migrator.exe dist/elogika2.exe
           zip -r elogika2-front-${{ github.ref_name }}.zip dist/public
+          zip -r elogika2-updater-${{ github.ref_name }}.zip dist/updater.exe
 
       # If release is set, push also to release page
       - name: Create GitHub Release
@@ -108,5 +123,6 @@ jobs:
           files: |
             elogika2-back-${{ github.ref_name }}.zip
             elogika2-front-${{ github.ref_name }}.zip
+            elogika2-updater-${{ github.ref_name }}.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
