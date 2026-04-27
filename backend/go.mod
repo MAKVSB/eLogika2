@@ -1,6 +1,6 @@
 module elogika.vsb.cz/backend
 
-go 1.25
+go 1.25.0
 
 require (
 	codeberg.org/go-pdf/fpdf v0.11.1
@@ -128,7 +128,7 @@ require (
 	golang.org/x/arch v0.18.0 // indirect
 	golang.org/x/image v0.27.0 // indirect
 	golang.org/x/net v0.49.0 // indirect
-	golang.org/x/sys v0.40.0 // indirect
+	golang.org/x/sys v0.43.0 // indirect
 	golang.org/x/text v0.33.0 // indirect
 	golang.org/x/tools v0.40.0 // indirect
 	google.golang.org/protobuf v1.36.11 // indirect
