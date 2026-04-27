@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -107,7 +108,8 @@ func PrintQuestions(
 	var err error
 	err = os.WriteFile(texFile, []byte(latexCode), 0644)
 	if err != nil {
-		return "", err
+		log.Printf("Latex generation silently failed.")
+		// return "", 0, err
 	}
 
 	// Run pdflatex
