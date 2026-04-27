@@ -43,6 +43,7 @@ func main() {
 	frontendPath := "./../frontend"
 
 	converter := typescriptify.New()
+	converter.Silent()
 	converter.CreateInterface = true
 	converter.BackupDir = ""
 

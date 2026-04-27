@@ -48,6 +48,9 @@ func AnnouncementGetByID(app *app.App, c *gin.Context, userData authdtos.LoggedU
 	}
 
 	filesToken, err := utils.GetFilesToken(c, userData.ID, announcement.ContentFiles)
+	if err != nil {
+		return err
+	}
 
 	c.JSON(200, AnnouncementGetByIdResponse{
 		Data: dtos.AnnouncementDTO{}.From(announcement, filesToken),

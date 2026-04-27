@@ -1,14 +1,11 @@
 package main
 
 import (
-	"errors"
-
 	"elogika.vsb.cz/migrator/initializers"
 	models "elogika.vsb.cz/migrator/models"
 	"elogika.vsb.cz/migrator/models/enums"
 	oldmodels "elogika.vsb.cz/migrator/oldModels"
 	"elogika.vsb.cz/migrator/types"
-	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -80,27 +77,4 @@ func LoadOldStructureData(oldId int) oldmodels.KurzInfo {
 		panic(err.Error())
 	}
 	return result
-}
-
-func GenerateFileName(dbRef *gorm.DB, ext string) (string, error) {
-	var newFileName string
-	for i := 1; i > 0; i++ {
-		candidate := uuid.New().String() + ext
-
-		var file models.File
-		if err := dbRef.Model(&models.File{}).
-			Where("stored_name = ?", candidate).
-			Limit(1).
-			Find(&file).Error; err != nil {
-			return "", errors.New("database error during UUID check")
-		}
-
-		if file.ID == 0 {
-			newFileName = candidate
-			break
-		}
-
-	}
-
-	return newFileName, nil
 }

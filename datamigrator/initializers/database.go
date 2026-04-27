@@ -28,12 +28,14 @@ func ConnectToDB() {
 		SkipDefaultTransaction: true,
 		Logger:                 gormLogger,
 	})
+	if err != nil {
+		log.Fatal("Failed to connect to database server")
+	}
 
 	OldDB, err = gorm.Open(sqlserver.Open("sqlserver://elogika2025:Str0ng!Passw0rd@elogika.vsb.cz:1433?database=elogika_ostra"), &gorm.Config{
 		SkipDefaultTransaction: true,
 		Logger:                 gormLogger,
 	})
-
 	if err != nil {
 		log.Fatal("Failed to connect to database server")
 	}

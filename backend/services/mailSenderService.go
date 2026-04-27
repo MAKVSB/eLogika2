@@ -96,6 +96,9 @@ func (s *mailSender) Send(ctx context.Context, msg *mail.Msg) error {
 	if err != nil && (errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)) {
 		if err := s.connect(ctx); err == nil {
 			err = s.client.DialAndSendWithContext(ctx, msg)
+			if err != nil {
+				return err
+			}
 		}
 	}
 

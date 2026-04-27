@@ -10,7 +10,7 @@ import (
 
 func GenerateFileName(dbRef *gorm.DB, ext string) (string, error) {
 	var newFileName string
-	for i := 1; i > 0; i++ {
+	for {
 		candidate := uuid.New().String() + ext
 
 		var file models.File
