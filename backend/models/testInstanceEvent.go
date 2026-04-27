@@ -11,18 +11,18 @@ import (
 type TestInstanceEvent struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
+	CreatedAt time.Time      `gorm:"notnull"`
 	DeletedAt gorm.DeletedAt ``
 
-	TestInstanceID uint ``
-	UserID         uint ``
+	TestInstanceID uint `gorm:"notnull"`
+	UserID         uint `gorm:"notnull"`
 
-	OccuredAt   time.Time                         ``
-	ReceivedAt  time.Time                         ``
-	EventSource enums.TestInstanceEventSourceEnum ``
-	EventType   enums.TestInstanceEventTypeEnum   ``
-	EventData   json.RawMessage                   ``
-	PageID      string                            ``
+	OccuredAt   time.Time                         `gorm:"notnull"`
+	ReceivedAt  time.Time                         `gorm:"notnull"`
+	EventSource enums.TestInstanceEventSourceEnum `gorm:"notnull;size:7"`
+	EventType   enums.TestInstanceEventTypeEnum   `gorm:"notnull;size:20"`
+	EventData   json.RawMessage                   `gorm:"notnull"`
+	PageID      string                            `gorm:"notnull"`
 
 	TestInstance *TestInstance ``
 	User         *User         ``

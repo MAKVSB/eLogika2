@@ -5,16 +5,16 @@ import "elogika.vsb.cz/backend/modules/common/enums"
 type TestQuestion struct {
 	CommonModel
 	ID      uint `gorm:"primarykey"`
-	TestID  uint
-	BlockID uint
+	TestID  uint `gorm:"notnull"`
+	BlockID uint `gorm:"notnull"`
 
-	QuestionID uint ``
-	Order      uint ``
+	QuestionID uint `gorm:"notnull"`
+	Order      uint `gorm:"notnull"`
 
 	Question        *Question                ``
 	Answers         []*TestQuestionAnswer    ``
 	QuestionFormat  enums.QuestionFormatEnum ``
-	QuestionIPoints int                      ``
+	QuestionIPoints int                      `gorm:"notnull"`
 
 	// Temporary helper data
 	OpenAnswers   []*Answer `gorm:"-"`

@@ -1,9 +1,8 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
-	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
@@ -33,7 +32,7 @@ type TestInstanceCreateResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/tests/{courseItemId}/instances/{testId}/create [post]
-func CreateInstance(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func CreateInstance(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -49,40 +48,23 @@ func CreateInstance(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-	// Check if tutor/garant can view/modify courseItem
-	if userRole == enums.CourseUserRoleAdmin {
-	} else if userRole == enums.CourseUserRoleGarant {
-		var courseItem models.CourseItem
-		if err := initializers.DB.
-			Where("managed_by = ?", enums.CourseUserRoleGarant).
-			Find(&courseItem, params.CourseItemID).Error; err != nil {
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "Not enough permission for this item",
-			}
-		}
-	} else if userRole == enums.CourseUserRoleTutor {
-		var courseItem models.CourseItem
-		if err := initializers.DB.
-			Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userData.ID).
-			Find(&courseItem, params.CourseItemID).Error; err != nil {
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "Not enough permission for this item",
-			}
-		}
-	} else {
+	if userRole == enums.CourseUserRoleStudent {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
 		}
 	}
 
-	// TODO validate that userID is a member of course
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, true, nil)
+	if err != nil {
+		return err
+	}
+	if !courseItem.IsManagable {
+		return &common.ErrorResponse{
+			Code:    403,
+			Message: "Not enough permissions",
+		}
+	}
 
 	testInstance, err := helpers.CreateInstance(
 		initializers.DB,

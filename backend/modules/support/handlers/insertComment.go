@@ -1,13 +1,12 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
@@ -37,7 +36,7 @@ type SupportTicketCommentInsertResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/support/:ticketId/comment [put]
-func SupportTicketCommentInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func SupportTicketCommentInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -50,8 +49,7 @@ func SupportTicketCommentInsert(c *gin.Context, userData authdtos.LoggedUserDTO,
 	}
 
 	isAdmin := userRole == enums.CourseUserRoleAdmin && userData.Type == enums.UserTypeAdmin
-	supportTicketSrv := services.NewSupportTicketService(repositories.NewSupportTicketRepository())
-	ticket, err := supportTicketSrv.GetSupportTicketByID(initializers.DB, params.TicketID, userData.ID, isAdmin, nil, false)
+	ticket, err := app.SupportTicketSrv.GetSupportTicketByID(initializers.DB, params.TicketID, userData.ID, isAdmin, nil, false)
 	if err != nil {
 		return err
 	}

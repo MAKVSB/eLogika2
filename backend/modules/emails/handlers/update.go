@@ -3,15 +3,13 @@ package handlers
 import (
 	"time"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/emails/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -19,7 +17,7 @@ import (
 
 // @Description Request to update new email into queue
 type EmailUpdateRequest struct {
-	Subject      string                   `json:"subject"`
+	Subject      string                   `json:"subject" validate:"min=1,max=50"`
 	Body         string                   `json:"body"`
 	ScheduledFor time.Time                `json:"scheduledFor"`
 	Recipients   []dtos.EmailRecipientDTO `json:"recipients"` // Only new recipients
@@ -45,7 +43,7 @@ type EmailUpdateResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/emails/{courseId}/{emailId} [put]
-func EmailUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func EmailUpdate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -63,20 +61,6 @@ func EmailUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 
 	// TODO validate from here
 
-	// Check role validity
-	if params.CourseID == nil {
-		if userData.Type != enums.UserTypeAdmin {
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "Not enough permissions",
-			}
-		}
-	} else {
-		if err := auth.GetClaimCourseRole(userData, *params.CourseID, userRole); err != nil {
-			return err
-		}
-	}
-
 	if userRole == enums.CourseUserRoleStudent {
 		return &common.ErrorResponse{
 			Code:    403,
@@ -84,10 +68,8 @@ func EmailUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		}
 	}
 
-	emailSrv := services.NewMailService(repositories.NewEmailRepository())
-
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		email, err := emailSrv.GetSentEmail(initializers.DB, params.EmailID, params.CourseID, userData.ID, userRole, nil, true)
+		email, err := app.MailSrv.GetSentEmail(initializers.DB, params.EmailID, params.CourseID, userData.ID, userRole, nil, true)
 		if err != nil {
 			return err
 		}
@@ -125,7 +107,7 @@ func EmailUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 
 		for _, rec := range reqData.Recipients {
 			if rec.ID == 0 {
-				user, err := emailSrv.CheckCanSendMail(initializers.DB, params.CourseID, rec.RecipientId, userData.ID, userRole)
+				user, err := app.MailSrv.CheckCanSendMail(initializers.DB, params.CourseID, rec.RecipientId, userData.ID, userRole)
 				if err != nil {
 					return err
 				}
@@ -153,7 +135,7 @@ func EmailUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		return err
 	}
 
-	email, err := emailSrv.GetSentEmail(initializers.DB, params.EmailID, params.CourseID, userData.ID, userRole, nil, true)
+	email, err := app.MailSrv.GetSentEmail(initializers.DB, params.EmailID, params.CourseID, userData.ID, userRole, nil, true)
 	if err != nil {
 		return err
 	}

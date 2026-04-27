@@ -130,7 +130,7 @@
 		const res = await recipientFetchFunc(entityType, courseId, classId, userLogin);
 		if (addRecipients) {
 			if (addRecipients(res)) {
-				toast.success('Succesfully added');
+				toast.success(m.toast_success_recipientadd());
 			}
 		}
 	}

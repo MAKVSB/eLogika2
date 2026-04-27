@@ -1,15 +1,13 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/templates/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -17,8 +15,8 @@ import (
 
 // @Description Request to insert new template
 type TemplateInsertRequest struct {
-	Title         string                  `json:"title" binding:"required"`
-	Description   string                  `json:"description"`
+	Title         string                  `json:"title" binding:"required" validate:"min=1,max=100"`
+	Description   string                  `json:"description" validate:"min=1,max=500"`
 	MixBlocks     bool                    `json:"mixBlocks"`
 	MixEverything bool                    `json:"mixEverything"`
 	Blocks        []dtos.TemplateBlockDTO `json:"blocks" binding:"required"`
@@ -42,7 +40,7 @@ type TemplateInsertResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/templates [post]
-func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Insert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -56,10 +54,6 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin, garant, or tutor
 	if userRole != enums.CourseUserRoleGarant && userRole != enums.CourseUserRoleTutor {
 		return &common.ErrorResponse{
@@ -68,9 +62,7 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 	}
 
-	templateSrv := services.NewTemplateService(repositories.NewTemplateRepository())
-
-	if err := templateSrv.CheckBlockWeightsAndCount(reqData.Blocks); err != nil {
+	if err := app.TemplateSrv.CheckBlockWeightsAndCount(reqData.Blocks); err != nil {
 		return err
 	}
 
@@ -94,7 +86,7 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 			}
 		}
 
-		if err := templateSrv.UpdateBlocks(tx, template, reqData.Blocks); err != nil {
+		if err := app.TemplateSrv.UpdateBlocks(tx, template, reqData.Blocks); err != nil {
 			return err
 		}
 		return nil
@@ -102,8 +94,7 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		return err
 	}
 
-	templateServ := services.NewTemplateService(repositories.NewTemplateRepository())
-	template, err = templateServ.GetTemplateByID(initializers.DB, params.CourseID, template.ID, userData.ID, userRole, nil, true, nil)
+	template, err = app.TemplateSrv.GetTemplateByID(initializers.DB, params.CourseID, template.ID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}

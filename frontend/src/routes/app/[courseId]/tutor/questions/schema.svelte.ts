@@ -185,6 +185,11 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 		}
 	},
 	{
+		accessorKey: 'difficulty',
+		columnName: m.difficulty(),
+		header: m.difficulty()
+	},
+	{
 		header: m.actions(),
 		columnName: m.actions(),
 		cell: ({ row, column }) => {
@@ -203,5 +208,6 @@ export const tableConfig: TableConfig = $state({
 	columns,
 	filters,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_questions'
 });

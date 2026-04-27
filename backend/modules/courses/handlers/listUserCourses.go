@@ -1,13 +1,12 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
+	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
-	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/courses/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -27,7 +26,7 @@ type UserCourseListResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/user [get]
-func ListUserCourses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ListUserCourses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *common.ErrorResponse {
 	// Load request data
 	err, _, _ := utils.GetRequestData[
 		any,
@@ -39,8 +38,7 @@ func ListUserCourses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 
 	// TODO validate from here
 
-	courseService := services.NewCourseService(&repositories.CourseRepository{})
-	courses, err := courseService.GetUserCourses(initializers.DB, userData.ID, &userData.Type, true)
+	courses, err := app.CourseSrv.GetUserCourses(initializers.DB, userData.ID, &userData.Type, true)
 	if err != nil {
 		return &common.ErrorResponse{
 			Code:    403,
@@ -48,10 +46,22 @@ func ListUserCourses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 		}
 	}
 
+	var files []*models.File
+	for _, course := range courses {
+		for _, v := range course.Course.Announcements {
+			files = append(files, v.ContentFiles...)
+		}
+	}
+
+	filesToken, err := utils.GetFilesToken(c, userData.ID, files)
+	if err != nil {
+		return err
+	}
+
 	// Convert to DTOs
 	dtoList := make([]dtos.LoggedUserCourseDTO2, len(courses))
 	for i, c := range courses {
-		dtoList[i] = dtos.LoggedUserCourseDTO2{}.From(c)
+		dtoList[i] = dtos.LoggedUserCourseDTO2{}.From(c, filesToken)
 	}
 
 	c.JSON(200, UserCourseListResponse{

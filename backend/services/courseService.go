@@ -8,15 +8,54 @@ import (
 	"gorm.io/gorm"
 )
 
-type CourseService struct {
-	courseRepo *repositories.CourseRepository
+type CourseServiceI interface {
+	GetCourseByID(
+		dbRef *gorm.DB,
+		courseID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Course, *common.ErrorResponse)
+	GetUserCourses(
+		dbRef *gorm.DB,
+		userID uint,
+		userType *enums.UserTypeEnum,
+		includeAnnouncements bool,
+	) ([]*models.CourseUser, *common.ErrorResponse)
+	GetTutoredClassIDs(
+		dbRef *gorm.DB,
+		courseID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+	) ([]uint, *common.ErrorResponse)
+	GetTeachedStudents(
+		dbRef *gorm.DB,
+		courseID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+	) ([]*models.User, *common.ErrorResponse)
+	IsStudentTeached(
+		dbRef *gorm.DB,
+		courseID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		studentId uint,
+	) (bool, *models.User, *common.ErrorResponse)
 }
 
-func NewCourseService(repo *repositories.CourseRepository) *CourseService {
-	return &CourseService{courseRepo: repo}
+type courseService struct {
+	courseRepo repositories.CourseRepositoryI
 }
 
-func (r *CourseService) GetCourseByID(
+func NewCourseService(courseRepo repositories.CourseRepositoryI) CourseServiceI {
+	return &courseService{courseRepo}
+}
+
+func (r *courseService) GetCourseByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	userID uint,
@@ -37,7 +76,7 @@ func (r *CourseService) GetCourseByID(
 			First(&courseUser).Error; err != nil {
 			return nil, &common.ErrorResponse{
 				Code:    500,
-				Message: "Failed to commit changes",
+				Message: "Failed to load course data",
 			}
 		}
 		return r.courseRepo.GetCourseByID(dbRef, courseID, userID, nil, full, version)
@@ -49,7 +88,7 @@ func (r *CourseService) GetCourseByID(
 	}
 }
 
-func (s *CourseService) GetUserCourses(
+func (s *courseService) GetUserCourses(
 	dbRef *gorm.DB,
 	userID uint,
 	userType *enums.UserTypeEnum,
@@ -58,7 +97,7 @@ func (s *CourseService) GetUserCourses(
 	return s.courseRepo.GetUserCoursesByUserID(dbRef, userID, userType, includeAnnouncements)
 }
 
-func (s *CourseService) GetTutoredClassIDs(
+func (s *courseService) GetTutoredClassIDs(
 	dbRef *gorm.DB,
 	courseID uint,
 	userID uint,
@@ -101,7 +140,7 @@ func (s *CourseService) GetTutoredClassIDs(
 	return tutoredClasses, nil
 }
 
-func (s *CourseService) GetTeachedStudents(
+func (s *courseService) GetTeachedStudents(
 	dbRef *gorm.DB,
 	courseID uint,
 	userID uint,
@@ -159,7 +198,7 @@ func (s *CourseService) GetTeachedStudents(
 	}
 }
 
-func (s *CourseService) IsStudentTeached(
+func (s *courseService) IsStudentTeached(
 	dbRef *gorm.DB,
 	courseID uint,
 	userID uint,

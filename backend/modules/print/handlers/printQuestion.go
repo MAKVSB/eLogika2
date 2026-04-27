@@ -4,15 +4,13 @@ import (
 	"os"
 	"path/filepath"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/print/helpers"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -32,7 +30,7 @@ import (
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/print/question/{questionId} [post]
-func PrintQuestion(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func PrintQuestion(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _, searchParams := utils.GetRequestDataWithSearch[
 		struct {
@@ -46,36 +44,28 @@ func PrintQuestion(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 	}
 
 	// TODO validate from here
-
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
 	var questions []*models.Question
 	if params.QuestionID != nil {
-		questionServ := services.NewQuestionService(repositories.NewQuestionRepository())
 		modifier := func(db *gorm.DB) *gorm.DB {
 			return db.
 				Preload("CourseLink.Chapter").
 				Preload("CourseLink.Category").
 				Preload("Answers")
 		}
-		question, err := questionServ.GetQuestionByID(initializers.DB, params.CourseID, *params.QuestionID, userData.ID, userRole, &modifier, true, nil)
+		question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, *params.QuestionID, userData.ID, userRole, &modifier, true, nil)
 		if err != nil {
 			return err
 		}
 		questions = []*models.Question{question}
 	} else {
 		searchParams.Pagination = nil
-		questionServ := services.NewQuestionService(repositories.NewQuestionRepository())
 		modifier := func(db *gorm.DB) *gorm.DB {
 			return db.
 				Preload("CourseLink.Chapter").
 				Preload("CourseLink.Category").
 				Preload("Answers")
 		}
-		questions, _, err = questionServ.ListQuestions(initializers.DB, params.CourseID, userData.ID, userRole, &modifier, true, searchParams)
+		questions, _, err = app.QuestionSrv.ListQuestions(initializers.DB, params.CourseID, userData.ID, userRole, &modifier, true, searchParams)
 		if err != nil {
 			return err
 		}

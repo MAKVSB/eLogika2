@@ -1,16 +1,14 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
-	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type TestGeneratorRequest struct {
@@ -38,7 +36,7 @@ type TestGeneratorResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/tests/generate [post]
-func Generate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Generate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -54,101 +52,67 @@ func Generate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-	var courseItem *models.CourseItem
-	// Check if tutor/garant can view/modify courseItem
-	if userRole == enums.CourseUserRoleAdmin {
-		if err := initializers.DB.
-			Preload("TestDetail").
-			Find(&courseItem, params.CourseItemID).Error; err != nil {
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "Not enough permission for this item",
-			}
-		}
-	} else if userRole == enums.CourseUserRoleGarant {
-		if err := initializers.DB.
-			Preload("TestDetail").
-			Where("managed_by = ?", enums.CourseUserRoleGarant).
-			Find(&courseItem, params.CourseItemID).Error; err != nil {
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "Not enough permission for this item",
-			}
-		}
-	} else if userRole == enums.CourseUserRoleTutor {
-		if err := initializers.DB.
-			Preload("TestDetail").
-			Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userData.ID).
-			Find(&courseItem, params.CourseItemID).Error; err != nil {
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "Not enough permission for this item",
-			}
-		}
-	} else {
+	if userRole == enums.CourseUserRoleStudent {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
 		}
 	}
 
-	transaction := initializers.DB.Begin()
-
-	testService := services_test.NewTestService(repositories.NewTestRepository())
-
-	if reqData.Variants != nil && *reqData.Variants != 0 {
-		err := testService.GenerateTestMulti(
-			transaction,
-			params.CourseID,
-			courseItem.TestDetail.TestTemplateID,
-			params.TermID,
-			userData.ID,
-			userData.FamilyName+" "+userData.FirstName,
-			courseItem.ID,
-			int(*reqData.Variants),
-			reqData.ForceUnique,
-		)
-		if err != nil {
-			transaction.Rollback()
-			return err
-		}
-	} else if reqData.UsersAll || len(reqData.UsersIDs) != 0 {
-		err := testService.GenerateTestUsers(
-			transaction,
-			params.CourseID,
-			courseItem.TestDetail.TestTemplateID,
-			courseItem.ID,
-			params.TermID,
-			reqData.SkipUsersWithInstance,
-			reqData.UsersAll,
-			reqData.UsersIDs,
-			userData.ID,
-			reqData.ForceUnique,
-			reqData.Form,
-		)
-
-		if err != nil {
-			transaction.Rollback()
-			return err
-		}
-	} else {
-		transaction.Rollback()
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, true, nil)
+	if err != nil {
+		return err
+	}
+	if !courseItem.IsManagable {
 		return &common.ErrorResponse{
-			Code:    404,
-			Message: "One of available inputs must be specified",
+			Code:    403,
+			Message: "Not enough permissions",
 		}
 	}
 
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		if reqData.Variants != nil && *reqData.Variants != 0 {
+			err := app.TestSrv.GenerateTestMulti(
+				tx,
+				params.CourseID,
+				courseItem.TestDetail.TestTemplateID,
+				params.TermID,
+				userData.ID,
+				userData.FamilyName+" "+userData.FirstName,
+				courseItem.ID,
+				int(*reqData.Variants),
+				reqData.ForceUnique,
+			)
+			if err != nil {
+				return err
+			}
+		} else if reqData.UsersAll || len(reqData.UsersIDs) != 0 {
+			err := app.TestSrv.GenerateTestUsers(
+				tx,
+				params.CourseID,
+				courseItem.TestDetail.TestTemplateID,
+				courseItem.ID,
+				params.TermID,
+				reqData.SkipUsersWithInstance,
+				reqData.UsersAll,
+				reqData.UsersIDs,
+				userData.ID,
+				reqData.ForceUnique,
+				reqData.Form,
+			)
+
+			if err != nil {
+				return err
+			}
+		} else {
+			return &common.ErrorResponse{
+				Code:    404,
+				Message: "One of available inputs must be specified",
+			}
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 
 	c.JSON(200, TestGeneratorResponse{

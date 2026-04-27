@@ -60,7 +60,7 @@ func (res *CourseItemResult) Find(searchedId uint) *CourseItemResult {
 
 // #endregion CourseItemResult
 
-func (cis CourseItemService) RepickAllResults(dbRef *gorm.DB, courseId uint, userId uint) *common.ErrorResponse {
+func (cis courseItemService) RepickAllResults(dbRef *gorm.DB, courseId uint, userId uint) *common.ErrorResponse {
 	var courseItemIDs []uint
 	if err := dbRef.
 		Model(&models.CourseItem{}).
@@ -118,7 +118,7 @@ func (cis CourseItemService) RepickAllResults(dbRef *gorm.DB, courseId uint, use
 	return nil
 }
 
-func (cis CourseItemService) PickResults(dbRef *gorm.DB, courseId uint, studentId uint, termId *uint, courseItemId *uint) (*CourseItemResult, *common.ErrorResponse) {
+func (cis courseItemService) PickResults(dbRef *gorm.DB, courseId uint, studentId uint, termId *uint, courseItemId *uint) (*CourseItemResult, *common.ErrorResponse) {
 	termRepo := repositories.NewTermRepository()
 
 	joinedTerms, err := termRepo.ListJoinedTermsIDs(dbRef, studentId)
@@ -314,7 +314,7 @@ func makeCourseItemResults(termResults []*models.CourseItemResult, courseItem *m
 			}
 			tempTermResult.Points = 0.0
 		} else {
-			tempTermResult.Points = utils.Round(pickedResult.Points, 2)
+			tempTermResult.Points = utils.Round(pickedResult.Points+pickedResult.BonusPoints, 2)
 			tempTermResult.Points = min(tempTermResult.Points, float64(courseItem.PointsMax))
 			if tempTermResult.Points < float64(courseItem.PointsMin) {
 				tempTermResult.RequirementsMet = false

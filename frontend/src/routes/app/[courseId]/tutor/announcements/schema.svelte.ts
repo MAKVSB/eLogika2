@@ -103,5 +103,6 @@ export const columns: ColDef<AnnouncementListItemDTO>[] = $state([
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_announcement'
 });

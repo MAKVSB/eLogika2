@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import type { TestInstanceDTO } from '$lib/api_types.js';
 	import InstanceEditor from '$lib/components/instance-editor/IntanceEditor.svelte';
+	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
 
@@ -19,8 +21,8 @@
 </script>
 
 <div class="flex flex-row justify-between">
-	<h1 class="mb-8 text-2xl">Test instance edit</h1>
+	<h1 class="mb-8 text-2xl">{m.title_test_review()}</h1>
 </div>
 {#if !loading && instanceData}
-	<InstanceEditor {instanceData} editable={false}></InstanceEditor>
+	<InstanceEditor {instanceData} editable={false} courseId={page.params.courseId}></InstanceEditor>
 {/if}

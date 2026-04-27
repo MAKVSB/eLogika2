@@ -6,6 +6,7 @@
 	import {
 		CourseUserRoleEnum,
 		IdentityProviderEnum,
+		NotificationEventEnum,
 		UserTypeEnum,
 		type UserDTO,
 		type UserGetByIdResponse,
@@ -14,10 +15,10 @@
 		type UserUpdateResponse
 	} from '$lib/api_types';
 	import GlobalState from '$lib/shared.svelte';
-	import type { ErrorObject } from '$lib/components/ui/form/types';
-	import { UserInsertRequestSchema } from '$lib/schemas.js';
+	import { UserUpdateRequestSchema } from '$lib/schemas.js';
 	import PasswordChange from '$lib/components/user/passwordChange.svelte';
 	import Tokens from './tokens/Tokens.svelte';
+	import { enumToOptions } from '$lib/utils';
 
 	let { data } = $props();
 
@@ -40,35 +41,17 @@
 		username: '',
 		email: '',
 		notification: {
-			discord: {
-				level: {
-					results: false,
-					messages: false,
-					terms: false
-				},
-				userId: ''
-			},
-			email: {
-				level: {
-					results: true,
-					messages: true,
-					terms: true
-				}
-			},
-			push: {
-				level: {
-					results: true,
-					messages: true,
-					terms: true
-				}
-			}
+			discord: Object.values(NotificationEventEnum),
+			discordId: '',
+			email: Object.values(NotificationEventEnum),
+			push: Object.values(NotificationEventEnum)
 		},
 		type: UserTypeEnum.NORMAL,
 		identityProvider: IdentityProviderEnum.INT,
 		courses: [],
 		apiTokens: []
 	};
-	let form = $state(Form.createForm(UserInsertRequestSchema, defaultFormData));
+	let form = $state(Form.createForm(UserUpdateRequestSchema, defaultFormData));
 
 	function setResult(res: UserGetByIdResponse | UserInsertResponse | UserUpdateResponse) {
 		form.fields = res.data;
@@ -168,125 +151,60 @@
 					</div>
 				</div>
 				<div class="flex flex-col gap-4 p-2">
-					<div class="grid grid-cols-1 gap-4">
-						<h3 class="text-xl">Notification settings:</h3>
-
-						<div class="px-4">
-							<h4 class="text-lg">Email:</h4>
-							<div class="grid grid-cols-3 gap-4 sm:grid-cols-6">
-								<Form.Checkbox
-									title="Results"
-									name="email-results"
-									id="email-results"
-									value={form.fields.notification.email.level.results}
-									error={(
-										((form.errors.notification as ErrorObject)?.Email as ErrorObject)
-											?.LevTermsel as ErrorObject
-									)?.Results}
-								></Form.Checkbox>
-								<Form.Checkbox
-									title="Messages"
-									name="email-messages"
-									id="email-messages"
-									value={form.fields.notification.email.level.messages}
-									error={(
-										((form.errors.notification as ErrorObject)?.Email as ErrorObject)
-											?.LevTermsel as ErrorObject
-									)?.Messages}
-								></Form.Checkbox>
-								<Form.Checkbox
-									title="Terms"
-									name="email-terms"
-									id="email-terms"
-									value={form.fields.notification.email.level.terms}
-									error={(
-										((form.errors.notification as ErrorObject)?.Email as ErrorObject)
-											?.LevTermsel as ErrorObject
-									)?.Terms}
-								></Form.Checkbox>
+					{#if form.fields.notification}
+						{@const notifyErr = (form.errors.notification ?? {}) as Form.ErrorObject}
+						<div class="grid grid-cols-1 gap-4">
+							<h3 class="text-xl">{m.user_settings_notifications()}:</h3>
+							<h4 class="text-lg">{m.notification_provider_email()}:</h4>
+							<div class="flex flex-col gap-4 px-4">
+								<Form.MultiSelect
+									title={m.notification_settings_event()}
+									id="notification_event"
+									name="notification_event"
+									wide={true}
+									bind:value={form.fields.notification.email}
+									error={notifyErr.email}
+									options={enumToOptions(NotificationEventEnum, m.notification_event_enum)}
+								></Form.MultiSelect>
 							</div>
-						</div>
-						<div class="px-4">
-							<h4 class="text-lg">Push:</h4>
-							<div class="grid grid-cols-3 gap-4 sm:grid-cols-6">
-								<Form.Checkbox
-									title="Results"
-									name="push-results"
-									id="push-results"
-									value={form.fields.notification.push.level.results}
-									error={(
-										((form.errors.notification as ErrorObject)?.Push as ErrorObject)
-											?.LevTermsel as ErrorObject
-									)?.Results}
-								></Form.Checkbox>
-								<Form.Checkbox
-									title="Messages"
-									name="push-messages"
-									id="push-messages"
-									value={form.fields.notification.push.level.messages}
-									error={(
-										((form.errors.notification as ErrorObject)?.Push as ErrorObject)
-											?.LevTermsel as ErrorObject
-									)?.Messages}
-								></Form.Checkbox>
-								<Form.Checkbox
-									title="Terms"
-									name="push-terms"
-									id="push-terms"
-									value={form.fields.notification.push.level.terms}
-									error={(
-										((form.errors.notification as ErrorObject)?.Push as ErrorObject)
-											?.LevTermsel as ErrorObject
-									)?.Terms}
-								></Form.Checkbox>
+							<h4 class="text-lg">{m.notification_provider_push()}:</h4>
+							<div class="flex flex-col gap-4 px-4">
+								<Form.MultiSelect
+									title={m.notification_settings_event()}
+									id="notification_event"
+									name="notification_event"
+									class="col-span-2"
+									wide={true}
+									bind:value={form.fields.notification.push}
+									error={notifyErr.push}
+									options={enumToOptions(NotificationEventEnum, m.notification_event_enum)}
+								></Form.MultiSelect>
 							</div>
-						</div>
-						<div class="px-4">
-							<h4 class="text-lg">Discord:</h4>
-							<div class="grid grid-cols-3 gap-4 sm:grid-cols-6">
-								<Form.Checkbox
-									title="Results"
-									name="discord-results"
-									id="discord-results"
-									value={form.fields.notification.discord.level.results}
-									error={(
-										((form.errors.notification as ErrorObject)?.Discord as ErrorObject)
-											?.Level as ErrorObject
-									)?.Results}
-								></Form.Checkbox>
-								<Form.Checkbox
-									title="Messages"
-									name="discord-messages"
-									id="discord-messages"
-									value={form.fields.notification.discord.level.messages}
-									error={(
-										((form.errors.notification as ErrorObject)?.Discord as ErrorObject)
-											?.Level as ErrorObject
-									)?.Messages}
-								></Form.Checkbox>
-								<Form.Checkbox
-									title="Terms"
-									name="discord-terms"
-									id="discord-terms"
-									value={form.fields.notification.discord.level.terms}
-									error={(
-										((form.errors.notification as ErrorObject)?.Discord as ErrorObject)
-											?.LevTermsel as ErrorObject
-									)?.Messages}
-								></Form.Checkbox>
+							<!-- <h4 class="text-lg">{m.notification_provider_discord()}:</h4>
+							<div class="flex flex-col gap-4 px-4">
+								<Form.MultiSelect
+									title={m.notification_settings_event()}
+									id="notification_event"
+									name="notification_event"
+									class="col-span-2"
+									wide={true}
+									bind:value={form.fields.notification.discord}
+									error={notifyErr.discord}
+									options={enumToOptions(NotificationEventEnum, m.notification_event_enum)}
+								></Form.MultiSelect>
 								<Form.TextInput
 									title="Discord user id"
 									name="discord-userid"
 									id="discord-userid"
 									type="number"
 									class="col-span-3"
-									bind:value={form.fields.notification.discord.userId}
+									bind:value={form.fields.notification.discordId}
 									error={((form.errors.notification as ErrorObject)?.Discord as ErrorObject)
 										?.UserID as ErrorObject}
 								></Form.TextInput>
-							</div>
+							</div> -->
 						</div>
-					</div>
+					{/if}
 				</div>
 			</Form.Root>
 			<div class="flex flex-col gap-4 p-2">

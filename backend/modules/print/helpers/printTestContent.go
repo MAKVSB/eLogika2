@@ -58,6 +58,9 @@ func GenerateTestContent(
 		\bigskip\par\noindent{\Large\textbf{\thequestion. otázka}}\par\medskip
 	}
 
+	\DeclareUnicodeCharacter{200B}{{\kern 0pt}}
+	\setlength{\parindent}{0pt} 
+	\setlength{\parskip}{1em} 
 	\begin{document}
 	`
 

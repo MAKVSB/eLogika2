@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -11,8 +12,6 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/recognizer/dtos"
 	"elogika.vsb.cz/backend/modules/recognizer/helpers"
-	"elogika.vsb.cz/backend/repositories"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -33,7 +32,7 @@ type RecognizerTestInstanceGetResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/recognizer/test/{identifier} [GET]
-func RecognizerTestGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func RecognizerTestGet(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -84,8 +83,7 @@ func RecognizerTestGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRole
 			}
 		}
 
-		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		_, err = courseItemService.GetCourseItemByID(initializers.DB, testData.CourseID, testData.CourseItemID, userData.ID, userRole, nil, false, nil)
+		_, err = app.CourseItemSrv.GetCourseItemByID(initializers.DB, testData.CourseID, testData.CourseItemID, userData.ID, userRole, nil, false, nil)
 		if err != nil {
 			return err
 		}

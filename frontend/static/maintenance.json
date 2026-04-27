@@ -1,0 +1,28 @@
+[
+	{
+		"title_cs": "Varování",
+		"title_en": "Warning",
+		"description_cs": "Pro používání systému elogika musíte být připojení ve školní síti, nebo využívat VPN.",
+		"description_en": "To use eLogika 2.0, you must be connected to the university eduroam, or VPN.",
+		"critical": false,
+		"logout": false,
+		"schedule": {
+			"showStart": "2024-05-15T22:00:00Z",
+			"start": "2024-05-15T22:00:00Z",
+			"end": "2030-05-16T02:00:00Z"
+		}
+	},
+	{
+		"title_cs": "Odstávka aplikace",
+		"title_en": "System maintenance",
+		"description_cs": "Systém bude nedostupný z důvodu aktualizace. Děkujeme za trpělivost.",
+		"description_en": "System will be unavailable due to a system update. Thank you for your patience.",
+		"critical": true,
+		"logout": true,
+		"schedule": {
+			"showStart": "2024-05-15T22:00:00Z",
+			"start": "2024-05-15T22:00:00Z",
+			"end": "2024-05-16T02:00:00Z"
+		}
+	}
+]

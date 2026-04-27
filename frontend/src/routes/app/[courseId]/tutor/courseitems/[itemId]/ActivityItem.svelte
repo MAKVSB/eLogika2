@@ -5,15 +5,19 @@
 	let {
 		fields = $bindable(),
 		errors,
-		disabled
+		disabled,
+		courseId,
+		filesToken
 	}: {
 		fields: any;
 		errors?: any;
 		disabled?: boolean;
+		courseId: string;
+		filesToken: string;
 	} = $props();
 </script>
 
-<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+<div class="flex flex-col gap-4">
 	{#key fields}
 		<Form.Tiptap
 			title={m.courseitem_group_activity_assignment()}
@@ -24,6 +28,8 @@
 			{disabled}
 			enableFileUpload
 			enableFileLink
+			{courseId}
+			{filesToken}
 		></Form.Tiptap>
 		<Form.Tiptap
 			title={m.courseitem_group_activity_expectedresult()}
@@ -34,6 +40,8 @@
 			{disabled}
 			enableFileUpload
 			enableFileLink
+			{courseId}
+			{filesToken}
 		></Form.Tiptap>
 	{/key}
 </div>

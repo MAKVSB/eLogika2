@@ -87,7 +87,7 @@
 								let row = rowItems.find((val) => val.id == id);
 								if (row) {
 									row.checkedBy = res.checkedBy;
-									toast.success('Saved');
+									toast.success(m.toast_success_saved());
 								}
 							})
 							.catch(() => {});
@@ -146,7 +146,7 @@
 						let row = rowItems.find((val) => val.id == id);
 						if (row) {
 							row.active = res.active;
-							toast.success('Saved');
+							toast.success(m.toast_success_saved());
 						}
 					})
 					.catch(() => {});
@@ -185,7 +185,7 @@
 
 <div class="flex flex-col gap-8">
 	<div class="flex flex-row justify-between">
-		<h1 class="text-2xl">Question management</h1>
+		<h1 class="text-2xl">{m.management_questions({ single: 'false' })}</h1>
 		<Button href="{base}/app/{page.params.courseId}/tutor/questions/0">{m.questions_add()}</Button>
 	</div>
 	<div>

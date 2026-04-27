@@ -26,14 +26,14 @@ type CourseItemDTO struct {
 	TestDetail     *CourseItemTestDTO     `json:"testDetail,omitempty"`
 	GroupDetail    *CourseItemGroupDTO    `json:"groupDetail,omitempty"`
 	Children       []*CourseItemDTO       `json:"children"`
+	FilesToken     string                 `json:"filesToken"`
 
 	// Permissions
-
 	IsEditable  bool `json:"isEditable"`
 	IsManagable bool `json:"isManagable"`
 }
 
-func (m CourseItemDTO) From(d *models.CourseItem) CourseItemDTO {
+func (m CourseItemDTO) From(d *models.CourseItem, filesToken string) CourseItemDTO {
 	if !d.IsViewable {
 		panic("Item cannot be viewed")
 	}
@@ -54,13 +54,14 @@ func (m CourseItemDTO) From(d *models.CourseItem) CourseItemDTO {
 		EvaluateByAttempt: d.EvaluateByAttempt,
 		IncludeInResults:  d.IncludeInResults,
 		Children:          make([]*CourseItemDTO, len(d.Children)),
+		FilesToken:        filesToken,
 
 		IsEditable:  d.IsEditable,
 		IsManagable: d.IsManagable,
 	}
 
 	for v_i, v := range d.Children {
-		a := CourseItemDTO{}.From(v)
+		a := CourseItemDTO{}.From(v, "")
 		dto.Children[v_i] = &a
 	}
 

@@ -3,14 +3,11 @@ package handlers
 import (
 	"fmt"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -39,7 +36,7 @@ type TermsLeaveMultiRequest struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/terms/{termId} [delete]
-func UserLeaveMulti(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func UserLeaveMulti(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -53,11 +50,6 @@ func UserLeaveMulti(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		return err
 	}
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
 	if userRole != enums.CourseUserRoleAdmin && userRole != enums.CourseUserRoleGarant {
 		return &common.ErrorResponse{
 			Code:    403,
@@ -66,11 +58,7 @@ func UserLeaveMulti(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 	}
 
 	// TODO validate from here
-
-	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	termSrv := services.NewTermService(repositories.NewTermRepository())
-
-	courseItem, err := courseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
@@ -82,7 +70,7 @@ func UserLeaveMulti(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 	}
 
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		joinedStudents, _, err := termSrv.ListJoinedStudents(
+		joinedStudents, _, err := app.TermSrv.ListJoinedStudents(
 			tx,
 			params.TermID,
 			userData.ID,
@@ -99,7 +87,7 @@ func UserLeaveMulti(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		}
 
 		for _, js := range joinedStudents {
-			jsData, err := courseItemSrv.PickResults(tx, params.CourseID, js.UserID, &params.TermID, &params.CourseItemID)
+			jsData, err := app.CourseItemSrv.PickResults(tx, params.CourseID, js.UserID, &params.TermID, &params.CourseItemID)
 			if err != nil {
 				return err
 			}

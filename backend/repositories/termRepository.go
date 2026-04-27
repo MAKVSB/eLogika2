@@ -11,13 +11,74 @@ import (
 	"gorm.io/gorm"
 )
 
-type TermRepository struct{}
-
-func NewTermRepository() *TermRepository {
-	return &TermRepository{}
+type TermRepositoryI interface {
+	GetTermByID(
+		dbRef *gorm.DB,
+		courseID uint,
+		courseItemID uint,
+		termID uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Term, *common.ErrorResponse)
+	ListTerms(
+		dbRef *gorm.DB,
+		courseID uint,
+		courseItemID uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Term, int64, *common.ErrorResponse)
+	ListJoinedStudents(
+		dbRef *gorm.DB,
+		termId uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+		skipUsersWithInstance bool,
+		showHistory bool,
+	) ([]*models.UserTerm, int64, *common.ErrorResponse)
+	ListJoinedStudentsResults(
+		dbRef *gorm.DB,
+		studentId uint,
+		termId uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+	) ([]*models.CourseItemResult, *common.ErrorResponse)
+	ListJoinedTermsIDs(
+		dbRef *gorm.DB,
+		studentId uint,
+	) ([]uint, *common.ErrorResponse)
+	HasInstance(
+		dbRef *gorm.DB,
+		termId uint,
+	) (bool, *common.ErrorResponse)
+	GetJoinedStudents(
+		dbRef *gorm.DB,
+		termId uint,
+		userId uint,
+	) (*models.UserTerm, *common.ErrorResponse)
+	GetJoinedActiveTerms(
+		dbRef *gorm.DB,
+		userId uint,
+	) ([]*models.Term, *common.ErrorResponse)
+	GetAvailableTerms(
+		dbRef *gorm.DB,
+		courseId uint,
+		courseItemIds []uint,
+		studentId uint,
+		studyForm enums.StudyFormEnum,
+	) ([]*models.Term, *common.ErrorResponse)
 }
 
-func (r *TermRepository) GetTermByID(
+type termRepository struct{}
+
+func NewTermRepository() TermRepositoryI {
+	return &termRepository{}
+}
+
+func (r *termRepository) GetTermByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	courseItemID uint,
@@ -61,7 +122,7 @@ func (r *TermRepository) GetTermByID(
 	return term, nil
 }
 
-func (r *TermRepository) ListTerms(
+func (r *termRepository) ListTerms(
 	dbRef *gorm.DB,
 	courseID uint,
 	courseItemID uint,
@@ -109,7 +170,7 @@ func (r *TermRepository) ListTerms(
 	return terms, totalCount, nil
 }
 
-func (r *TermRepository) ListJoinedStudents(
+func (r *termRepository) ListJoinedStudents(
 	dbRef *gorm.DB,
 	termId uint,
 	filters *(func(*gorm.DB) *gorm.DB),
@@ -165,7 +226,7 @@ func (r *TermRepository) ListJoinedStudents(
 	return terms, totalCount, nil
 }
 
-func (r *TermRepository) ListJoinedStudentsResults(
+func (r *termRepository) ListJoinedStudentsResults(
 	dbRef *gorm.DB,
 	studentId uint,
 	termId uint,
@@ -196,7 +257,7 @@ func (r *TermRepository) ListJoinedStudentsResults(
 	return results, nil
 }
 
-func (r *TermRepository) ListJoinedTermsIDs(
+func (r *termRepository) ListJoinedTermsIDs(
 	dbRef *gorm.DB,
 	studentId uint,
 ) ([]uint, *common.ErrorResponse) {
@@ -215,7 +276,7 @@ func (r *TermRepository) ListJoinedTermsIDs(
 	return allJoinedTerms, nil
 }
 
-func (r *TermRepository) HasInstance(
+func (r *termRepository) HasInstance(
 	dbRef *gorm.DB,
 	termId uint,
 ) (bool, *common.ErrorResponse) {
@@ -251,7 +312,7 @@ func (r *TermRepository) HasInstance(
 	return activityCount != 0, nil
 }
 
-func (r *TermRepository) GetJoinedStudents(
+func (r *termRepository) GetJoinedStudents(
 	dbRef *gorm.DB,
 	termId uint,
 	userId uint,
@@ -275,7 +336,7 @@ func (r *TermRepository) GetJoinedStudents(
 	return userTerm, nil
 }
 
-func (r *TermRepository) GetJoinedActiveTerms(
+func (r *termRepository) GetJoinedActiveTerms(
 	dbRef *gorm.DB,
 	userId uint,
 ) ([]*models.Term, *common.ErrorResponse) {
@@ -298,7 +359,7 @@ func (r *TermRepository) GetJoinedActiveTerms(
 	return terms, nil
 }
 
-func (r *TermRepository) GetAvailableTerms(
+func (r *termRepository) GetAvailableTerms(
 	dbRef *gorm.DB,
 	courseId uint,
 	courseItemIds []uint,

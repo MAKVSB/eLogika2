@@ -15,7 +15,9 @@ import (
 	"time"
 
 	"elogika.vsb.cz/backend/models"
+	"elogika.vsb.cz/backend/modules/auth/tokens"
 	"elogika.vsb.cz/backend/modules/common"
+	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -77,12 +79,8 @@ func CopyFile(source string, destination string) error {
 }
 
 func LinkFile(source string, destination string) error {
-	if _, err := os.Stat(destination); err == nil {
-		return nil
-	}
-
 	if err := os.Link(source, destination); err != nil {
-		return fmt.Errorf("failed to create hard link from %s to %s: %w", source, destination, err)
+		return nil
 	}
 
 	return nil
@@ -226,4 +224,27 @@ func ZipFolderError(folderPath string) (*common.ErrorFile, *common.ErrorResponse
 		Content:  base64.StdEncoding.EncodeToString(zipBytes),
 		MimeType: "application/zip",
 	}, nil
+}
+
+func GetFilesToken(c *gin.Context, userId uint, files []*models.File) (string, *common.ErrorResponse) {
+	return GetFilesTokenCustomDuration(c, userId, files, time.Hour)
+}
+
+func GetFilesTokenCustomDuration(c *gin.Context, userId uint, files []*models.File, duration time.Duration) (string, *common.ErrorResponse) {
+	DebugPrintJSON(files)
+
+	fileToken := tokens.FileToken{}
+	fileIds := make([]uint, len(files))
+	for i, file := range files {
+		fileIds[i] = file.ID
+	}
+
+	str, err := fileToken.New(userId, fileIds, duration)
+	if err != nil {
+		return "", &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to generate file access token",
+		}
+	}
+	return str, nil
 }

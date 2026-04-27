@@ -10,19 +10,19 @@ import (
 type Template struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
-	Version   uint           ``
+	Version   uint           `gorm:"notnull"`
 
-	CourseID      uint                     ``
-	Title         string                   ``
-	Description   string                   ``
-	MixBlocks     bool                     ``
-	MixEverything bool                     ``
+	CourseID      uint                     `gorm:"notnull"`
+	Title         string                   `gorm:"notnull;size:100"`
+	Description   string                   `gorm:"notnull;size:500"`
+	MixBlocks     bool                     `gorm:"notnull"`
+	MixEverything bool                     `gorm:"notnull"`
 	Blocks        []*TemplateBlock         `gorm:"foreignKey:TemplateID"`
-	CreatedByID   uint                     ``
-	ManagedBy     enums.CourseUserRoleEnum `` // Role of user who manages it
+	CreatedByID   uint                     `gorm:"notnull"`
+	ManagedBy     enums.CourseUserRoleEnum `gorm:"notnull;size:10"` // Role of user who manages it
 	CreatedBy     *User                    ``
 
 	Course *Course ``

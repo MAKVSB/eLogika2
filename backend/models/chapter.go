@@ -9,17 +9,17 @@ import (
 type Chapter struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
-	Version   uint           ``
+	Version   uint           `gorm:"notnull"`
 
-	CourseID uint           ``
-	Name     string         ``
+	CourseID uint           `gorm:"notnull"`
+	Name     string         `gorm:"notnull;size:100"`
 	ParentID *uint          ``
 	Content  *TipTapContent `gorm:"serializer:json;type:varbinary(max)"`
-	Visible  bool           ``
-	Order    uint           `gorm:"not null"`
+	Visible  bool           `gorm:"notnull"`
+	Order    uint           `gorm:"notnull"`
 
 	ContentFiles []*File     `gorm:"many2many:chapter_files;"`
 	Parent       *Chapter    ``

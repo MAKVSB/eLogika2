@@ -1,14 +1,13 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/courses/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
@@ -17,14 +16,14 @@ import (
 
 // @Description Request to insert new course
 type CourseInsertRequest struct {
-	Name          string                     `json:"name" binding:"required"`                          // Name of the course
-	Content       *models.TipTapContent      `json:"content" binding:"required" ts_type:"JSONContent"` // Course text in json (Using TipTap editor format)
-	Shortname     string                     `json:"shortname" binding:"required"`                     // Short name fort course
-	Public        bool                       `json:"public"`                                           // Can any user join ?
-	Year          uint                       `json:"year" binding:"required"`                          // Start year of academic year
-	Semester      enums.SemesterEnum         `json:"semester" binding:"required"`                      // Semester of the above year
-	PointsMin     float64                    `json:"pointsMin"`                                        // Minimum required points to pass
-	PointsMax     float64                    `json:"pointsMax"`                                        // Maximum points
+	Name          string                     `json:"name" binding:"required" validate:"min=1,max=100"`     // Name of the course
+	Content       *models.TipTapContent      `json:"content" binding:"required" ts_type:"JSONContent"`     // Course text in json (Using TipTap editor format)
+	Shortname     string                     `json:"shortname" binding:"required" validate:"min=1,max=20"` // Short name fort course
+	Public        bool                       `json:"public"`                                               // Can any user join ?
+	Year          uint                       `json:"year" binding:"required"`                              // Start year of academic year
+	Semester      enums.SemesterEnum         `json:"semester" binding:"required"`                          // Semester of the above year
+	PointsMin     float64                    `json:"pointsMin"`                                            // Minimum required points to pass
+	PointsMax     float64                    `json:"pointsMax"`                                            // Maximum points
 	ImportOptions models.CourseImportOptions `json:"importOptions" binding:"required"`
 }
 
@@ -45,7 +44,7 @@ type CourseInsertResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/ [post]
-func CourseInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func CourseInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, _, reqData := utils.GetRequestData[
 		any,
@@ -58,7 +57,7 @@ func CourseInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enum
 	// TODO validate from here
 
 	// Check role
-	if userData.Type != enums.UserTypeAdmin {
+	if userRole != enums.CourseUserRoleAdmin {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
@@ -128,14 +127,18 @@ func CourseInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enum
 		return err
 	}
 
-	courseService := services.NewCourseService(repositories.NewCourseRepository())
-	course, err = courseService.GetCourseByID(initializers.DB, course.ID, userData.ID, userRole, nil, true, nil)
+	course, err = app.CourseSrv.GetCourseByID(initializers.DB, course.ID, userData.ID, userRole, nil, true, nil)
+	if err != nil {
+		return err
+	}
+
+	filesToken, err := utils.GetFilesToken(c, userData.ID, course.ContentFiles)
 	if err != nil {
 		return err
 	}
 
 	c.JSON(200, CourseInsertResponse{
-		Data: dtos.CourseDTO{}.From(course),
+		Data: dtos.CourseDTO{}.From(course, filesToken),
 	})
 	return nil
 }

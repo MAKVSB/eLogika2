@@ -30,6 +30,7 @@ type TestInstanceDTO struct {
 	BonusPointsReason string             `json:"bonusPointsReason"`
 	AutoBonusPoints   float64            `json:"autoBonusPoints"`
 	PointsTotal       float64            `json:"pointsTotal"`
+	FilesToken        string             `json:"filesToken"`
 
 	ShowContent     bool `json:"showContent"`
 	ShowCorrectness bool `json:"showCorrectness"`
@@ -42,6 +43,7 @@ type TestInstanceDTO struct {
 
 func (m TestInstanceDTO) From(
 	d *models.TestInstance,
+	filesToken string,
 	isTutor bool,
 ) TestInstanceDTO {
 	showResults := false
@@ -80,6 +82,7 @@ func (m TestInstanceDTO) From(
 		Group:         d.Test.Group,
 		SessionToken:  d.LastSessionToken,
 		RecordSession: d.CourseItem.TestDetail.RRWeb,
+		FilesToken:    filesToken,
 	}
 
 	if isTutor {
@@ -89,7 +92,7 @@ func (m TestInstanceDTO) From(
 	if showLayout || showTestContent {
 		dto.Questions = make([]TestInstanceQuestionDTO, len(d.Questions))
 		for q_i, q := range d.Questions {
-			dto.Questions[q_i] = TestInstanceQuestionDTO{}.From(q, isTutor, showTestContent, showCorrectness)
+			dto.Questions[q_i] = TestInstanceQuestionDTO{}.From(q, isTutor, showTestContent, showCorrectness, showResults)
 		}
 	}
 

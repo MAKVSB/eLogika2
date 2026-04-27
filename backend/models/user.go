@@ -7,57 +7,39 @@ import (
 	"gorm.io/gorm"
 )
 
-type NotificationSettings struct { // TODO finish
-	Discord   []enums.NotificationEventEnum
-	DiscordID string
-	Email     []enums.NotificationEventEnum
-	Push      []enums.NotificationEventEnum
+var DefaultNotificationSettings = NotificationSettings{
+	Discord:   enums.NotificationEventEnumAll,
+	DiscordID: "",
+	Email:     enums.NotificationEventEnumAll,
+	Push:      enums.NotificationEventEnumAll,
 }
 
-type NotificationLevel struct {
-	Results  bool `json:"results"`
-	Messages bool `json:"messages"`
-	Terms    bool `json:"terms"`
-}
-
-type NotificationDiscord struct {
-	Level  NotificationLevel `json:"level"`
-	UserID string            `json:"userId"`
-}
-
-type NotificationEmail struct {
-	Level NotificationLevel `json:"level"`
-}
-
-type NotificationPush struct {
-	Level NotificationLevel `json:"level"`
-}
-
-type UserNotification struct {
-	Discord NotificationDiscord `json:"discord"`
-	Email   NotificationEmail   `json:"email"`
-	Push    NotificationPush    `json:"push"`
+type NotificationSettings struct {
+	Discord   []enums.NotificationEventEnum `json:"discord" binding:"required"`
+	DiscordID string                        `json:"discordId"`
+	Email     []enums.NotificationEventEnum `json:"email" binding:"required"`
+	Push      []enums.NotificationEventEnum `json:"push" binding:"required"`
 }
 
 type User struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
-	Version   uint           ``
+	Version   uint           `gorm:"notnull"`
 
-	DegreeBefore       string                     ``                       // Degree before name
-	FirstName          string                     ``                       // First name of the user
-	FamilyName         string                     ``                       // Family name of the user
-	DegreeAfter        string                     ``                       // Degree after name
-	Username           string                     ``                       // Username
-	Password           string                     ``                       // Hashed password
-	Email              string                     ``                       // Email of the user
-	Notification       UserNotification           `gorm:"serializer:json"` // Notification setting
-	Type               enums.UserTypeEnum         ``                       // System-wide user permissions
-	IdentityProvider   enums.IdentityProviderEnum ``                       // Provider to link user data with
-	IdentityProviderID string                     ``                       // Data to link provider entity
+	DegreeBefore       string                     `gorm:"notnull;size:20;default:"` // Degree before name
+	FirstName          string                     `gorm:"notnull;size:50;default:"` // First name of the user
+	FamilyName         string                     `gorm:"notnull;size:50"`          // Family name of the user
+	DegreeAfter        string                     `gorm:"notnull;size:20"`          // Degree after name
+	Username           string                     `gorm:"notnull:size:120"`         // Username
+	Password           string                     `gorm:"notnull;size:100"`         // Hashed password
+	Email              string                     `gorm:"notnull;size:100"`         // Email of the user
+	Notification       NotificationSettings       `gorm:"serializer:json"`          // Notification setting
+	Type               enums.UserTypeEnum         `gorm:"default:NORMAL"`           // System-wide user permissions
+	IdentityProvider   enums.IdentityProviderEnum `gorm:"notnull;size:4"`           // Provider to link user data with
+	IdentityProviderID string                     `gorm:"notnull;size:40"`          // Data to link provider entity
 
 	PushTokens  []*PushToken  ``
 	UserCourses []*CourseUser ``

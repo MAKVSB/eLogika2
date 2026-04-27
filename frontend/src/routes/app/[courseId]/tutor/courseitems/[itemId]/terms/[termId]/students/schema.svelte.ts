@@ -213,5 +213,6 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_courseitem_term_students'
 });

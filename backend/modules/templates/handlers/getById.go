@@ -1,13 +1,12 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/templates/dtos"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -28,7 +27,7 @@ type TemplateGetByIdResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/templates/{templateId} [get]
-func TemplateGetByID(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func TemplateGetByID(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -43,13 +42,7 @@ func TemplateGetByID(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	templateService := services.TemplateService{}
-	template, err := templateService.GetTemplateByID(initializers.DB, params.CourseID, params.TemplateID, userData.ID, userRole, nil, true, nil)
+	template, err := app.TemplateSrv.GetTemplateByID(initializers.DB, params.CourseID, params.TemplateID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}

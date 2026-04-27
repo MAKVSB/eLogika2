@@ -4,14 +4,12 @@ import (
 	"fmt"
 	"strconv"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/services/inbus"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
@@ -33,7 +31,7 @@ type ClassImportClassesResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/classes/import [post]
-func ImportClasses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -46,11 +44,6 @@ func ImportClasses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 	}
 
 	// TODO validate from here
-
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	if userRole != enums.CourseUserRoleAdmin && userRole != enums.CourseUserRoleGarant {
 		return &common.ErrorResponse{
 			Code:    403,
@@ -58,8 +51,7 @@ func ImportClasses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 		}
 	}
 
-	courseService := services.NewCourseService(repositories.NewCourseRepository())
-	course, err := courseService.GetCourseByID(initializers.DB, params.CourseID, userData.ID, userRole, nil, false, nil)
+	course, err := app.CourseSrv.GetCourseByID(initializers.DB, params.CourseID, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
@@ -87,8 +79,7 @@ func ImportClasses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 	transaction := initializers.DB.Begin()
 
 	// Already existing classes
-	classRepo := repositories.ClassRepository{}
-	existingClasses, _, err := classRepo.ListClasses(transaction, params.CourseID, userData.ID, nil, false, nil)
+	existingClasses, _, err := app.ClassRepo.ListClasses(transaction, params.CourseID, userData.ID, nil, false, nil)
 	if err != nil {
 		return err
 	}
@@ -163,30 +154,7 @@ func ImportClasses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 					user.Email = inbusIdentity.Login + "@vsb.cz"
 					user.IdentityProvider = enums.IdentityProviderVSB
 					user.IdentityProviderID = strconv.Itoa(int(inbusIdentity.PersonId))
-					user.Notification = models.UserNotification{
-						Discord: models.NotificationDiscord{
-							Level: models.NotificationLevel{
-								Results:  false,
-								Messages: false,
-								Terms:    false,
-							},
-							UserID: "",
-						},
-						Email: models.NotificationEmail{
-							Level: models.NotificationLevel{
-								Results:  true,
-								Messages: true,
-								Terms:    true,
-							},
-						},
-						Push: models.NotificationPush{
-							Level: models.NotificationLevel{
-								Results:  true,
-								Messages: true,
-								Terms:    true,
-							},
-						},
-					}
+					user.Notification = models.DefaultNotificationSettings
 					user.Type = enums.UserTypeNormal
 
 					if err := transaction.
@@ -265,7 +233,7 @@ func ImportClasses(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 	}
 
 	// For each class import students
-	existingClasses, _, err = classRepo.ListClasses(transaction, params.CourseID, userData.ID, nil, true, nil)
+	existingClasses, _, err = app.ClassRepo.ListClasses(transaction, params.CourseID, userData.ID, nil, true, nil)
 	if err != nil {
 		return err
 	}

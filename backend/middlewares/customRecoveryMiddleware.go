@@ -5,6 +5,7 @@ import (
 	"runtime/debug"
 	"time"
 
+	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"github.com/gin-gonic/gin"
@@ -36,6 +37,9 @@ func CustomRecoveryMiddleware() gin.HandlerFunc {
 					errorEntry.RequestBody = logEntry.RequestBody
 				}
 
+				if err := initializers.DB.Save(&errorEntry).Error; err != nil {
+					panic("failed to log entry")
+				}
 			}
 		}()
 		c.Next()

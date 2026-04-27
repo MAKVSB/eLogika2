@@ -121,5 +121,6 @@ export const tableConfig: TableConfig = $state({
 	columns,
 	filters,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_activities'
 });

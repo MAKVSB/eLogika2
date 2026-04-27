@@ -61,7 +61,7 @@
 
 <div>
 	<div class="flex flex-row justify-between">
-		<h1 class="mb-8 text-2xl">Terms</h1>
+		<h1 class="mb-8 text-2xl">{m.management_term({ single: 'false' })}</h1>
 		<div class="flex gap-2">
 			<Button
 				href="{base}/app/{page.params.courseId}/tutor/courseitems/{page.params.itemId}/terms/0"

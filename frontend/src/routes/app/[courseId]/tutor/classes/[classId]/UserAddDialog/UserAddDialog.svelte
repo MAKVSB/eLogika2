@@ -40,7 +40,7 @@
 				})
 					.then((res) => {
 						invalidateAll();
-						toast.success('Student successfully added');
+						toast.success(m.toast_success_studentadded());
 					})
 					.catch(() => {});
 
@@ -71,7 +71,7 @@
 	});
 </script>
 
-<Dialog.Content class="w-300 max-h-full overflow-scroll sm:max-h-[90%] sm:max-w-[90%]">
+<Dialog.Content class="max-h-full w-300 overflow-scroll sm:max-h-[90%] sm:max-w-[90%]">
 	<Dialog.Header>
 		<Dialog.Title>Add tutor to class</Dialog.Title>
 	</Dialog.Header>

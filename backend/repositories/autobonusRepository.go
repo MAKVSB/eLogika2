@@ -6,13 +6,21 @@ import (
 	"gorm.io/gorm"
 )
 
-type AutobonusRepository struct{}
-
-func NewAutobonusRepository() *AutobonusRepository {
-	return &AutobonusRepository{}
+type AutobonusRepositoryI interface {
+	GetAutobonusForStudent(
+		dbRef *gorm.DB,
+		courseID uint,
+		studentID uint,
+	) (*models.AutoBonusAssignment, *common.ErrorResponse)
 }
 
-func (r *AutobonusRepository) GetAutobonusForStudent(
+type autobonusRepository struct{}
+
+func NewAutobonusRepository() AutobonusRepositoryI {
+	return &autobonusRepository{}
+}
+
+func (r *autobonusRepository) GetAutobonusForStudent(
 	dbRef *gorm.DB,
 	courseID uint,
 	studentID uint,

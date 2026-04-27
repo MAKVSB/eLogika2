@@ -6,7 +6,6 @@ import (
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
-	authEnums "elogika.vsb.cz/backend/modules/auth/enums"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/users/dtos"
@@ -46,7 +45,7 @@ func GetSelf(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cou
 	if err := initializers.DB.
 		Preload("ApiTokens", func(db *gorm.DB) *gorm.DB {
 			return db.
-				Where("token_type = ?", authEnums.JWTTokenTypeApi).
+				Where("token_type = ?", enums.JWTTokenTypeApi).
 				Where("expires_at > ?", time.Now()).
 				Where("revoked_at IS NULL")
 		}).

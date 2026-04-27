@@ -11,13 +11,61 @@ import (
 	"gorm.io/gorm"
 )
 
-type CourseItemRepository struct{}
-
-func NewCourseItemRepository() *CourseItemRepository {
-	return &CourseItemRepository{}
+type CourseItemRepositoryI interface {
+	GetCourseItemByID(
+		dbRef *gorm.DB,
+		courseID uint,
+		courseItemID uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.CourseItem, *common.ErrorResponse)
+	ListCourseItems(
+		dbRef *gorm.DB,
+		courseID uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+		recursive bool,
+		parentSearch string,
+		studyForm string,
+	) ([]*models.CourseItem, int64, *common.ErrorResponse)
+	FindRootItemID(
+		dbRef *gorm.DB,
+		courseID uint,
+		courseItemID uint,
+	) (uint, *common.ErrorResponse)
+	LoadTree(
+		dbRef *gorm.DB,
+		courseID uint,
+		rootCourseItemID uint,
+		rootFilters *(func(*gorm.DB) *gorm.DB),
+		childFilters *(func(*gorm.DB) *gorm.DB),
+	) (*models.CourseItem, *common.ErrorResponse)
+	LoadParentTree(
+		dbRef *gorm.DB,
+		courseID uint,
+		rootCourseItemID uint,
+		rootFilters *(func(*gorm.DB) *gorm.DB),
+		childFilters *(func(*gorm.DB) *gorm.DB),
+	) (*models.CourseItem, *common.ErrorResponse)
+	LoadTreeCourse(
+		dbRef *gorm.DB,
+		courseId uint,
+		rootFilters *(func(*gorm.DB) *gorm.DB),
+		childFilters *(func(*gorm.DB) *gorm.DB),
+	) (*models.CourseItem, *common.ErrorResponse)
 }
 
-func (r *CourseItemRepository) GetCourseItemByID(
+type courseItemRepository struct{}
+
+func NewCourseItemRepository() CourseItemRepositoryI {
+	return &courseItemRepository{}
+}
+
+func (r *courseItemRepository) GetCourseItemByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	courseItemID uint,
@@ -35,6 +83,8 @@ func (r *CourseItemRepository) GetCourseItemByID(
 
 	if full {
 		query = query.Preload("ActivityDetail").
+			Preload("ActivityDetail.DescriptionFiles").
+			Preload("ActivityDetail.ExpectedResultFiles").
 			Preload("TestDetail").
 			Preload("GroupDetail").
 			Preload("Children").
@@ -65,7 +115,7 @@ func (r *CourseItemRepository) GetCourseItemByID(
 	return courseItem, nil
 }
 
-func (r *CourseItemRepository) ListCourseItems(
+func (r *courseItemRepository) ListCourseItems(
 	dbRef *gorm.DB,
 	courseID uint,
 	userID uint,
@@ -141,7 +191,7 @@ func (r *CourseItemRepository) ListCourseItems(
 	return courseItems, totalCount, nil
 }
 
-func (r *CourseItemRepository) FindRootItemID(
+func (r *courseItemRepository) FindRootItemID(
 	dbRef *gorm.DB,
 	courseID uint,
 	courseItemID uint,
@@ -168,7 +218,7 @@ func (r *CourseItemRepository) FindRootItemID(
 	}
 }
 
-func (r *CourseItemRepository) LoadTree(
+func (r *courseItemRepository) LoadTree(
 	dbRef *gorm.DB,
 	courseID uint,
 	rootCourseItemID uint,
@@ -216,7 +266,7 @@ func (r *CourseItemRepository) LoadTree(
 	return courseItem, nil
 }
 
-func (r *CourseItemRepository) LoadParentTree(
+func (r *courseItemRepository) LoadParentTree(
 	dbRef *gorm.DB,
 	courseID uint,
 	rootCourseItemID uint,
@@ -264,7 +314,7 @@ func (r *CourseItemRepository) LoadParentTree(
 	return courseItem, nil
 }
 
-func (r *CourseItemRepository) LoadTreeCourse(
+func (r *courseItemRepository) LoadTreeCourse(
 	dbRef *gorm.DB,
 	courseId uint,
 	rootFilters *(func(*gorm.DB) *gorm.DB),

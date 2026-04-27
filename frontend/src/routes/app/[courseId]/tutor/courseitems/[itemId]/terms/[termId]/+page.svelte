@@ -187,9 +187,9 @@
 		return request.then((res) => {
 			setResult(res);
 			if (data.creating) {
-				toast.success('Created succesfully');
+				toast.success(m.toast_success_created());
 			} else {
-				toast.success('Saved succesfully');
+				toast.success(m.toast_success_saved());
 			}
 			goto(String(res.data.id), {
 				replaceState: true
@@ -202,14 +202,6 @@
 	{#await data.term}
 		<Pageloader></Pageloader>
 	{:then staticResourceData}
-		<div class="flex flex-row justify-between">
-			<h1 class="mb-8 text-2xl">
-				Term management:
-				<b>
-					{staticResourceData?.data?.name ?? 'New term'}
-				</b>
-			</h1>
-		</div>
 		<Form.Root bind:form onsubmit={handleSubmit} isCreating={data.creating} {addedValidation}>
 			<div class="flex flex-col gap-4 p-2">
 				<Form.TextInput

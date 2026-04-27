@@ -1,13 +1,12 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -29,7 +28,7 @@ type TestDeleteResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/tests/{courseItemId}/instances/{testId} [delete]
-func TestDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func TestDelete(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -50,19 +49,23 @@ func TestDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.
 		return err
 	}
 
-	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	_, err = courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
 
-	testRepo := repositories.NewTestRepository()
+	if !courseItem.IsManagable {
+		return &common.ErrorResponse{
+			Code:    403,
+			Message: "Not enough permissions",
+		}
+	}
 
 	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 		modifier := func(db *gorm.DB) *gorm.DB {
 			return db.Preload("Instances").Preload("Instances.Result")
 		}
-		test, err := testRepo.GetTestByID(tx, params.CourseID, params.TestID, userData.ID, &modifier, false)
+		test, err := app.TestRepo.GetTestByID(tx, params.CourseID, params.TestID, userData.ID, &modifier, false)
 		if err != nil {
 			return err
 		}

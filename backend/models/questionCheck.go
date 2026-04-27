@@ -6,7 +6,7 @@ import (
 
 type QuestionCheck struct {
 	CommonModel
-	CreatedAt  time.Time ``
+	CreatedAt  time.Time `gorm:"notnull"`
 	QuestionID uint      `gorm:"primaryKey"` // Question it relates to
 	UserID     uint      `gorm:"primaryKey"` // User that checked question
 

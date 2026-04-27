@@ -38,7 +38,7 @@
 	}
 
 	async function handleGeneratePassword(): Promise<any> {
-		let request = API.request<UserChangePassRequest, null>(`/api/v2/users/self/password`, {
+		let request = API.request<UserChangePassRequest, null>(`/api/v2/users/${id}/password`, {
 			method: 'PUT',
 			body: {
 				generate: true

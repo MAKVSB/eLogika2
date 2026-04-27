@@ -41,8 +41,8 @@
 		version: 1,
 		title: '',
 		content: TipTapDefaultContent,
-		color: "red",
-		active: true,
+		color: 'red',
+		active: true
 	};
 	let form = $state(Form.createForm(AnnouncementInsertRequestSchema, defaultFormData));
 
@@ -79,7 +79,7 @@
 		await request
 			.then((res) => {
 				setResult(res);
-				toast.success('Saved');
+				toast.success(m.toast_success_saved());
 			})
 			.catch(() => {});
 	}
@@ -97,11 +97,7 @@
 				</b>
 			</h1>
 		</div>
-		<Form.Root
-			bind:form
-			onsubmit={handleSubmit}
-			isCreating={data.creating}
-		>
+		<Form.Root bind:form onsubmit={handleSubmit} isCreating={data.creating}>
 			<div class="grid grid-cols-12 gap-4">
 				<Form.TextInput
 					title={m.announcement_title()}
@@ -139,6 +135,8 @@
 					error={form.errors.content}
 					enableFileUpload
 					enableFileLink
+					courseId={page.params.courseId}
+					filesToken={staticResourceData?.data.filesToken ?? ''}
 				></Form.Tiptap>
 			</div>
 		</Form.Root>

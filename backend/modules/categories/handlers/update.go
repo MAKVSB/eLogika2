@@ -1,15 +1,13 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/categories/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -17,10 +15,10 @@ import (
 
 // @Description Request to update category
 type CategoryUpdateRequest struct {
-	Name      string         `json:"name" binding:"required"`    // Name of the category
-	Steps     []dtos.StepDTO `json:"steps"`                      // Steps
-	ChapterID uint           `json:"chapterId"`                  // Chapter data
-	Version   uint           `json:"version" binding:"required"` // Version signature to prevent concurrency problems
+	Name      string         `json:"name" binding:"required" validate:"min=1,max=100"` // Name of the category
+	Steps     []dtos.StepDTO `json:"steps"`                                            // Steps
+	ChapterID uint           `json:"chapterId" binding:"required"`                     // Chapter data
+	Version   uint           `json:"version" binding:"required"`                       // Version signature to prevent concurrency problems
 }
 
 // @Description Newly created category
@@ -42,7 +40,7 @@ type CategoryUpdateResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/categories/{categoryId} [put]
-func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Update(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -57,10 +55,6 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin or garant
 	if userRole != enums.CourseUserRoleAdmin && userRole != enums.CourseUserRoleGarant {
 		return &common.ErrorResponse{
@@ -69,9 +63,7 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 	}
 
-	categoryRepo := repositories.CategoryRepository{}
-	categorySrv := services.NewCategoryService(repositories.NewCategoryRepository())
-	category, err := categoryRepo.GetCategoryByID(initializers.DB, params.CourseID, params.CategoryID, &reqData.Version)
+	category, err := app.CategoryRepo.GetCategoryByID(initializers.DB, params.CourseID, params.CategoryID, &reqData.Version)
 	if err != nil {
 		return err
 	}
@@ -102,16 +94,37 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 
 		// sync steps
-		categorySrv.SyncSteps(tx, category, reqData.Steps)
+		_, err := app.CategorySrv.SyncSteps(tx, category, reqData.Steps)
+		if err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to update steps",
+			}
+		}
 
-		// TODO recalculate question difficulty
+		// recalculate question difficulty
+		var relatedQuestions []models.CourseQuestion
+		if err := tx.Where("category_id = ?", params.CategoryID).Preload("Category").Preload("Steps").Find(&relatedQuestions).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to load questions in this category",
+				Details: err.Error(),
+			}
+		}
+
+		for _, relatedQuestion := range relatedQuestions {
+			if err := app.QuestionSrv.CalculateDifficulty(tx, &relatedQuestion); err != nil {
+				return err
+			}
+		}
+
 		return nil
 	})
 	if err != nil {
 		return err
 	}
 
-	category, err = categoryRepo.GetCategoryByID(initializers.DB, params.CourseID, params.CategoryID, nil)
+	category, err = app.CategoryRepo.GetCategoryByID(initializers.DB, params.CourseID, params.CategoryID, nil)
 	if err != nil {
 		return err
 	}

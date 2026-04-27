@@ -33,6 +33,7 @@ func PrintQuestions(
 
 	latexCode := `
 	\documentclass{article}
+	\usepackage{tabularray}
 	\usepackage[a4paper, left=15mm, right=15mm, top=15mm, bottom=25mm]{geometry}
 	\usepackage[utf8]{inputenc}
 	\usepackage{amsmath, amssymb}
@@ -64,12 +65,13 @@ func PrintQuestions(
 		\bigskip\par\noindent{\Large\textbf{\thequestion. Otázka} (#2) #1}\par\medskip
 	}
 
+	\DeclareUnicodeCharacter{200B}{{\kern 0pt}}
+	\setlength{\parindent}{0pt} 
+	\setlength{\parskip}{1em} 
 	\begin{document}
 	`
 
 	for _, question := range questions {
-		//latexCode += `\begin{tcolorbox}[colback=white, colframe=white, boxrule=0pt, left=0pt, right=0pt, top=0pt, bottom=0pt]`
-
 		latexCode += `\question{` + question.Title + `}` + `{` + classificationString(question.CourseLink) + `}` + "\n"
 		if res, err := nc.ConvertNodeToLaTeX(question.Content); err != nil {
 			return "", err
@@ -96,8 +98,6 @@ func PrintQuestions(
 			}
 			latexCode += `\end{enumerate}`
 		}
-
-		//latexCode += `\end{tcolorbox}`
 	}
 
 	latexCode += `\end{document}`

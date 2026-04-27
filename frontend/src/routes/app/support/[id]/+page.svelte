@@ -79,12 +79,11 @@
 		await request
 			.then((res) => {
 				setResult(res);
-				toast.success('Saved');
+				toast.success(m.toast_success_saved());
 			})
 			.catch(() => {});
 	}
 </script>
-
 
 {#await data.ticket}
 	<Pageloader></Pageloader>
@@ -116,16 +115,16 @@
 					disabled={!data.creating && !staticResourceData?.data.editable}
 				></Form.TextInput>
 				{#if !data.creating}
-				<Form.Checkbox
-					title={m.ticket_solved()}
-					name="solved"
-					id="solved"
-					class="col-span-12 sm:col-span-4"
-					wide={true}
-					bind:value={form.fields.solved}
-					error={form.errors.solved}
-					disabled={!data.creating && !staticResourceData?.data.editable}
-				></Form.Checkbox>
+					<Form.Checkbox
+						title={m.ticket_solved()}
+						name="solved"
+						id="solved"
+						class="col-span-12 sm:col-span-4"
+						wide={true}
+						bind:value={form.fields.solved}
+						error={form.errors.solved}
+						disabled={!data.creating && !staticResourceData?.data.editable}
+					></Form.Checkbox>
 				{/if}
 				<Form.TextInput
 					title={m.ticket_url()}
@@ -147,16 +146,17 @@
 					disabled={!data.creating && !staticResourceData?.data.editable}
 					enableFileUpload
 					enableFileLink
+					filesToken={staticResourceData?.data.filesToken ?? ''}
 				></Form.Tiptap>
 			</div>
 		</Form.Root>
 	{/if}
 
 	{#if staticResourceData}
-		<div class="flex flex-col gap-4 mt-8">
+		<div class="mt-8 flex flex-col gap-4">
 			<h2 class="text-lg">{m.support_comments()}:</h2>
 			{#each staticResourceData.data.comments as comment}
-				<Comment {comment}></Comment>
+				<Comment {comment} filesToken={staticResourceData.data.filesToken}></Comment>
 			{/each}
 			<NewComment></NewComment>
 		</div>

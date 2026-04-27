@@ -6,7 +6,7 @@ import (
 
 type StepDTO struct {
 	ID         uint   `json:"id"`
-	Name       string `json:"name"`
+	Name       string `json:"name" validate:"min=1,max=100"`
 	Difficulty uint   `json:"difficulty"`
 	Deleted    bool   `json:"deleted"`
 }

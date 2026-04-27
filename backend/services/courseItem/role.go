@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func (r *CourseItemService) RoleBasedFilter(
+func (r *courseItemService) RoleBasedFilter(
 	dbRef *gorm.DB,
 	courseId uint,
 	userRole enums.CourseUserRoleEnum,

@@ -3,16 +3,13 @@ package handlers
 import (
 	"time"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/activities/dtos"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
@@ -41,7 +38,7 @@ type ActivityInstanceSaveResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/activities/{instanceId} [put]
-func ActivityInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ActivityInstanceSave(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -54,79 +51,57 @@ func ActivityInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userR
 		return err
 	}
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
+	// TODO validate from here
+	editable := false
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		activityInstance, err := app.ActivitySrv.GetActivityInstanceByID(tx, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true)
+		if err != nil {
+			return err
+		}
+
+		switch userRole {
+		case enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant, enums.CourseUserRoleTutor:
+			editable = false
+			err = elevatedSave(app, tx, activityInstance, reqData, userRole, params.CourseID, userData.ID)
+			if err != nil {
+				return err
+			}
+		case enums.CourseUserRoleStudent:
+			editable = true
+			err = studentSave(tx, activityInstance, reqData, userData.ID)
+			if err != nil {
+				return err
+			}
+		default:
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Not enough permissions",
+			}
+		}
+		return nil
+	}); err != nil {
 		return err
 	}
 
-	// TODO validate from here
-
-	transaction := initializers.DB.Begin()
-
-	activityService := services.NewActivityService(repositories.NewActivityRepository())
-	activityInstance, err := activityService.GetActivityInstanceByID(transaction, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true)
+	activityInstance, err := app.ActivitySrv.GetActivityInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true)
 	if err != nil {
 		return err
 	}
 
-	editable := false
-
-	switch userRole {
-	case enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant, enums.CourseUserRoleTutor:
-		editable = false
-		err = elevatedSave(transaction, activityInstance, reqData, userRole, params.CourseID, userData.ID)
-		if err != nil {
-			transaction.Rollback()
-			return err
-		}
-	case enums.CourseUserRoleStudent:
-		editable = true
-		err = studentSave(transaction, activityInstance, reqData, userData.ID)
-		if err != nil {
-			transaction.Rollback()
-			return err
-		}
-	default:
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Not enough permissions",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-			Details: err.Error(),
-		}
-	}
-
-	// Fetch updated data
-	if err := initializers.DB.
-		InnerJoins("Term").
-		InnerJoins("CourseItem").
-		InnerJoins("CourseItem.ActivityDetail").
-		InnerJoins("Result").
-		First(&activityInstance, params.InstanceID).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    404,
-			Message: "Failed to fetch updated activity instance",
-			Details: err.Error(),
-		}
+	filesToken, err := utils.GetFilesToken(c, userData.ID, activityInstance.ContentFiles)
+	if err != nil {
+		return err
 	}
 
 	c.JSON(200, ActivityInstanceSaveResponse{
-		InstanceData: dtos.ActivityInstanceDTO{}.From(activityInstance, editable),
+		InstanceData: dtos.ActivityInstanceDTO{}.From(activityInstance, filesToken, editable),
 	})
 
 	return nil
 }
 
-func elevatedSave(dbRef *gorm.DB, activityInstance *models.ActivityInstance, reqData *ActivityInstanceSaveRequest, userRole enums.CourseUserRoleEnum, courseId uint, userId uint) *common.ErrorResponse {
-	courseItemServ := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	courseItem, err := courseItemServ.GetCourseItemByID(dbRef, courseId, activityInstance.CourseItemID, userId, userRole, nil, false, nil)
+func elevatedSave(app *app.App, dbRef *gorm.DB, activityInstance *models.ActivityInstance, reqData *ActivityInstanceSaveRequest, userRole enums.CourseUserRoleEnum, courseId uint, userId uint) *common.ErrorResponse {
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(dbRef, courseId, activityInstance.CourseItemID, userId, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
@@ -174,8 +149,7 @@ func elevatedSave(dbRef *gorm.DB, activityInstance *models.ActivityInstance, req
 		}
 	}
 
-	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	err = courseItemService.RepickAllResults(dbRef, courseId, activityInstance.ParticipantID)
+	err = app.CourseItemSrv.RepickAllResults(dbRef, courseId, activityInstance.ParticipantID)
 	if err != nil {
 		return err
 	}

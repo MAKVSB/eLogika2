@@ -9,15 +9,49 @@ import (
 	"gorm.io/gorm"
 )
 
-type TemplateService struct {
-	templateRepo *repositories.TemplateRepository
+type TemplateServiceI interface {
+	GetTemplateByID(
+		dbRef *gorm.DB,
+		courseID uint,
+		templateID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Template, *common.ErrorResponse)
+	ListTemplates(
+		dbRef *gorm.DB,
+		courseID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Template, int64, *common.ErrorResponse)
+	CheckNotUsed(
+		dbRef *gorm.DB,
+		templateId uint,
+	) *common.ErrorResponse
+	UpdateBlocks(
+		dbRef *gorm.DB,
+		template *models.Template,
+		updateDTOs []dtos.TemplateBlockDTO,
+	) *common.ErrorResponse
+	CheckBlockWeightsAndCount(
+		blockData []dtos.TemplateBlockDTO,
+	) *common.ErrorResponse
 }
 
-func NewTemplateService(repo *repositories.TemplateRepository) *TemplateService {
-	return &TemplateService{templateRepo: repo}
+type templateService struct {
+	templateRepo repositories.TemplateRepositoryI
 }
 
-func (r *TemplateService) GetTemplateByID(
+func NewTemplateService(templateRepo repositories.TemplateRepositoryI) TemplateServiceI {
+	return &templateService{templateRepo}
+}
+
+func (r *templateService) GetTemplateByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	templateID uint,
@@ -54,7 +88,7 @@ func (r *TemplateService) GetTemplateByID(
 	}
 }
 
-func (r *TemplateService) ListTemplates(
+func (r *templateService) ListTemplates(
 	dbRef *gorm.DB,
 	courseID uint,
 	userID uint,
@@ -90,7 +124,7 @@ func (r *TemplateService) ListTemplates(
 	}
 }
 
-func (r *TemplateService) CheckNotUsed(
+func (r *templateService) CheckNotUsed(
 	dbRef *gorm.DB,
 	templateId uint,
 ) *common.ErrorResponse {
@@ -109,7 +143,7 @@ func (r *TemplateService) CheckNotUsed(
 	return nil
 }
 
-func (r *TemplateService) UpdateBlocks(
+func (r *templateService) UpdateBlocks(
 	dbRef *gorm.DB,
 	template *models.Template,
 	updateDTOs []dtos.TemplateBlockDTO,
@@ -117,7 +151,7 @@ func (r *TemplateService) UpdateBlocks(
 	return r.templateRepo.UpdateBlocks(dbRef, template, updateDTOs)
 }
 
-func (r *TemplateService) CheckBlockWeightsAndCount(
+func (r *templateService) CheckBlockWeightsAndCount(
 	blockData []dtos.TemplateBlockDTO,
 ) *common.ErrorResponse {
 	// Check question counts and block sums are valid

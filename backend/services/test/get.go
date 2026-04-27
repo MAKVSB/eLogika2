@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func (ts *TestService) GetTestInstanceByID(
+func (ts *testService) GetTestInstanceByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	testInstanceID uint,

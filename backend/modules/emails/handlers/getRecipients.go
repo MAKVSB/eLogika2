@@ -3,15 +3,13 @@ package handlers
 import (
 	"time"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/emails/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -40,7 +38,7 @@ type EmailGetRecipientsResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/emails/{courseId}/recipients [get]
-func GetRecipients(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func GetRecipients(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -49,11 +47,6 @@ func GetRecipients(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 		EmailGetRecipientsRequest,
 	](c)
 	if err != nil {
-		return err
-	}
-
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, *params.CourseID, userRole); err != nil {
 		return err
 	}
 
@@ -104,11 +97,9 @@ func GetRecipients(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 		}
 	}
 
-	emailSrv := services.NewMailService(repositories.NewEmailRepository())
-
 	var recipients []dtos.EmailRecipientDTO
 	for _, foundUser := range foundUsers {
-		user, err := emailSrv.CheckCanSendMail(initializers.DB, params.CourseID, foundUser.ID, userData.ID, userRole)
+		user, err := app.MailSrv.CheckCanSendMail(initializers.DB, params.CourseID, foundUser.ID, userData.ID, userRole)
 		if err != nil {
 			continue
 		}

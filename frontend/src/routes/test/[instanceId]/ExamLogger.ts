@@ -14,6 +14,7 @@ export interface ExamLoggerOptions {
 	includeDebugWidget?: boolean;
 	pageToken?: string;
 	instanceId: string | null;
+	testedUserId: number;
 }
 
 export interface ExamEvent {
@@ -147,30 +148,38 @@ export default class ExamLogger {
 		}
 		this.debug(eventType, eventData);
 	}
-	private maybeFlush(force = false) {
+
+	private async maybeFlush(force = false) {
 		console.log('flushing', this.rrweb_buffer);
 		if (this.rrweb_buffer.length > this.config.rrwebBatchSize) {
 			this.rrweb_buffer = [];
 		}
 		if (
-			force ||
-			this.rrweb_buffer.length >= this.config.rrwebBatchSize ||
-			Date.now() - this.rrweb_lastSendAt >= this.config.sendIntervalMs
+			(force ||
+				this.rrweb_buffer.length >= this.config.rrwebBatchSize ||
+				Date.now() - this.rrweb_lastSendAt >= this.config.sendIntervalMs) &&
+			this.config.pageToken &&
+			this.rrweb_buffer.length != 0
 		) {
 			this.rrweb_lastSendAt = Date.now();
 			const batch = this.rrweb_buffer;
 			this.rrweb_buffer = [];
 
-			this.rrweb_saveBatch(batch);
+			const compressedBlob = await new Response(
+				new Blob([JSON.stringify(batch)]).stream().pipeThrough(new CompressionStream('gzip'))
+			).blob();
+			this.rrweb_saveBatch(compressedBlob);
 		}
 
 		if (this.event_buffer.length > this.config.eventBatchSize) {
 			this.event_buffer = [];
 		}
 		if (
-			force ||
-			this.event_buffer.length >= this.config.rrwebBatchSize ||
-			Date.now() - this.event_lastSendAt >= this.config.sendIntervalMs
+			(force ||
+				this.event_buffer.length >= this.config.rrwebBatchSize ||
+				Date.now() - this.event_lastSendAt >= this.config.sendIntervalMs) &&
+			this.event_buffer.length != 0 &&
+			this.config.pageToken
 		) {
 			this.event_lastSendAt = Date.now();
 			const batch = this.event_buffer;
@@ -180,29 +189,31 @@ export default class ExamLogger {
 		}
 	}
 
-	private async rrweb_saveBatch(events: any[]) {
-		if (events.length == 0) return;
-		const payload = JSON.stringify(events);
+	private async rrweb_saveBatch(eventsBlob: Blob) {
+		const timeStamp = Date.now();
 		let logId: number;
-
-		const response = await API.request(
-			import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/rrweb`,
-			{
-				method: 'POST',
-				body: {
-					events: payload,
-					pageToken: this.config.pageToken
-				}
-			}
-		);
 
 		try {
 			logId = (await db.rrweb.add({
-				data: payload,
+				data: eventsBlob,
 				status: 'sending',
 				timestamp: Date.now(),
-				pageToken: this.config.pageToken
+				pageToken: this.config.pageToken,
+				userId: this.config.testedUserId
 			})) as number;
+
+			const formData = new FormData();
+			formData.append('pageToken', this.config.pageToken);
+			formData.append('userId', this.config.testedUserId.toString());
+			formData.append('payload', eventsBlob, 'data.gz');
+
+			const response = await API.request(
+				import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/rrweb`,
+				{
+					method: 'POST',
+					body: formData
+				}
+			);
 
 			if (response && response.success) {
 				await db.rrweb.delete(logId);
@@ -221,6 +232,7 @@ export default class ExamLogger {
 	}
 
 	private async event_saveBatch(events: any[]) {
+		const timeStamp = Date.now();
 		if (events.length == 0) return;
 		const payload = JSON.stringify(events);
 		let logId: number;
@@ -240,8 +252,9 @@ export default class ExamLogger {
 			logId = (await db.eventlog.add({
 				data: payload,
 				status: 'sending',
-				timestamp: Date.now(),
-				pageToken: this.config.pageToken
+				timestamp: timeStamp,
+				pageToken: this.config.pageToken,
+				userId: this.config.testedUserId
 			})) as number;
 
 			if (response && response.success) {
@@ -275,18 +288,18 @@ export default class ExamLogger {
 
 			for (const log of allLogs) {
 				try {
+					const formData = new FormData();
+					formData.append('pageToken', this.config.pageToken);
+					formData.append('userId', log.userId.toString());
+					formData.append('payload', log.data as Blob, 'data.gz');
+
 					const response = await API.request(
 						import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/rrweb`,
 						{
 							method: 'POST',
-							body: {
-								events: log.data,
-								pageToken: this.config.pageToken
-							}
+							body: formData
 						}
 					);
-
-					console.log(response);
 
 					if (response && response.success) {
 						// 3. Success -> Remove from IndexedDB
@@ -297,7 +310,7 @@ export default class ExamLogger {
 						await db.rrweb.update(log.id!, { status: 'failed' });
 					}
 				} catch (error) {
-					console.error('[Sync] Network unavailable, will retry later.');
+					console.error('[Sync] Network unavailable, will retry later.', error);
 				}
 			}
 		} catch (err) {
@@ -350,7 +363,7 @@ export default class ExamLogger {
 						await db.eventlog.update(log.id!, { status: 'failed' });
 					}
 				} catch (error) {
-					console.error('[Sync] Network unavailable, will retry later.');
+					console.error('[Sync] Network unavailable, will retry later.', error);
 				}
 			}
 		} catch (err) {

@@ -1,14 +1,12 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -29,7 +27,7 @@ type ClassDeleteResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/classes/{classId} [delete]
-func ClassDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ClassDelete(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -44,14 +42,8 @@ func ClassDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
 	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		classService := services.NewClassService(repositories.NewClassRepository())
-		class, err := classService.GetClassByID(tx, params.CourseID, params.ClassID, userData.ID, userRole, nil, false, nil)
+		class, err := app.ClassSrv.GetClassByID(tx, params.CourseID, params.ClassID, userData.ID, userRole, nil, false, nil)
 		if err != nil {
 			return err
 		}

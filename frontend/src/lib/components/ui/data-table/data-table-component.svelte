@@ -70,6 +70,7 @@
 		sortingMode?: DataTableActionMode;
 		filterMode?: DataTableActionMode;
 		columnHiding?: boolean;
+		columnHidingSave?: string;
 		searchParam?: string;
 		replaceState?: boolean;
 	};
@@ -86,6 +87,7 @@
 		sortingMode = DataTableActionMode.BACKEND,
 		filterMode = DataTableActionMode.BACKEND,
 		columnHiding = true,
+		columnHidingSave,
 		searchParam,
 		replaceState = false
 	}: DataTableProps<TData, TValue> = $props();
@@ -112,7 +114,7 @@
 		}
 	});
 
-	let refetch_timer: number;
+	let refetch_timer: NodeJS.Timeout;
 	const refetch_debounce = () => {
 		clearTimeout(refetch_timer);
 		refetch_timer = setTimeout(() => {
@@ -137,7 +139,7 @@
 		}, 500);
 	};
 
-	let selection_timer: number;
+	let selection_timer: NodeJS.Timeout;
 	const selection_debounce = () => {
 		clearTimeout(selection_timer);
 		selection_timer = setTimeout(() => {
@@ -180,6 +182,13 @@
 			}
 		}
 
+		if (columnHiding && columnHidingSave) {
+			const localStorageVal = localStorage.getItem(columnHidingSave);
+			if (localStorageVal) {
+				visibilityState = JSON.parse(localStorageVal);
+			}
+		}
+
 		const tableOptions: Partial<TableOptions<TData>> = {
 			get data() {
 				return data;
@@ -194,6 +203,9 @@
 					visibilityState = updater(visibilityState);
 				} else {
 					visibilityState = updater;
+				}
+				if (columnHiding && columnHidingSave) {
+					localStorage.setItem(columnHidingSave, JSON.stringify(visibilityState));
 				}
 			},
 			state: {
@@ -431,7 +443,7 @@
 			</div>
 		{/if}
 
-		<div class="border rounded-md">
+		<div class="rounded-md border">
 			<Table.Root>
 				<Table.Header>
 					{#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
@@ -439,7 +451,7 @@
 							{#each headerGroup.headers as header (header.id)}
 								<Table.Head
 									style={`width: ${header.getSize()}px`}
-									class="relative border-r border-accent"
+									class="border-accent relative border-r"
 								>
 									{@const filter = (header.column.columnDef as ColDef<TData>).filter}
 									{@const accessorKey = (header.column.columnDef as ColDef<TData>).accessorKey}
@@ -524,7 +536,7 @@
 					{#if reloading}
 						<Table.Row>
 							<Table.Cell colspan={200} class="w-full">
-								<div class="flex justify-center mx-auto text-center">
+								<div class="mx-auto flex justify-center text-center">
 									<Loader width={150} height={150}></Loader>
 								</div>
 							</Table.Cell>
@@ -535,7 +547,7 @@
 								{#each row.getVisibleCells() as cell}
 									<Table.Cell
 										class={(cell.column.columnDef as ColDef<TData>).wordWrap
-											? 'whitespace-normal break-words'
+											? 'break-words whitespace-normal'
 											: ''}
 									>
 										<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
@@ -566,7 +578,7 @@
 				</Table.Body>
 			</Table.Root>
 			{#if paginationMode != DataTableActionMode.DISABLED || columnHiding}
-				<div class="flex w-full p-4 space-x-4 overflow-auto justify-evenly">
+				<div class="flex w-full justify-evenly space-x-4 overflow-auto p-4">
 					{#if paginationMode != DataTableActionMode.DISABLED}
 						<p class="w-full">
 							{m.page_number({

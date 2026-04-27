@@ -7,7 +7,7 @@ import (
 
 type TemplateBlockDTO struct {
 	ID                    uint                         `json:"id" binding:"required"`
-	Title                 string                       `json:"title" binding:"required"`
+	Title                 string                       `json:"title" binding:"required" validate:"min=1,max=100"`
 	ShowName              bool                         `json:"showName"`
 	DifficultyFrom        uint                         `json:"difficultyFrom" binding:"required"`
 	DifficultyTo          uint                         `json:"difficultyTo" binding:"required"`

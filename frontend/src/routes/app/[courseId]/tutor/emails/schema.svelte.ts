@@ -97,5 +97,6 @@ export const columns: ColDef<EmailMessageDTO>[] = $state([
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_email'
 });

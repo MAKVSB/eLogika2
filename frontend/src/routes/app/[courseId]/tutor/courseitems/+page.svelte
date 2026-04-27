@@ -87,7 +87,7 @@
 			true
 		);
 		return request.then(() => {
-			toast.success('Export succesfull');
+			toast.success(m.toast_success_export());
 		});
 	}
 </script>
@@ -99,7 +99,7 @@
 <div class="flex flex-col gap-8">
 	<div class="flex flex-col gap-4">
 		<div class="flex flex-row justify-between">
-			<h1 class="text-2xl">Course items:</h1>
+			<h1 class="text-2xl">{m.management_courseitem({ single: 'false' })}</h1>
 		</div>
 		<CourseItems canGroup={true} courseId={page.params.courseId} mode={StudyFormEnum.FULLTIME}
 		></CourseItems>

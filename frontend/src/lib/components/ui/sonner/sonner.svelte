@@ -8,6 +8,7 @@
 
 <div>
 	<Sonner
+		visibleToasts={10}
 		closeButton
 		duration={7000}
 		richColors

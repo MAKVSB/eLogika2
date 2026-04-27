@@ -4,6 +4,7 @@
 	import type { WithElementRef } from 'bits-ui';
 	import Tiptap from '../../tiptap/Tiptap.svelte';
 	import type { ErrorObject } from './types';
+	import type { FileIntentEnum } from '$lib/api_types';
 
 	// TODO cleanup
 	let {
@@ -25,9 +26,14 @@
 		required?: boolean;
 		error: string | ErrorObject;
 		disabled?: boolean;
+
 		enableFileUpload?: boolean;
 		enableFileLink?: boolean;
 		enabledExtensions?: string[];
+		courseId?: string;
+		fileUploadIntent?: FileIntentEnum;
+		fileUploadResourceId?: number | string;
+		filesToken: string;
 	} & WithElementRef<HTMLAttributes<HTMLElement>> = $props();
 </script>
 

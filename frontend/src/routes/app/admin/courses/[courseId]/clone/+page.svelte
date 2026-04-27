@@ -52,7 +52,7 @@
 
 		return request.then(() => {
 			invalidateAll();
-			toast.success('Saved succesfully');
+			toast.success(m.toast_success_saved());
 		});
 	}
 </script>

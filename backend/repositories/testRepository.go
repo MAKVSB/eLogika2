@@ -7,13 +7,64 @@ import (
 	"gorm.io/gorm"
 )
 
-type TestRepository struct{}
-
-func NewTestRepository() *TestRepository {
-	return &TestRepository{}
+type TestRepositoryI interface {
+	GetTestByID(
+		transaction *gorm.DB,
+		courseID uint,
+		testID uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+	) (*models.Test, *common.ErrorResponse)
+	GetTestInstanceByID(
+		dbRef *gorm.DB,
+		testInstanceID uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		isTutor bool,
+		courseItemID *uint,
+		participantID *uint,
+	) (*models.TestInstance, *common.ErrorResponse)
+	ListTests(
+		dbRef *gorm.DB,
+		courseID uint,
+		courseItemID uint,
+		termID *uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Test, int64, *common.ErrorResponse)
+	ListTestInstances(
+		dbRef *gorm.DB,
+		courseItemID uint,
+		termID *uint,
+		testID uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.TestInstance, int64, *common.ErrorResponse)
+	CheckNoInstanceActive(
+		dbRef *gorm.DB,
+		courseItemId uint,
+		userId uint,
+	) *common.ErrorResponse
+	CheckNoInstanceReady(
+		dbRef *gorm.DB,
+		courseItemId uint,
+		userId uint,
+	) *common.ErrorResponse
 }
 
-func (r *TestRepository) GetTestByID(
+type testRepository struct{}
+
+func NewTestRepository() TestRepositoryI {
+	return &testRepository{}
+}
+
+func (r *testRepository) GetTestByID(
 	transaction *gorm.DB,
 	courseID uint,
 	testID uint,
@@ -51,7 +102,7 @@ func (r *TestRepository) GetTestByID(
 	return test, nil
 }
 
-func (r *TestRepository) GetTestInstanceByID(
+func (r *testRepository) GetTestInstanceByID(
 	dbRef *gorm.DB,
 	testInstanceID uint,
 	userID uint,
@@ -95,6 +146,7 @@ func (r *TestRepository) GetTestInstanceByID(
 					Unscoped().
 					Joins("TestQuestion", dbRef.Unscoped()).
 					Joins("TestQuestion.Question", dbRef.Unscoped()).
+					Preload("TestQuestion.Question.ContentFiles").
 					Order("TestQuestion__order ASC")
 			}).
 			Preload("Questions.Answers", func(db *gorm.DB) *gorm.DB {
@@ -102,6 +154,8 @@ func (r *TestRepository) GetTestInstanceByID(
 					Unscoped().
 					Joins("TestQuestionAnswer", dbRef.Unscoped()).
 					Joins("TestQuestionAnswer.Answer", dbRef.Unscoped()).
+					Preload("TestQuestionAnswer.Answer.ContentFiles").
+					Preload("TestQuestionAnswer.Answer.ExplanationFiles").
 					Order("TestQuestionAnswer__order ASC")
 			}).
 			Preload("RecognizerFiles", func(db *gorm.DB) *gorm.DB {
@@ -138,7 +192,7 @@ func (r *TestRepository) GetTestInstanceByID(
 	return testInstance, nil
 }
 
-func (r *TestRepository) ListTests(
+func (r *testRepository) ListTests(
 	dbRef *gorm.DB,
 	courseID uint,
 	courseItemID uint,
@@ -193,7 +247,7 @@ func (r *TestRepository) ListTests(
 	return tests, totalCount, nil
 }
 
-func (r *TestRepository) ListTestInstances(
+func (r *testRepository) ListTestInstances(
 	dbRef *gorm.DB,
 	courseItemID uint,
 	termID *uint,
@@ -248,7 +302,7 @@ func (r *TestRepository) ListTestInstances(
 	return tests, totalCount, nil
 }
 
-func (r *TestRepository) CheckNoInstanceActive(
+func (r *testRepository) CheckNoInstanceActive(
 	dbRef *gorm.DB,
 	courseItemId uint,
 	userId uint,
@@ -276,7 +330,7 @@ func (r *TestRepository) CheckNoInstanceActive(
 	}
 }
 
-func (r *TestRepository) CheckNoInstanceReady(
+func (r *testRepository) CheckNoInstanceReady(
 	dbRef *gorm.DB,
 	courseItemId uint,
 	userId uint,

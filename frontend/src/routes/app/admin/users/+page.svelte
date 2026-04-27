@@ -4,6 +4,7 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import type { UserListItemDTO } from '$lib/api_types';
 	import { base } from '$app/paths';
+	import { m } from '$lib/paraglide/messages';
 
 	let { data } = $props();
 
@@ -21,9 +22,9 @@
 </script>
 
 <div class="flex flex-row justify-between">
-	<h1 class="mb-8 text-2xl">Admin user management</h1>
+	<h1 class="mb-8 text-2xl">{m.management_user({ single: 'false' })}</h1>
 	<div class="flex gap-2">
-		<Button href="{base}/app/admin/users/0">Add user</Button>
+		<Button href="{base}/app/admin/users/0">{m.user_add()}</Button>
 	</div>
 </div>
 <DataTable data={rowItems} {rowCount} {...tableConfig} />

@@ -51,7 +51,7 @@
 
 		return request.then((res) => {
 			setResult(res);
-			toast.success('Saved');
+			toast.success(m.toast_success_saved());
 		});
 	}
 </script>
@@ -72,7 +72,10 @@
 			<div class="flex flex-col gap-4 p-2">
 				<h3 class="text-2xl">{m.activity_instance_assignment()}</h3>
 				{#if staticResourceData.instanceData.assignmentDescription}
-					<TiptapRenderer jsonContent={staticResourceData.instanceData.assignmentDescription}
+					<TiptapRenderer
+						jsonContent={staticResourceData.instanceData.assignmentDescription}
+						courseId={page.params.courseId}
+						filesToken={staticResourceData.instanceData.filesToken}
 					></TiptapRenderer>
 				{:else}
 					{m.activity_instance_assignment_missing()}
@@ -80,7 +83,10 @@
 
 				{#if staticResourceData.instanceData.assignmentExpectedResult}
 					<h3 class="text-2xl">{m.activity_instance_expectation()}</h3>
-					<TiptapRenderer jsonContent={staticResourceData.instanceData.assignmentExpectedResult}
+					<TiptapRenderer
+						jsonContent={staticResourceData.instanceData.assignmentExpectedResult}
+						courseId={page.params.courseId}
+						filesToken={staticResourceData.instanceData.filesToken}
 					></TiptapRenderer>
 				{/if}
 				<h3 class="text-2xl">{m.activity_instance_submission()}</h3>
@@ -91,6 +97,8 @@
 					bind:value={form.fields.content}
 					error={form.errors.content}
 					disabled
+					courseId={page.params.courseId}
+					filesToken={staticResourceData?.instanceData.filesToken ?? ''}
 				></Form.Tiptap>
 				<Form.TextInput
 					title={m.activity_instance_points({

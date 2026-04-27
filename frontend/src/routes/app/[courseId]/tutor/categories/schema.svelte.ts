@@ -97,5 +97,6 @@ export const columns: ColDef<CategoryListItemDTO>[] = $state([
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_categories'
 });

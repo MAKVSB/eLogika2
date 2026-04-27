@@ -1,7 +1,10 @@
 package repositories
 
-type InbusRepository struct{}
+type InbusRepositoryI interface {
+}
 
-func NewInbusRepository() *InbusRepository {
-	return &InbusRepository{}
+type inbusRepository struct{}
+
+func NewInbusRepository() InbusRepositoryI {
+	return &inbusRepository{}
 }

@@ -29,6 +29,7 @@ func ConvertCodeToImage(dbRef *gorm.DB, code string) (string, int64, error) {
 	\usepackage{color,soul}
 	\newcolumntype{P}[1]{>{\vspace{6pt}\arraybackslash}m{#1}<{\vspace{6pt}}}
 
+	\DeclareUnicodeCharacter{200B}{{\kern 0pt}}
 	\begin{document}
 	%s
 	\end{document}

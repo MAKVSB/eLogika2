@@ -13,6 +13,8 @@
 	import { onMount } from 'svelte';
 	import { API } from '$lib/services/api.svelte';
 	import { dev } from '$app/environment';
+	import { shouldLogout } from '$lib/maintenance.svelte';
+	import { UserTypeEnum } from '$lib/api_types';
 
 	let { children } = $props();
 
@@ -25,9 +27,6 @@
 	// Internal user tracking
 	let lastTrackedPath = '';
 	afterNavigate(() => {
-		if (dev) {
-			console.log('initializing trace tracking');
-		}
 		const currentPath = page.url.origin + page.url.pathname;
 
 		// Only send the request if the base path has actually changed
@@ -49,6 +48,14 @@
 		}
 		return;
 	});
+
+	setInterval(async () => {
+		if (GlobalState.loggedUser) {
+			if (GlobalState.loggedUser.type != UserTypeEnum.ADMIN && (await shouldLogout())) {
+				API.logout();
+			}
+		}
+	}, 10000);
 </script>
 
 <ModeWatcher />

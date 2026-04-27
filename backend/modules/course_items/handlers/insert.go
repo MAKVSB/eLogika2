@@ -1,15 +1,13 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_items/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
@@ -41,18 +39,18 @@ type TestDetailCourseItemInsertRequest struct {
 
 // @Description Request to insert new course item
 type CourseItemInsertRequest struct {
-	Name              string                      `json:"name"`                         // Name
-	Type              enums.CourseItemTypeEnum    `json:"type"`                         // Type of item
-	PointsMin         uint                        `json:"pointsMin"`                    // Minimum number of points to pass
-	PointsMax         uint                        `json:"pointsMax"`                    // Maximum number of points
-	Mandatory         bool                        `json:"mandatory"`                    // Passing is mandatory
-	StudyForm         enums.StudyFormEnum         `json:"studyForm"`                    // Study form (allows only students of the same type to join)
-	MaxAttempts       uint                        `json:"maxAttempts"`                  // Maximum attempts to sign up to this item
-	AllowNegative     bool                        `json:"allowNegative"`                // Allow passing negative points outside of this item
-	ParentID          *uint                       `json:"parentId" validate:"optional"` // Id of parent group object
-	EvaluateByAttempt enums.EvaluateByAttemptEnum `json:"evaluateByAttempt"`            // Evaluation mode
-	IncludeInResults  bool                        `json:"includeInResults"`             // Include in overall results
-	ManagedBy         enums.CourseUserRoleEnum    `json:"managedBy"`                    // Item managed by
+	Name              string                      `json:"name" validate:"min=1,max=100"` // Name
+	Type              enums.CourseItemTypeEnum    `json:"type"`                          // Type of item
+	PointsMin         uint                        `json:"pointsMin"`                     // Minimum number of points to pass
+	PointsMax         uint                        `json:"pointsMax"`                     // Maximum number of points
+	Mandatory         bool                        `json:"mandatory"`                     // Passing is mandatory
+	StudyForm         enums.StudyFormEnum         `json:"studyForm"`                     // Study form (allows only students of the same type to join)
+	MaxAttempts       uint                        `json:"maxAttempts"`                   // Maximum attempts to sign up to this item
+	AllowNegative     bool                        `json:"allowNegative"`                 // Allow passing negative points outside of this item
+	ParentID          *uint                       `json:"parentId" validate:"optional"`  // Id of parent group object
+	EvaluateByAttempt enums.EvaluateByAttemptEnum `json:"evaluateByAttempt"`             // Evaluation mode
+	IncludeInResults  bool                        `json:"includeInResults"`              // Include in overall results
+	ManagedBy         enums.CourseUserRoleEnum    `json:"managedBy"`                     // Item managed by
 
 	ActivityDetail *ActivityDetailCourseItemInsertRequest `json:"activityDetail" validate:"optional"` // Additional data for type ACTIVITY (homework, project, ...)
 	TestDetail     *TestDetailCourseItemInsertRequest     `json:"testDetail" validate:"optional"`     // Additional data for type TEST
@@ -77,7 +75,7 @@ type CourseItemInsertResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/items [post]
-func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Insert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -91,10 +89,6 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin, garant, or tutor
 	if userRole != enums.CourseUserRoleGarant && userRole != enums.CourseUserRoleTutor {
 		return &common.ErrorResponse{
@@ -146,7 +140,7 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		PointsMax:         reqData.PointsMax,
 		Mandatory:         reqData.Mandatory,
 		ManagedBy:         reqData.ManagedBy,
-		CreatedById:       userData.ID,
+		CreatedByID:       userData.ID,
 		CreatedByRole:     userRole,
 		StudyForm:         reqData.StudyForm,
 		MaxAttempts:       reqData.MaxAttempts,
@@ -246,14 +240,24 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		return err
 	}
 
-	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	courseItem, err = courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, courseItem.ID, userData.ID, userRole, nil, true, nil)
+	courseItem, err = app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, courseItem.ID, userData.ID, userRole, nil, true, nil)
+	if err != nil {
+		return err
+	}
+
+	var filesList []*models.File
+	if courseItem.ActivityDetail != nil {
+		filesList = append(filesList, courseItem.ActivityDetail.DescriptionFiles...)
+		filesList = append(filesList, courseItem.ActivityDetail.ExpectedResultFiles...)
+	}
+
+	filesToken, err := utils.GetFilesToken(c, userData.ID, filesList)
 	if err != nil {
 		return err
 	}
 
 	c.JSON(200, CourseItemInsertResponse{
-		Data: dtos.CourseItemDTO{}.From(courseItem),
+		Data: dtos.CourseItemDTO{}.From(courseItem, filesToken),
 	})
 
 	return nil

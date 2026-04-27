@@ -9,27 +9,27 @@ import (
 type CourseItemResult struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
-	Version   uint           ``
+	Version   uint           `gorm:"notnull"`
 
-	StudentID    uint  ``
-	CourseItemID uint  ``
-	TermID       uint  ``
+	StudentID    uint  `gorm:"notnull"`
+	CourseItemID uint  `gorm:"notnull"`
+	TermID       uint  `gorm:"notnull"`
 	UpdatedByID  *uint ``
 
 	TestInstanceID     *uint `` // If is a result of test. Will contain test reference
 	ActivityInstanceID *uint `` // If is a result of activity. Will contain test reference
 
-	PointsTotal       float64   ``
-	Points            float64   ``
-	BonusPoints       float64   ``
-	BonusPointsReason string    ``
-	AutoBonusPoints   float64   ``
-	Final             bool      `` // Result is not waiting for manual intervention
-	Selected          bool      `` // Result is selected as active
-	TargetTime        time.Time ``
+	PointsTotal       float64   `gorm:"notnull"`
+	Points            float64   `gorm:"notnull"`
+	BonusPoints       float64   `gorm:"notnull"`
+	BonusPointsReason string    `gorm:"notnull"`
+	AutoBonusPoints   float64   `gorm:"notnull"`
+	Final             bool      `gorm:"notnull"` // Result is not waiting for manual intervention
+	Selected          bool      `gorm:"notnull"` // Result is selected as active
+	TargetTime        time.Time `gorm:"notnull"`
 
 	CourseItem *CourseItem ``
 	Term       *Term       ``

@@ -23,7 +23,7 @@
 </script>
 
 <div class="flex flex-row justify-between">
-	<h1 class="mb-8 text-2xl">Categories management</h1>
+	<h1 class="mb-8 text-2xl">{m.management_category({ single: 'false' })}</h1>
 	<div class="flex gap-2">
 		<Button href="{base}/app/{page.params.courseId}/tutor/categories/0">{m.category_add()}</Button>
 	</div>

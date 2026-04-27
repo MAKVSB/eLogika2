@@ -11,25 +11,25 @@ import (
 type Question struct {
 	CommonModel
 	ID          uint           `gorm:"primarykey"`
-	CreatedAt   time.Time      ``
-	CreatedByID uint           ``
-	UpdatedAt   time.Time      `gorm:"autoUpdateTime"`
-	UpdatedByID uint           ``
+	CreatedAt   time.Time      `gorm:"notnull"`
+	CreatedByID uint           `gorm:"notnull"`
+	UpdatedAt   time.Time      `gorm:"autoUpdateTime;notnull"`
+	UpdatedByID uint           `gorm:"notnull"`
 	DeletedAt   gorm.DeletedAt ``
-	Version     uint           ``
+	Version     uint           `gorm:"notnull"`
 
-	QuestionGroupID    uint                     ``                                           // Question origin tracking
-	Title              string                   ``                                           // Title of the question
+	QuestionGroupID    uint                     `gorm:"notnull"`                             // Question origin tracking
+	Title              string                   `gorm:"notnull;size:100"`                    // Title of the question
 	Content            *TipTapContent           `gorm:"serializer:json;type:varbinary(max)"` // The text of the answer
 	ContentFiles       []*File                  `gorm:"many2many:question_content_files;"`   // Files related to content
-	TimeToRead         int                      ``                                           // Time to read the question
-	TimeToProcess      int                      ``                                           // Time to common solution (building a graph or similar)
-	QuestionType       enums.QuestionTypeEnum   ``                                           // Type of the question
-	QuestionFormat     enums.QuestionFormatEnum ``                                           // Format of the question
-	IncludeAnswerSpace bool                     ``                                           // Defines if a box of empty space should be included after open question
-	ManagedBy          enums.CourseUserRoleEnum ``                                           // Role of user who manages it
-	Active             bool                     ``                                           // If the question can be picked during test generation
-	AnswerCount        uint                     ``
+	TimeToRead         int                      `gorm:"notnull"`                             // Time to read the question
+	TimeToProcess      int                      `gorm:"notnull"`                             // Time to common solution (building a graph or similar)
+	QuestionType       enums.QuestionTypeEnum   `gorm:"notnull;size:10"`                     // Type of the question
+	QuestionFormat     enums.QuestionFormatEnum `gorm:"notnull:size:5"`                      // Format of the question
+	IncludeAnswerSpace bool                     `gorm:"notnull"`                             // Defines if a box of empty space should be included after open question
+	ManagedBy          enums.CourseUserRoleEnum `gorm:"notnull;size:10"`                     // Role of user who manages it
+	Active             bool                     `gorm:"notnull"`                             // If the question can be picked during test generation
+	AnswerCount        uint                     `gorm:"notnull"`
 
 	QuestionGroup *QuestionGroup   ``
 	Answers       []QuestionAnswer ``

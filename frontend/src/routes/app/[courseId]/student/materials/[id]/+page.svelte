@@ -2,6 +2,7 @@
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 	import TiptapRenderer from '$lib/components/tiptap-renderer/tiptap-renderer.svelte';
 	import { m } from '$lib/paraglide/messages.js';
+	import { page } from '$app/state';
 
 	let { data } = $props();
 </script>
@@ -30,7 +31,11 @@
 		{/if}
 
 		<h1 class="text-2xl">{m.chapter_content()}</h1>
-		<TiptapRenderer jsonContent={chapter.data.content}></TiptapRenderer>
+		<TiptapRenderer
+			jsonContent={chapter.data.content}
+			courseId={page.params.chapterId}
+			filesToken={chapter.data.filesToken}
+		></TiptapRenderer>
 	{:else}
 		{m.study_materials_invisible()}
 	{/if}

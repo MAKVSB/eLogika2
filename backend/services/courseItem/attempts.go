@@ -1,6 +1,7 @@
 package services_course_item
 
 import (
+	"errors"
 	"fmt"
 	"math"
 
@@ -11,13 +12,13 @@ import (
 )
 
 // Another special case where first is non-critical error value and second is critical error
-func (r *CourseItemService) GetAttemptsLeft(
+func (r *courseItemService) GetAttemptsLeft(
 	dbRef *gorm.DB,
 	courseId uint,
 	courseItemId uint,
 	studentId uint,
 	term *models.Term, // Optional if want to check remaining for concrete term
-) (int, *common.ErrorResponse, *common.ErrorResponse) {
+) (int, error, *common.ErrorResponse) {
 	rootFilters := func(db *gorm.DB) *gorm.DB {
 		return db.Preload("Results", func(db *gorm.DB) *gorm.DB {
 			return db.
@@ -43,21 +44,11 @@ func (r *CourseItemService) GetAttemptsLeft(
 	if len(errResources) == 0 {
 		return attemptsLeft, nil, nil
 	} else {
-		return attemptsLeft, &common.ErrorResponse{
-			Code:    0,
-			Message: "Not enough attempts",
-			Resources: []common.ErrorResources{
-				{
-					ResourceType: "course_item",
-					ResourceID:   courseItem.ID,
-					ResourceData: courseItem.Name,
-				},
-			},
-		}, nil
+		return attemptsLeft, errors.New("Not enough attempts"), nil
 	}
 }
 
-func (r *CourseItemService) checkFreeAttemptsRecursive(
+func (r *courseItemService) checkFreeAttemptsRecursive(
 	courseItem *models.CourseItem,
 ) (int, []common.ErrorResources) {
 	switch courseItem.Type {
@@ -91,7 +82,7 @@ func (r *CourseItemService) checkFreeAttemptsRecursive(
 	}
 }
 
-func (r *CourseItemService) countTermRelatedResults(
+func (r *courseItemService) countTermRelatedResults(
 	courseItem *models.CourseItem,
 	termId uint,
 ) int {

@@ -1,14 +1,13 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/categories/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -16,9 +15,9 @@ import (
 
 // @Description Request to insert new category
 type CategoryInsertRequest struct {
-	Name      string         `json:"name" binding:"required"`      // Name of the category
-	Steps     []dtos.StepDTO `json:"steps"`                        // All steps for this category
-	ChapterID uint           `json:"chapterId" binding:"required"` // Chapter data
+	Name      string         `json:"name" binding:"required" validate:"min=1,max=100"` // Name of the category
+	Steps     []dtos.StepDTO `json:"steps"`                                            // All steps for this category
+	ChapterID uint           `json:"chapterId" binding:"required"`                     // Chapter data
 }
 
 // @Description Newly created category
@@ -39,7 +38,7 @@ type CategoryInsertResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/categories [post]
-func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Insert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -53,10 +52,6 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin or garant
 	if userRole != enums.CourseUserRoleAdmin && userRole != enums.CourseUserRoleGarant {
 		return &common.ErrorResponse{
@@ -82,20 +77,11 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 
 		// sync steps
-		for _, step := range reqData.Steps {
-			if !step.Deleted {
-				stepData := models.Step{
-					ID:         0,
-					CategoryID: category.ID,
-					Name:       step.Name,
-					Difficulty: step.Difficulty,
-				}
-				if err := tx.Save(&stepData).Error; err != nil {
-					return &common.ErrorResponse{
-						Code:    500,
-						Message: "Failed to create step",
-					}
-				}
+		_, err := app.CategorySrv.SyncSteps(tx, category, reqData.Steps)
+		if err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to create steps",
 			}
 		}
 
@@ -105,8 +91,7 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		return err
 	}
 
-	categoryRepo := repositories.CategoryRepository{}
-	category, err = categoryRepo.GetCategoryByID(initializers.DB, params.CourseID, category.ID, nil)
+	category, err = app.CategoryRepo.GetCategoryByID(initializers.DB, params.CourseID, category.ID, nil)
 	if err != nil {
 		return err
 	}

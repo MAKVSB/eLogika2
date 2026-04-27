@@ -21,7 +21,7 @@
 	import { TipTapDefaultContent } from '$lib/constants';
 	import type { ErrorObject } from '$lib/components/ui/form/types';
 	import CourseItems from '../CourseItems/CourseItems.svelte';
-	import { CourseItemInsertRequestSchema } from '$lib/schemas';
+	import { CourseItemInsertRequestSchema, CourseItemUpdateRequestSchema } from '$lib/schemas';
 	import TestItem from './TestItem.svelte';
 	import ActivityItem from './ActivityItem.svelte';
 	import GroupItem from './GroupItem.svelte';
@@ -29,6 +29,7 @@
 	import { deepMerge, enumToOptions } from '$lib/utils';
 	import { m } from '$lib/paraglide/messages';
 	import { globalConfig } from 'zod/v4/core';
+	import { z } from 'zod/v4';
 
 	let courseId = $derived<string>(page.params.courseId);
 	let itemId = $derived<string>(page.params.itemId);
@@ -139,7 +140,15 @@
 		}
 		return formData;
 	}
-	let form = $state(Form.createForm(CourseItemInsertRequestSchema, defaultFormData()));
+	let form = $state(
+		Form.createForm(
+			z.object({
+				...CourseItemInsertRequestSchema.shape,
+				...CourseItemUpdateRequestSchema.shape
+			}),
+			defaultFormData()
+		)
+	);
 
 	function setResult(
 		res: CourseItemGetByIdResponse | CourseItemInsertResponse | CourseItemUpdateResponse
@@ -180,9 +189,9 @@
 		return request.then((res) => {
 			setResult(res);
 			if (data.creating) {
-				toast.success('Created succesfully');
+				toast.success(m.toast_success_created());
 			} else {
-				toast.success('Saved succesfully');
+				toast.success(m.toast_success_saved());
 			}
 		});
 	}
@@ -195,14 +204,6 @@
 	{#await data.courseItem}
 		<Pageloader></Pageloader>
 	{:then staticResourceData}
-		<div class="flex flex-row justify-between">
-			<h1 class="mb-8 text-2xl">
-				Course item management:
-				<b>
-					{staticResourceData?.data?.name ?? 'New course item'}
-				</b>
-			</h1>
-		</div>
 		<Form.Root
 			bind:form
 			onsubmit={handleSubmit}
@@ -316,6 +317,8 @@
 						bind:fields={form.fields.activityDetail}
 						errors={(form.errors.activityDetail ?? {}) as ErrorObject}
 						disabled={!isEditable}
+						{courseId}
+						filesToken={staticResourceData?.data.filesToken ?? ''}
 					></ActivityItem>
 				{:else if form.fields.groupDetail && form.fields.type == CourseItemTypeEnum.GROUP}
 					<GroupItem

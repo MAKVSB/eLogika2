@@ -28,7 +28,7 @@ func (m TestInstanceListItemDTO) From(d *models.TestInstance) TestInstanceListIt
 		StartedAt:   d.StartedAt,
 		EndedAt:     d.EndedAt,
 		Participant: TestParticipantDTO{}.From(d.Participant),
-		Points:      d.Result.Points,
+		Points:      d.Result.PointsTotal,
 		Final:       d.Result.Final,
 	}
 

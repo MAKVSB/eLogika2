@@ -95,5 +95,6 @@ export const tableConfig: TableConfig = $state({
 	searchParam,
 	paginationMode: DataTableActionMode.DISABLED,
 	sortingMode: DataTableActionMode.FRONTEND,
-	filterMode: DataTableActionMode.FRONTEND
+	filterMode: DataTableActionMode.FRONTEND,
+	columnHidingSave: 'listing_classes_tutorview'
 });

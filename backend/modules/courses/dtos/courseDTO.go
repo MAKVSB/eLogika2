@@ -18,9 +18,10 @@ type CourseDTO struct {
 	PointsMin     float64                    `json:"pointsMin"`
 	PointsMax     float64                    `json:"pointsMax"`
 	ImportOptions models.CourseImportOptions `json:"importOptions"`
+	FilesToken    string                     `json:"filesToken"`
 }
 
-func (m CourseDTO) From(d *models.Course) CourseDTO {
+func (m CourseDTO) From(d *models.Course, filesToken string) CourseDTO {
 	dto := CourseDTO{
 		ID:      d.ID,
 		Version: d.Version,
@@ -34,6 +35,7 @@ func (m CourseDTO) From(d *models.Course) CourseDTO {
 		PointsMin:     d.PointsMin,
 		PointsMax:     d.PointsMax,
 		ImportOptions: d.ImportOptions,
+		FilesToken:    filesToken,
 	}
 
 	return dto

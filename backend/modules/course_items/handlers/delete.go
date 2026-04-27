@@ -1,12 +1,11 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -29,7 +28,7 @@ type CourseItemDeleteResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/items [put]
-func Delete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Delete(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -44,10 +43,6 @@ func Delete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin, garant, or tutor
 	if userRole != enums.CourseUserRoleGarant && userRole != enums.CourseUserRoleTutor {
 		return &common.ErrorResponse{
@@ -56,13 +51,11 @@ func Delete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 	}
 
-	courseItemService := services_course_item.CourseItemService{}
-
 	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 		modifier := func(db *gorm.DB) *gorm.DB {
 			return db.Preload("Children").Preload("Terms")
 		}
-		courseItem, err := courseItemService.GetCourseItemByID(tx, params.CourseID, params.CourseItemID, userData.ID, userRole, &modifier, false, nil)
+		courseItem, err := app.CourseItemSrv.GetCourseItemByID(tx, params.CourseID, params.CourseItemID, userData.ID, userRole, &modifier, false, nil)
 		if err != nil {
 			return err
 		}

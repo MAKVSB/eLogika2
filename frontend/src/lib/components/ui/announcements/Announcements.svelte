@@ -26,7 +26,12 @@
 
 	function isHidden(a: CourseAnnouncementDTO) {
 		return closedAnnouncements.value.find((v) => {
-			return courseId == v.courseId && a.id == v.announcementId && v.updatedAt == String(a.updatedAt) && v.userId == userId
+			return (
+				courseId == v.courseId &&
+				a.id == v.announcementId &&
+				v.updatedAt == String(a.updatedAt) &&
+				v.userId == userId
+			);
 		});
 	}
 
@@ -35,7 +40,7 @@
 			courseId: courseId,
 			updatedAt: String(a.updatedAt),
 			announcementId: a.id,
-			userId: userId,
+			userId: userId
 		});
 	}
 </script>
@@ -50,7 +55,8 @@
 			<Alert.Title>{a.title}</Alert.Title>
 			{#if a.content}
 				<Alert.Description>
-					<TiptapRenderer jsonContent={a.content}></TiptapRenderer>
+					<TiptapRenderer jsonContent={a.content} {courseId} filesToken={a.filesToken}
+					></TiptapRenderer>
 				</Alert.Description>
 			{/if}
 

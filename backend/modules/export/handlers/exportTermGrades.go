@@ -5,15 +5,12 @@ import (
 	"strings"
 	"time"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -36,7 +33,7 @@ type TermGradeExportRequest struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/export/grades [post]
-func ExportTermGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ExportTermGrades(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -49,16 +46,8 @@ func ExportTermGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 	}
 
 	// TODO validate from here
-
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	courseItemService := services_course_item.CourseItemService{}
-
 	for _, courseItemID := range reqData.CourseItemIDs {
-		courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, courseItemID, userData.ID, userRole, nil, false, nil)
+		courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, courseItemID, userData.ID, userRole, nil, false, nil)
 		if err != nil {
 			return err
 		}
@@ -73,13 +62,12 @@ func ExportTermGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 
 	var users []*models.User
 
-	termService := services.NewTermService(repositories.NewTermRepository())
 	modifier := func(db *gorm.DB) *gorm.DB {
 		return db.
 			Order("\"User\".family_name")
 	}
 
-	joinedStudents, _, err := termService.ListJoinedStudents(initializers.DB, reqData.TermID, userData.ID, userRole, &modifier, false, nil, false, false, false)
+	joinedStudents, _, err := app.TermSrv.ListJoinedStudents(initializers.DB, reqData.TermID, userData.ID, userRole, &modifier, false, nil, false, false, false)
 	if err != nil {
 		return err
 	}
@@ -102,7 +90,7 @@ func ExportTermGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 
 	// Convert to DTOs
 	for _, u := range users {
-		test, err := courseItemService.PickResults(initializers.DB, params.CourseID, u.ID, &reqData.TermID, nil)
+		test, err := app.CourseItemSrv.PickResults(initializers.DB, params.CourseID, u.ID, &reqData.TermID, nil)
 		if err != nil {
 			return err
 		}

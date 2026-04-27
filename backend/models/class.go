@@ -14,21 +14,21 @@ type ClassImportOptions struct {
 type Class struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
-	Version   uint           ``
+	Version   uint           `gorm:"notnull"`
 
-	CourseID      uint                 ``
-	Name          string               ``
-	Room          string               ``
-	Type          enums.ClassTypeEnum  ``
-	StudyForm     enums.StudyFormEnum  ``
-	TimeFrom      string               ``
-	TimeTo        string               ``
-	Day           enums.WeekDayEnum    ``
-	WeekParity    enums.WeekParityEnum ``
-	StudentLimit  uint                 ``
+	CourseID      uint                 `gorm:"notnull"`
+	Name          string               `gorm:"notnull;size:30"`
+	Room          string               `gorm:"notnull;size:30"`
+	Type          enums.ClassTypeEnum  `gorm:"notnull;size:2"`
+	StudyForm     enums.StudyFormEnum  `gorm:"notnull;size:10"`
+	TimeFrom      string               `gorm:"notnull;size:10"`
+	TimeTo        string               `gorm:"notnull;size:10"`
+	Day           enums.WeekDayEnum    `gorm:"notnull;size:10"`
+	WeekParity    enums.WeekParityEnum `gorm:"notnull;size:7"`
+	StudentLimit  uint                 `gorm:"notnull"`
 	ImportOptions ClassImportOptions   `gorm:"serializer:json"`
 
 	Course   *Course        ``

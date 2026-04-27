@@ -14,15 +14,16 @@ type SupportTicketDTO struct {
 	UpdatedBy *UserDTO  `json:"updatedBy"`
 
 	// Real content
-	Name     string                    `json:"name"`
-	Content  *models.TipTapContent     `json:"content"`
-	Solved   bool                      `json:"solved"`
-	Comments []SupportTicketCommentDTO `json:"comments"`
-	URL      string                    `json:"url"`
-	Editable bool                      `json:"editable"`
+	Name       string                    `json:"name"`
+	Content    *models.TipTapContent     `json:"content"`
+	Solved     bool                      `json:"solved"`
+	Comments   []SupportTicketCommentDTO `json:"comments"`
+	URL        string                    `json:"url"`
+	Editable   bool                      `json:"editable"`
+	FilesToken string                    `json:"filesToken"`
 }
 
-func (m SupportTicketDTO) From(d *models.SupportTicket, editable bool) SupportTicketDTO {
+func (m SupportTicketDTO) From(d *models.SupportTicket, filesToken string, editable bool) SupportTicketDTO {
 	dto := SupportTicketDTO{
 		ID:        d.ID,
 		CreatedAt: d.CreatedAt,
@@ -30,12 +31,13 @@ func (m SupportTicketDTO) From(d *models.SupportTicket, editable bool) SupportTi
 		UpdatedAt: d.UpdatedAt,
 
 		// Real content
-		Name:     d.Name,
-		Content:  d.Content,
-		Solved:   d.Solved,
-		URL:      d.URL,
-		Comments: make([]SupportTicketCommentDTO, len(d.Comments)),
-		Editable: editable,
+		Name:       d.Name,
+		Content:    d.Content,
+		Solved:     d.Solved,
+		URL:        d.URL,
+		Comments:   make([]SupportTicketCommentDTO, len(d.Comments)),
+		Editable:   editable,
+		FilesToken: filesToken,
 	}
 
 	if d.UpdatedBy != nil {

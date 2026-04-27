@@ -36,7 +36,7 @@ func (m StudentCourseItemResultDTO) From(d *models.CourseItemResult) StudentCour
 		TestInstanceID:     d.TestInstanceID,
 		ActivityInstanceID: d.ActivityInstanceID,
 		InstanceStartTime:  d.CreatedAt,
-		Points:             d.Points,
+		Points:             d.PointsTotal,
 		Final:              d.Final,
 		Selected:           d.Selected,
 		TermName:           d.Term.Name,

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -26,41 +27,46 @@ type UserGetByIdResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/users/{userId} [get]
-func GetByID(c *gin.Context, userData authdtos.LoggedUserDTO) {
+func GetByID(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
-			UserID uint `uri:"userId" binding:"required"`
+			UserID *uint `uri:"userId"`
 		},
 		any,
 	](c)
 	if err != nil {
-		c.AbortWithStatusJSON(err.Code, err)
-		return
+		return err
 	}
 
 	// TODO validate from here
+	updatingUser := userData.ID
 
 	// check permissions
-	if userData.Type != enums.UserTypeAdmin && params.UserID != userData.ID {
-		c.JSON(403, common.ErrorResponse{
+	if userData.Type == enums.UserTypeAdmin {
+		if params.UserID != nil {
+			updatingUser = *params.UserID
+		}
+	} else {
+		return &common.ErrorResponse{
+			Code:    403,
 			Message: "Not enough permissions",
-		})
-		return
+		}
 	}
 
 	var user models.User
 	if err := initializers.DB.
 		Preload("UserCourses").
 		Preload("UserCourses.Course").
-		First(&user, params.UserID).Error; err != nil {
-		c.AbortWithStatusJSON(404, common.ErrorResponse{
+		First(&user, updatingUser).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    404,
 			Message: "Failed to fetch user",
-		})
-		return
+		}
 	}
 
 	c.JSON(200, UserGetByIdResponse{
 		Data: dtos.UserDTO{}.From(&user),
 	})
+	return nil
 }

@@ -23,6 +23,9 @@ func PrintTermJoined(
 \usepackage{geometry} % Jen pro ukázku, aby se toho vešlo víc na stránku
 \geometry{margin=2cm}
 
+\DeclareUnicodeCharacter{200B}{{\kern 0pt}}
+\setlength{\parindent}{0pt} 
+\setlength{\parskip}{1em} 
 \begin{document}
 {`
 

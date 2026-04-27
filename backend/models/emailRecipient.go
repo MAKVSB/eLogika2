@@ -17,13 +17,13 @@ type EmailRecipient struct {
 	CreatedAt time.Time ``
 	UpdatedAt time.Time `gorm:"autoUpdateTime"`
 
-	MessageID    uint                       `gorm:"not null"`
-	RecipientID  uint                       ``
-	EmailAddress string                     ``
-	Status       enums.EmailQueueStatusEnum `gorm:"default:'PENDING';index"` // pending, processing, sent, failed
+	MessageID    uint                       `gorm:"notnull"`
+	RecipientID  uint                       `gorm:"notnull"`
+	EmailAddress string                     `gorm:"notnull;size:50"`
+	Status       enums.EmailQueueStatusEnum `gorm:"default:'PENDING';index;notnull;size:12"`
 
 	LastSendAttempt *time.Time            `gorm:"index"`
-	RetryCount      int                   `gorm:"default:0"`
+	RetryCount      int                   `gorm:"default:0;notnull"`
 	EventLog        []EmailRecipientEvent `gorm:"serializer:json"`
 
 	Message   *EmailMessage ``

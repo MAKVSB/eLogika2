@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
@@ -27,7 +27,7 @@ type EmailCreatorResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/emails/{courseId} [get]
-func Creator(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Creator(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -43,21 +43,6 @@ func Creator(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cou
 	}
 
 	// TODO validate from here
-
-	// Check role validity
-	if params.CourseID == nil {
-		if userData.Type != enums.UserTypeAdmin {
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "Not enough permissions",
-			}
-		}
-	} else {
-		if err := auth.GetClaimCourseRole(userData, *params.CourseID, userRole); err != nil {
-			return err
-		}
-	}
-
 	if userRole == enums.CourseUserRoleStudent {
 		return &common.ErrorResponse{
 			Code:    403,

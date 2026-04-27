@@ -3,14 +3,11 @@ package handlers
 import (
 	"fmt"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -37,7 +34,7 @@ type TermsLeaveRequest struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/terms/{termId} [delete]
-func UserLeave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func UserLeave(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -51,22 +48,13 @@ func UserLeave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.C
 		return err
 	}
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
 	// TODO validate from here
-
-	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	termSrv := services.NewTermService(repositories.NewTermRepository())
-
 	// If elevated role, check permissions for courseItem
 	var joinUserId uint
 	bypassChecks := false
 	switch userRole {
 	case enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant, enums.CourseUserRoleTutor:
-		courseItem, err := courseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
+		courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
 		if err != nil {
 			return err
 		}
@@ -93,18 +81,18 @@ func UserLeave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.C
 	}
 
 	// Get joined metadata
-	joinRecord, err := termSrv.GetJoinedStudents(initializers.DB, params.TermID, joinUserId)
+	joinRecord, err := app.TermSrv.GetJoinedStudents(initializers.DB, params.TermID, joinUserId)
 	if err != nil {
 		return err
 	}
 
 	// Get term and check if able to join/leave
-	term, err := termSrv.GetTermByID(initializers.DB, params.CourseID, params.CourseItemID, params.TermID, joinUserId, enums.CourseUserRoleAdmin, nil, false, nil)
+	term, err := app.TermSrv.GetTermByID(initializers.DB, params.CourseID, params.CourseItemID, params.TermID, joinUserId, enums.CourseUserRoleAdmin, nil, false, nil)
 	if err != nil {
 		return err
 	}
 
-	canLeaveErr, canLeaveErrCritical := termSrv.CanLeave(initializers.DB, joinRecord, term, joinUserId, userRole)
+	canLeaveErr, canLeaveErrCritical := app.TermSrv.CanLeave(initializers.DB, joinRecord, term, joinUserId, userRole)
 	if canLeaveErrCritical != nil {
 		return canLeaveErrCritical
 	}
@@ -141,7 +129,7 @@ func UserLeave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.C
 			}
 		}
 
-		if err := courseItemSrv.RepickAllResults(tx, params.CourseID, joinUserId); err != nil {
+		if err := app.CourseItemSrv.RepickAllResults(tx, params.CourseID, joinUserId); err != nil {
 			return err
 		}
 		return nil

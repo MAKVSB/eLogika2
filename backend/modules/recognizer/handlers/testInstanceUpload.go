@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -17,9 +17,6 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/recognizer/helpers"
 	testHelpers "elogika.vsb.cz/backend/modules/tests/helpers"
-	"elogika.vsb.cz/backend/repositories"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
-	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -53,7 +50,7 @@ type RecognizerTestSaveResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/recognizer/test [POST]
-func RecognizerTestSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func RecognizerTestSave(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// TODO validate from here
 
 	// 1. Get the JSON metadata string from a form field
@@ -98,10 +95,6 @@ func RecognizerTestSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 			}
 		}
 
-		// Check role validity
-		if err := auth.GetClaimCourseRole(userData, testIdentifierData.CourseID, userRole); err != nil {
-			return err
-		}
 		var courseItem *models.CourseItem
 		// Check if tutor/garant can view/modify courseItem
 		switch userRole {
@@ -256,8 +249,7 @@ func RecognizerTestSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 				}
 			}
 
-			testService := services_test.NewTestService(repositories.NewTestRepository())
-			err = testService.EvaluateInstance(tx, instanceData.ID, &userData.ID, true)
+			newInstance, pointsBefore, err := app.TestSrv.EvaluateInstance(tx, instanceData.ID, &userData.ID, true)
 			if err != nil {
 				return &common.ErrorResponse{
 					Code:    500,
@@ -266,8 +258,31 @@ func RecognizerTestSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 				}
 			}
 
-			courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-			err = courseItemService.RepickAllResults(tx, testIdentifierData.CourseID, instanceData.ParticipantID)
+			// #region Notification
+			pointsAfter := newInstance.Result.Points + newInstance.Result.BonusPoints
+			if pointsAfter != pointsBefore {
+				course, err := app.CourseSrv.GetCourseByID(initializers.DB, newInstance.Test.CourseID, userData.ID, userRole, nil, false, nil)
+				if err != nil {
+					return err
+				}
+
+				notification, _ := models.CreateNotification(
+					userData.ID,
+					enums.NotificationEventGradeChanged,
+					enums.NotificationEventGradeChangedData{
+						TutorName:      userData.FullName(),
+						CourseID:       newInstance.Test.CourseID,
+						CourseName:     course.Name,
+						CourseItemName: courseItem.Name,
+						TermName:       newInstance.Term.Name,
+						Result:         pointsAfter,
+					},
+				)
+				_ = app.NotificationSrv.SendNotificationAsync(initializers.DB, notification)
+			}
+			// #endregion Notification
+
+			err = app.CourseItemSrv.RepickAllResults(tx, testIdentifierData.CourseID, instanceData.ParticipantID)
 			if err != nil {
 				return err
 			}

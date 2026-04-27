@@ -11,20 +11,22 @@ type CourseAnnouncementDTO struct {
 	UpdatedAt time.Time                 `json:"updatedAt"`
 	UpdatedBy CourseAnnouncementUserDTO `json:"updatedBy"`
 
-	Title   string                `json:"title"`
-	Content *models.TipTapContent `json:"content"`
-	Color   string                `json:"color"`
+	Title      string                `json:"title"`
+	Content    *models.TipTapContent `json:"content"`
+	Color      string                `json:"color"`
+	FilesToken string                `json:"filesToken"`
 }
 
-func (m CourseAnnouncementDTO) From(d *models.Announcement) CourseAnnouncementDTO {
+func (m CourseAnnouncementDTO) From(d *models.Announcement, filesToken string) CourseAnnouncementDTO {
 	dto := CourseAnnouncementDTO{
 		ID:        d.ID,
 		UpdatedAt: d.UpdatedAt,
 		UpdatedBy: CourseAnnouncementUserDTO{}.From(d.UpdatedBy),
 
-		Title:   d.Title,
-		Content: d.Content,
-		Color:   d.Color,
+		Title:      d.Title,
+		Content:    d.Content,
+		Color:      d.Color,
+		FilesToken: filesToken,
 	}
 
 	return dto

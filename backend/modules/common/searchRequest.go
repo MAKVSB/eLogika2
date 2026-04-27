@@ -30,10 +30,10 @@ type SearchRequestFilter struct {
 
 func GetSearchParamsOrDefault(c *gin.Context, queryName string) (*SearchRequest, *ErrorResponse) {
 	defaultSearchParams := SearchRequest{
-		Pagination: &SearchRequestPagination{
-			PageIndex: 0,
-			PageSize:  25,
-		},
+		// Pagination: &SearchRequestPagination{
+		// 	PageIndex: 0,
+		// 	PageSize:  25,
+		// },
 	}
 	var searchParams SearchRequest
 

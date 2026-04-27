@@ -90,7 +90,7 @@
 	<div class="flex items-center justify-between gap-4 pb-4">
 		<h1 class="text-xl text-nowrap">{m.template_blocks()}</h1>
 		<div class="flex gap-4">
-			<NumberField.Root min={0} max={1000} bind:value={blocksCount}>
+			<NumberField.Root min={0} max={100} bind:value={blocksCount}>
 				<NumberField.Group class="flex">
 					<NumberField.Decrement />
 					<NumberField.Input />

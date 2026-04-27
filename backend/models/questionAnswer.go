@@ -9,13 +9,13 @@ import (
 type QuestionAnswer struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
-	Version   uint           ``
+	Version   uint           `gorm:"notnull"`
 
-	QuestionID uint ``
-	AnswerID   uint ``
+	QuestionID uint `gorm:"notnull"`
+	AnswerID   uint `gorm:"notnull"`
 
 	Question *Question ``
 	Answer   *Answer   ``

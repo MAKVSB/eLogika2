@@ -1,15 +1,12 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/tests/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
-	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -35,7 +32,7 @@ type TestListRequest struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/tests [get]
-func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func List(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _, searchParams := utils.GetRequestDataWithSearch[
 		struct {
@@ -51,13 +48,7 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemId, userData.ID, userRole, nil, false, nil)
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemId, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
@@ -69,8 +60,7 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 	}
 
 	// Load data
-	testService := services_test.NewTestService(repositories.NewTestRepository())
-	tests, testsCount, err := testService.ListTests(initializers.DB, params.CourseID, params.CourseItemId, params.TermId, userData.ID, userRole, nil, false, searchParams)
+	tests, testsCount, err := app.TestSrv.ListTests(initializers.DB, params.CourseID, params.CourseItemId, params.TermId, userData.ID, userRole, nil, false, searchParams)
 	if err != nil {
 		return err
 	}

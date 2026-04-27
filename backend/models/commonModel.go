@@ -51,10 +51,20 @@ func (q CommonModel) ApplyFilters(query *gorm.DB, filters []common.SearchRequest
 		if err != nil {
 			continue
 		}
+
+		// Resolve the pointer: if typ is *uint, realType becomes uint
+		realType := typ
+		if realType.Kind() == reflect.Ptr {
+			realType = realType.Elem()
+		}
+
+		kind := realType.Kind()
 		value := filter.Value
 
-		// TODO figure out a syntax for defining type of filter (>, <, contains, ...)
-		if typ.Kind() == reflect.Int || typ.Kind() == reflect.Uint {
+		// Check for all common numeric types
+		isNumeric := (kind >= reflect.Int && kind <= reflect.Uint64) || (kind == reflect.Float32 || kind == reflect.Float64)
+
+		if isNumeric {
 			query = query.Where(fmt.Sprintf(columnPrefix+"%s = ?", column), value)
 		} else {
 			query = query.Where(fmt.Sprintf(columnPrefix+"%s like ?", column), fmt.Sprintf("%%%v%%", value))

@@ -17,7 +17,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func (ts TestService) GenerateTestUsers(
+func (ts testService) GenerateTestUsers(
 	dbRef *gorm.DB,
 	courseId uint,
 	templateId uint,
@@ -54,7 +54,9 @@ func (ts TestService) GenerateTestUsers(
 
 	// Load questions into cache
 	var courseItem *models.CourseItem
-	if err := dbRef.First(&courseItem, courseItemId).Error; err != nil {
+	if err := dbRef.
+		Preload("TestDetail").
+		First(&courseItem, courseItemId).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    404,
 			Message: "Failed to fetch course item",
@@ -96,7 +98,7 @@ func (ts TestService) GenerateTestUsers(
 	return nil
 }
 
-func (ts TestService) GenerateTestMulti(
+func (ts testService) GenerateTestMulti(
 	dbRef *gorm.DB,
 	courseId uint,
 	templateId uint,
@@ -114,7 +116,9 @@ func (ts TestService) GenerateTestMulti(
 	}
 
 	var courseItem *models.CourseItem
-	if err := dbRef.First(&courseItem, courseItemId).Error; err != nil {
+	if err := dbRef.
+		Preload("TestDetail").
+		First(&courseItem, courseItemId).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    404,
 			Message: "Failed to fetch course item",
@@ -148,7 +152,7 @@ func (ts TestService) GenerateTestMulti(
 	return nil
 }
 
-func (ts TestService) GenerateTestSingle(
+func (ts testService) GenerateTestSingle(
 	dbRef *gorm.DB,
 	courseId uint,
 	templateId uint,
@@ -199,7 +203,7 @@ func (ts TestService) GenerateTestSingle(
 	return generatedTestID, nil
 }
 
-func (ts TestService) generateTest(
+func (ts testService) generateTest(
 	dbRef *gorm.DB,
 	template *models.Template,
 	generatorCache *helpers.GeneratorCache,

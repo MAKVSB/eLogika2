@@ -10,6 +10,7 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/repositories"
+	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
@@ -139,7 +140,7 @@ func TestInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 		}
 	}
 
-	testService := services_test.NewTestService(repositories.NewTestRepository())
+	testService := services_test.NewTestService(repositories.NewTestRepository(), services_course_item.NewCourseItemService(repositories.NewCourseItemRepository()))
 	// Saves current answer to DB and calculates partial points
 	err = testService.UpdateTestQuestion(transaction, testInstance, &reqData.TestInstanceQuestionUpdateRequest, userData.ID, false)
 	if err != nil {
@@ -147,7 +148,7 @@ func TestInstanceSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole 
 	}
 
 	// Sums all partial points
-	err = testService.EvaluateInstance(transaction, testInstance.ID, nil, false)
+	_, _, err = testService.EvaluateInstance(transaction, testInstance.ID, nil, false)
 	if err != nil {
 		return err
 	}

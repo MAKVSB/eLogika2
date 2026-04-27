@@ -1,14 +1,12 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/questions/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -35,7 +33,7 @@ type QuestionListRequest struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/questions [get]
-func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func List(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _, searchParams := utils.GetRequestDataWithSearch[
 		struct {
@@ -48,17 +46,12 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 	}
 
 	// TODO validate from here 2
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-	questionServ := services.NewQuestionService(repositories.NewQuestionRepository())
 	modifier := func(db *gorm.DB) *gorm.DB {
 		return db.
 			Preload("CourseLink.Chapter").
 			Preload("CourseLink.Category")
 	}
-	questions, questionCount, err := questionServ.ListQuestions(initializers.DB, params.CourseID, userData.ID, userRole, &modifier, false, searchParams)
+	questions, questionCount, err := app.QuestionSrv.ListQuestions(initializers.DB, params.CourseID, userData.ID, userRole, &modifier, false, searchParams)
 	if err != nil {
 		return err
 	}

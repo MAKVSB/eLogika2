@@ -18,7 +18,7 @@
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
-	import { ClassInsertRequestSchema } from '$lib/schemas';
+	import { ClassUpdateRequestSchema } from '$lib/schemas';
 	import { enumToOptions } from '$lib/utils.js';
 	import { m } from '$lib/paraglide/messages.js';
 	import TutorView from './TutorView/TutorView.svelte';
@@ -53,10 +53,10 @@
 		studentLimit: 0,
 		tutors: [],
 		importOptions: {
-			code: "",
-		},
+			code: ''
+		}
 	};
-	let form = $state(Form.createForm(ClassInsertRequestSchema, defaultFormData));
+	let form = $state(Form.createForm(ClassUpdateRequestSchema, defaultFormData));
 
 	function setResult(res: ClassGetByIdResponse | ClassInsertResponse | ClassUpdateResponse) {
 		form.fields = res.data;
@@ -88,9 +88,9 @@
 		return request.then((res) => {
 			setResult(res);
 			if (data.creating) {
-				toast.success('Created succesfully');
+				toast.success(m.toast_success_created());
 			} else {
-				toast.success('Saved succesfully');
+				toast.success(m.toast_success_saved());
 			}
 		});
 	}
@@ -102,9 +102,9 @@
 	{:then staticResourceData}
 		<div class="flex flex-row justify-between">
 			<h1 class="mb-8 text-2xl">
-				Class management:
+				{m.management_class({ single: 'true' })}:
 				<b>
-					{staticResourceData?.data?.name ?? 'New class'}
+					{staticResourceData?.data?.name ?? m.management_class_new()}
 				</b>
 			</h1>
 		</div>
@@ -215,7 +215,7 @@
 						</Dialog.Root>
 					</div>
 				</div>
-				<TutorView bind:tutors={form.fields.tutors}></TutorView>
+				<TutorView bind:tutors={staticResourceData.data.tutors}></TutorView>
 			</div>
 		{/if}
 	{/await}

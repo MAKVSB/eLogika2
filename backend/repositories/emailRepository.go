@@ -9,13 +9,41 @@ import (
 	"gorm.io/gorm"
 )
 
-type EmailRepository struct{}
-
-func NewEmailRepository() *EmailRepository {
-	return &EmailRepository{}
+type EmailRepositoryI interface {
+	RecoverStuckEmails(
+		dbRef *gorm.DB,
+		threshold time.Duration,
+	)
+	LoadBatch(
+		dbRef *gorm.DB,
+	) ([]models.EmailRecipient, error)
+	GetSentEmail(
+		dbRef *gorm.DB,
+		emailId uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+	) (*models.EmailMessage, *common.ErrorResponse)
+	ListSentEmails(
+		dbRef *gorm.DB,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.EmailMessage, int64, *common.ErrorResponse)
+	GetRecipient(
+		dbRef *gorm.DB,
+		courseId uint,
+		emailId uint,
+		recipientId uint,
+	) (*models.EmailRecipient, *common.ErrorResponse)
 }
 
-func (r *EmailRepository) RecoverStuckEmails(
+type emailRepository struct{}
+
+func NewEmailRepository() EmailRepositoryI {
+	return &emailRepository{}
+}
+
+func (r *emailRepository) RecoverStuckEmails(
 	dbRef *gorm.DB,
 	threshold time.Duration,
 ) {
@@ -30,14 +58,12 @@ func (r *EmailRepository) RecoverStuckEmails(
 		})
 }
 
-func (ms *EmailRepository) LoadBatch(
+func (ms *emailRepository) LoadBatch(
 	dbRef *gorm.DB,
 ) ([]models.EmailRecipient, error) {
 	var recipients []models.EmailRecipient
 
 	if err := dbRef.Transaction(func(tx *gorm.DB) error {
-		// 1. Fetch PENDING emails scheduled for now or in the past
-		// We join with EmailTemplate to get the ScheduledFor time and Sender info
 		if err := tx.Table(models.EmailRecipient{}.TableName()+" WITH (UPDLOCK, READPAST)").
 			InnerJoins("Message").
 			Where("email_recipients.status = ? ", enums.EmailQueueStatusPending).
@@ -64,7 +90,7 @@ func (ms *EmailRepository) LoadBatch(
 	return recipients, nil
 }
 
-func (r *EmailRepository) GetSentEmail(
+func (r *emailRepository) GetSentEmail(
 	dbRef *gorm.DB,
 	emailId uint,
 	filters *(func(*gorm.DB) *gorm.DB),
@@ -97,7 +123,7 @@ func (r *EmailRepository) GetSentEmail(
 	return emailMessage, nil
 }
 
-func (r *EmailRepository) ListSentEmails(
+func (r *emailRepository) ListSentEmails(
 	dbRef *gorm.DB,
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
@@ -122,7 +148,7 @@ func (r *EmailRepository) ListSentEmails(
 		if err != nil {
 			return nil, 0, err
 		}
-		query = models.EmailMessage{}.ApplySorting(query, searchParams.Sorting, "id ASC")
+		query = models.EmailMessage{}.ApplySorting(query, searchParams.Sorting, "id DESC")
 	}
 	totalCount := models.EmailMessage{}.GetCount(query) // Gets count before pagination
 	if searchParams != nil {
@@ -142,7 +168,7 @@ func (r *EmailRepository) ListSentEmails(
 	return courseItems, totalCount, nil
 }
 
-func (r *EmailRepository) GetRecipient(
+func (r *emailRepository) GetRecipient(
 	dbRef *gorm.DB,
 	courseId uint,
 	emailId uint,

@@ -114,7 +114,7 @@ func TestInstanceFinish(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		}
 	}
 
-	testService := services_test.NewTestService(repositories.NewTestRepository())
+	testService := services_test.NewTestService(repositories.NewTestRepository(), services_course_item.NewCourseItemService(repositories.NewCourseItemRepository()))
 
 	for _, rd_q := range reqData.Questions {
 		// Saves current answer to DB and calculates partial points
@@ -125,7 +125,7 @@ func TestInstanceFinish(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 	}
 
 	// Sums all partial points
-	err = testService.EvaluateInstance(transaction, testInstance.ID, nil, true)
+	_, _, err = testService.EvaluateInstance(transaction, testInstance.ID, nil, true)
 	if err != nil {
 		return err
 	}

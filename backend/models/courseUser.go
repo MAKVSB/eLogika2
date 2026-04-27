@@ -10,14 +10,14 @@ import (
 type CourseUser struct {
 	CommonModel
 	ID        uint           `gorm:"primaryKey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
 
-	CourseID  uint                       ``
-	UserID    uint                       ``
+	CourseID  uint                       `gorm:"notnull"`
+	UserID    uint                       `gorm:"notnull"`
 	Roles     []enums.CourseUserRoleEnum `gorm:"type:nvarchar(max);serializer:json"` // Role that this user has in course
-	StudyForm *enums.StudyFormEnum       ``
+	StudyForm *enums.StudyFormEnum       `gorm:"notnull;size:10"`
 
 	Course *Course ``
 	User   *User   ``

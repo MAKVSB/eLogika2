@@ -3,11 +3,10 @@ package handlers
 import (
 	"time"
 
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
-
-	authenums "elogika.vsb.cz/backend/modules/auth/enums"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/utils"
@@ -29,7 +28,7 @@ type TokenRevokeResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/users/self/tokens/:tokenId [delete]
-func TokenRevoke(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func TokenRevoke(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -45,10 +44,10 @@ func TokenRevoke(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 	if err := initializers.DB.
 		Model(&models.AuthToken{}).
 		Where("token_id", params.TokenID).
-		Where("token_type", authenums.JWTTokenTypeApi).
+		Where("token_type", enums.JWTTokenTypeApi).
 		Where("user_id", userData.ID).
 		Update("revoked_at", time.Now()).
-		Update("revoked_for", authenums.RevokedForToken).Error; err != nil {
+		Update("revoked_for", enums.RevokedForToken).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    404,
 			Message: "Failed to revoke token",

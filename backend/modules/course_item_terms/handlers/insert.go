@@ -3,23 +3,20 @@ package handlers
 import (
 	"time"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_item_terms/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
 
 // @Description Request to insert new question
 type TermsInsertRequest struct {
-	Name         string    `json:"name"`
+	Name         string    `json:"name" validate:"min=1,max=100"`
 	ActiveFrom   time.Time `json:"activeFrom"`
 	ActiveTo     time.Time `json:"activeTo"`
 	RequiresSign bool      `json:"requiresSign"`
@@ -28,7 +25,7 @@ type TermsInsertRequest struct {
 	SignOutFrom  time.Time `json:"signOutFrom"`
 	SignOutTo    time.Time `json:"signOutTo"`
 	// OfflineTo:    n,
-	Classroom   string `json:"classroom"`
+	Classroom   string `json:"classroom" validate:"min=1,max=50"`
 	StudentsMax uint   `json:"studentsMax"`
 	Tries       uint   `json:"tries"`
 }
@@ -51,7 +48,7 @@ type TermsInsertResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/items/{courseItemId}/terms [post]
-func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Insert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -66,10 +63,6 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin, garant, or tutor
 	if userRole != enums.CourseUserRoleAdmin && userRole != enums.CourseUserRoleGarant && userRole != enums.CourseUserRoleTutor {
 		return &common.ErrorResponse{
@@ -79,8 +72,7 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 	}
 
 	// Can user see the course item
-	cis := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	courseItem, err := cis.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
@@ -96,6 +88,7 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		Version:      1,
 		CourseID:     params.CourseID,
 		CourseItemID: params.CourseItemID,
+		CreatedByID:  userData.ID,
 
 		Name:         reqData.Name,
 		ActiveFrom:   reqData.ActiveFrom,
@@ -119,8 +112,7 @@ func Insert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 	}
 
-	termService := services.TermService{}
-	term, err = termService.GetTermByID(initializers.DB, params.CourseID, params.CourseItemID, term.ID, userData.ID, userRole, nil, true, nil)
+	term, err = app.TermSrv.GetTermByID(initializers.DB, params.CourseID, params.CourseItemID, term.ID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}

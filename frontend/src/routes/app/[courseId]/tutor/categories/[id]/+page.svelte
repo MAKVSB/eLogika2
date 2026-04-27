@@ -20,8 +20,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import Label from '$lib/components/ui/label/label.svelte';
 	import type { ErrorObject } from '$lib/components/ui/form/types';
-	import type { SelectOptions } from '$lib/components/ui/form/form-input-select-single.svelte';
-	import { CategoryInsertRequestSchema } from '$lib/schemas';
+	import { CategoryUpdateRequestSchema } from '$lib/schemas';
 
 	let courseId = $derived<string | null>(page.params.courseId);
 	let { data } = $props();
@@ -35,7 +34,7 @@
 	});
 
 	let changeCounter = $state(0);
-	let chapters: SelectOptions = $state([]);
+	let chapters: Form.SelectOptions = $state([]);
 
 	const defaultFormData = {
 		name: '',
@@ -44,7 +43,7 @@
 		version: 0
 	};
 
-	let form = $state(Form.createForm(CategoryInsertRequestSchema, defaultFormData));
+	let form = $state(Form.createForm(CategoryUpdateRequestSchema, defaultFormData));
 
 	onMount(async () => {
 		API.request<ChapterListRequest, ChapterListResponse>(`/api/v2/courses/${courseId}/chapters`)
@@ -93,9 +92,9 @@
 		return request.then((res) => {
 			setResult(res);
 			if (data.creating) {
-				toast.success('Created succesfully');
+				toast.success(m.toast_success_created());
 			} else {
-				toast.success('Saved succesfully');
+				toast.success(m.toast_success_saved());
 			}
 		});
 	}
@@ -121,9 +120,9 @@
 {:then staticResourceData}
 	<div class="flex flex-row justify-between">
 		<h1 class="mb-8 text-2xl">
-			Category management:
+			{m.management_category({ single: 'true' })}:
 			<b>
-				{staticResourceData?.data.name ?? 'New category'}
+				{staticResourceData?.data.name ?? m.management_category_new()}
 			</b>
 		</h1>
 	</div>
@@ -155,7 +154,7 @@
 					<Button variant="outline" onclick={addAnswer}>{m.step_add()}</Button>
 				</div>
 
-				<div class="relative flex flex-col gap-4 p-4 border rounded-md">
+				<div class="relative flex flex-col gap-4 rounded-md border p-4">
 					{#key changeCounter}
 						{#each form.fields.steps.filter((ans) => !ans.deleted) as answer, index}
 							{@const stepsErrors = (form.errors.steps as ErrorObject) ?? {}}
@@ -180,7 +179,7 @@
 									bind:value={answer.difficulty}
 									error={stepErrors.difficulty}
 								></Form.TextInput>
-								<div class="flex flex-col col-span-6 gap-2 sm:col-span-2">
+								<div class="col-span-6 flex flex-col gap-2 sm:col-span-2">
 									<Label>&nbsp;</Label>
 									<Button
 										variant="destructive"

@@ -8,13 +8,33 @@ import (
 	"gorm.io/gorm"
 )
 
-type AnnouncementRepository struct{}
-
-func NewAnnouncementRepository() *AnnouncementRepository {
-	return &AnnouncementRepository{}
+type AnnouncementRepositoryI interface {
+	GetAnnouncementByID(
+		dbRef *gorm.DB,
+		courseID *uint,
+		announcementID uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Announcement, *common.ErrorResponse)
+	ListAnnouncements(
+		dbRef *gorm.DB,
+		courseID *uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Announcement, int64, *common.ErrorResponse)
 }
 
-func (r *AnnouncementRepository) GetAnnouncementByID(
+type announcementRepository struct{}
+
+func NewAnnouncementRepository() AnnouncementRepositoryI {
+	return &announcementRepository{}
+}
+
+func (r *announcementRepository) GetAnnouncementByID(
 	dbRef *gorm.DB,
 	courseID *uint,
 	announcementID uint,
@@ -32,6 +52,11 @@ func (r *AnnouncementRepository) GetAnnouncementByID(
 	if filters != nil {
 		query = (*filters)(query)
 	}
+
+	if full {
+		query = query.Preload("ContentFiles")
+	}
+
 	var announcement *models.Announcement
 	if err := query.
 		First(&announcement, announcementID).Error; err != nil {
@@ -55,7 +80,7 @@ func (r *AnnouncementRepository) GetAnnouncementByID(
 	return announcement, nil
 }
 
-func (r *AnnouncementRepository) ListAnnouncements(
+func (r *announcementRepository) ListAnnouncements(
 	dbRef *gorm.DB,
 	courseID *uint,
 	userID uint,

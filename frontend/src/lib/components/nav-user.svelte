@@ -6,16 +6,15 @@
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
-	import type { LoggedUserDTO, LogoutResponse } from '$lib/api_types';
+	import type { LoggedUserDTO } from '$lib/api_types';
 	import { API } from '$lib/services/api.svelte';
 
-	import GlobalState from '$lib/shared.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { base } from '$app/paths';
 	import { displayUserName } from '$lib/utils';
-	import { getMessaging, getToken } from 'firebase/messaging';
-	import firebaseApp from '$lib/firebase';
+	import { getMessaging, onMessage } from 'firebase/messaging';
+	import { onMount } from 'svelte';
 
 	let {
 		user = $bindable(undefined)
@@ -25,53 +24,32 @@
 
 	const sidebar = Sidebar.useSidebar();
 
-	async function logout(all: boolean = false) {
-		let url = '/api/v2/auth/logout';
-		if (all) {
-			url += '/all';
-		}
+	onMount(() => {
+		const messaging = getMessaging();
 
-		let permissionState = Notification.permission;
-		if (permissionState == 'granted') {
-			const messaging = getMessaging(firebaseApp);
-			try {
-				const registration = await navigator.serviceWorker.register(
-					'/new/firebase-messaging-sw.js'
-				);
-				const token = await getToken(messaging, {
-					vapidKey:
-						'BEMkcRe4pZPY6WsyXudZY3jzBfLWlA5mn52ptUI5W3vTQKujEct5hJ6GZ-PH-kvQKd4STSZBujz0pwJPrfFgyiU',
-					serviceWorkerRegistration: registration
-				});
+		onMessage(messaging, (payload) => {
+			console.log('Foreground message received', payload);
 
-				if (token) {
-					await API.request<
-						{
-							token: string;
-						},
-						null
-					>('/api/v2/auth/pushtoken', {
-						body: {
-							token: token
-						},
-						method: 'DELETE',
-						credentials: 'include'
-					});
+			const title = payload.notification?.title || payload.data?.title || 'New Message';
+
+			const notificationOptions = {
+				body: payload.notification?.body || payload.data?.body,
+				icon: '/icons/icon-192x192.png',
+				actions: [
+					{ action: 'view', title: 'View Now' },
+					{ action: 'close', title: 'Dismiss' }
+				],
+				data: {
+					url: payload.data?.click_action || payload.data?.url || '/'
 				}
-			} catch (err) {
-				console.log(err);
-			}
-		}
+			};
 
-		await API.request<null, LogoutResponse>(url, {
-			method: 'POST',
-			credentials: 'include'
+			// Show notification via service worker
+			navigator.serviceWorker.ready.then((registration) => {
+				registration.showNotification(title, notificationOptions);
+			});
 		});
-		GlobalState.accessToken = null;
-		GlobalState.loggedUser = null;
-		console.log('Transfering 10');
-		goto(base + '/');
-	}
+	});
 </script>
 
 {#if user}
@@ -135,11 +113,11 @@
 						<SettingsIcon />
 						{m.refresh_user_data()}
 					</DropdownMenu.Item>
-					<DropdownMenu.Item onclick={() => logout(false)}>
+					<DropdownMenu.Item onclick={() => API.logout(false)}>
 						<LogOutIcon />
 						{m.logout()}
 					</DropdownMenu.Item>
-					<DropdownMenu.Item onclick={() => logout(true)}>
+					<DropdownMenu.Item onclick={() => API.logout(true)}>
 						<LogOutIcon />
 						{m.logout_all()}
 					</DropdownMenu.Item>

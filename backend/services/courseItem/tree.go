@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func (r *CourseItemService) LoadTree(
+func (r *courseItemService) LoadTree(
 	dbRef *gorm.DB,
 	courseId uint,
 	rootCourseItemID uint,
@@ -34,7 +34,7 @@ func (r *CourseItemService) LoadTree(
 	return r.courseItemRepo.LoadTree(dbRef, courseId, rootCourseItemID, rootFilters, &newChildFilters)
 }
 
-func (r *CourseItemService) LoadParentTree(
+func (r *courseItemService) LoadParentTree(
 	dbRef *gorm.DB,
 	courseId uint,
 	rootCourseItemID uint,
@@ -61,7 +61,7 @@ func (r *CourseItemService) LoadParentTree(
 	return r.courseItemRepo.LoadTree(dbRef, courseId, rootCourseItemID, rootFilters, &newChildFilters)
 }
 
-func (r *CourseItemService) LoadTreeCourse(
+func (r *courseItemService) LoadTreeCourse(
 	dbRef *gorm.DB,
 	courseId uint,
 	userId uint,
@@ -87,7 +87,7 @@ func (r *CourseItemService) LoadTreeCourse(
 	return r.courseItemRepo.LoadTreeCourse(dbRef, courseId, rootFilters, &newChildFilters)
 }
 
-func (r *CourseItemService) FindInTree(
+func (r *courseItemService) FindInTree(
 	tree *models.CourseItem,
 	searchedItemID uint,
 ) *models.CourseItem {

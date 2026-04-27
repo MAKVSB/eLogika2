@@ -99,5 +99,6 @@ export const columns: ColDef<TemplateListItemDTO>[] = $state([
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_templates'
 });

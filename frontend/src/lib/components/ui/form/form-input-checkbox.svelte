@@ -22,6 +22,7 @@
 		value = $bindable(false),
 		error = $bindable(''),
 		wide = false,
+		inline = false,
 		...restProps
 	}: {
 		title?: string;
@@ -36,10 +37,11 @@
 		error: string | ErrorObject;
 		tooltip?: string;
 		wide?: boolean;
+		inline?: boolean;
 	} & WithElementRef<HTMLAttributes<HTMLElement>> = $props();
 </script>
 
-<div class={cn('flex flex-col gap-2', className, wide ? 'w-full' : '')}>
+<div class={cn('flex gap-2', inline ? 'flex-row' : 'flex-col', className, wide ? 'w-full' : '')}>
 	{#if title}
 		<Label for={id}>
 			{title}

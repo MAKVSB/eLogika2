@@ -12,11 +12,15 @@
 	let {
 		question,
 		showCorrect,
-		editable
+		editable,
+		courseId,
+		filesToken
 	}: {
 		question: TestInstanceQuestionDTO;
 		showCorrect: boolean;
 		editable: boolean;
+		courseId: string;
+		filesToken: string;
 	} = $props();
 
 	// TODO move to utils
@@ -40,7 +44,7 @@
 				{question.order + 1}
 			</a>
 		</h2>
-		<div class="absolute right-0 top-0 border-b-2 border-l-2 px-2 py-1 text-xl">
+		<div class="absolute top-0 right-0 border-b-2 border-l-2 px-2 py-1 text-xl">
 			<Tooltip.Provider>
 				<Tooltip.Root>
 					<Tooltip.Trigger class="text-left">
@@ -57,7 +61,7 @@
 			</Tooltip.Provider>
 		</div>
 		{#if question.content}
-			<TiptapRenderer jsonContent={question.content}></TiptapRenderer>
+			<TiptapRenderer jsonContent={question.content} {courseId} {filesToken}></TiptapRenderer>
 		{/if}
 	</div>
 	{#if question.questionFormat == QuestionFormatEnum.ABCD}
@@ -81,7 +85,8 @@
 							</Table.Cell>
 							<Table.Cell>
 								{#if answer.content}
-									<TiptapRenderer jsonContent={answer.content}></TiptapRenderer>
+									<TiptapRenderer jsonContent={answer.content} {courseId} {filesToken}
+									></TiptapRenderer>
 								{/if}
 							</Table.Cell>
 						</Table.Row>
@@ -92,7 +97,7 @@
 	{:else if question.questionFormat == QuestionFormatEnum.OPEN}
 		<div>
 			<h2 class="text-xl">{m.answer()}</h2>
-			<Tiptap value={question.textAnswer} disabled></Tiptap>
+			<Tiptap value={question.textAnswer} disabled {courseId} {filesToken}></Tiptap>
 		</div>
 		<div>
 			<Form.TextInput
@@ -116,7 +121,8 @@
 					{#each question.openAnswers?.filter((a) => a.correct) ?? [] as correctAnswer}
 						{#if correctAnswer.content}
 							<li>
-								<TiptapRenderer jsonContent={correctAnswer.content}></TiptapRenderer>
+								<TiptapRenderer jsonContent={correctAnswer.content} {courseId} {filesToken}
+								></TiptapRenderer>
 							</li>
 						{/if}
 					{/each}
@@ -128,7 +134,8 @@
 					{#each question.openAnswers?.filter((a) => a.correct) ?? [] as correctAnswer}
 						{#if correctAnswer.content}
 							<li>
-								<TiptapRenderer jsonContent={correctAnswer.content}></TiptapRenderer>
+								<TiptapRenderer jsonContent={correctAnswer.content} {courseId} {filesToken}
+								></TiptapRenderer>
 							</li>
 						{/if}
 					{/each}

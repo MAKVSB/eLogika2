@@ -1,14 +1,11 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -30,7 +27,7 @@ type ActivityInstanceDeleteResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/activities/instance/{instanceId} [delete]
-func ActivityInstanceDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ActivityInstanceDelete(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -45,22 +42,14 @@ func ActivityInstanceDelete(c *gin.Context, userData authdtos.LoggedUserDTO, use
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	activityService := services.NewActivityService(repositories.NewActivityRepository())
-	activityInstance, err := activityService.GetActivityInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true)
+	activityInstance, err := app.ActivitySrv.GetActivityInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true)
 	if err != nil {
 		return err
 	}
 
 	// Check if tutor/garant can view/modify courseItem
-	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-
 	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		courseItem, err := courseItemService.GetCourseItemByID(tx, params.CourseID, activityInstance.CourseItemID, userData.ID, userRole, nil, false, nil)
+		courseItem, err := app.CourseItemSrv.GetCourseItemByID(tx, params.CourseID, activityInstance.CourseItemID, userData.ID, userRole, nil, false, nil)
 		if err != nil {
 			return err
 		}

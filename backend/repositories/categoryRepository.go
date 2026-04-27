@@ -9,13 +9,38 @@ import (
 	"gorm.io/gorm"
 )
 
-type CategoryRepository struct{}
-
-func NewCategoryRepository() *CategoryRepository {
-	return &CategoryRepository{}
+type CategoryRepositoryI interface {
+	GetCategoryByID(
+		dbRef *gorm.DB,
+		courseId uint,
+		categoryID uint,
+		version *uint,
+	) (*models.Category, *common.ErrorResponse)
+	ListCategories(
+		dbRef *gorm.DB,
+		courseID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Category, int64, *common.ErrorResponse)
+	IsStepUsed(
+		dbRef *gorm.DB,
+		stepId uint,
+	) (bool, *common.ErrorResponse)
+	SyncSteps(
+		dbRef *gorm.DB,
+		category *models.Category,
+		newSteps []dtos.StepDTO,
+	) (uint, *common.ErrorResponse)
 }
 
-func (r *CategoryRepository) GetCategoryByID(
+type categoryRepository struct{}
+
+func NewCategoryRepository() CategoryRepositoryI {
+	return &categoryRepository{}
+}
+
+func (r *categoryRepository) GetCategoryByID(
 	dbRef *gorm.DB,
 	courseId uint,
 	categoryID uint,
@@ -47,7 +72,7 @@ func (r *CategoryRepository) GetCategoryByID(
 	return category, nil
 }
 
-func (r *CategoryRepository) ListCategories(
+func (r *categoryRepository) ListCategories(
 	dbRef *gorm.DB,
 	courseID uint,
 	filters *(func(*gorm.DB) *gorm.DB),
@@ -91,7 +116,7 @@ func (r *CategoryRepository) ListCategories(
 	return categories, totalCount, nil
 }
 
-func (r *CategoryRepository) IsStepUsed(
+func (r *categoryRepository) IsStepUsed(
 	dbRef *gorm.DB,
 	stepId uint,
 ) (bool, *common.ErrorResponse) {
@@ -115,20 +140,22 @@ func (r *CategoryRepository) IsStepUsed(
 	return false, nil
 }
 
-func (r *CategoryRepository) SyncSteps(
+func (r *categoryRepository) SyncSteps(
 	dbRef *gorm.DB,
 	category *models.Category,
 	newSteps []dtos.StepDTO,
-) *common.ErrorResponse {
+) (uint, *common.ErrorResponse) {
+	difficulties := make(map[uint]uint)
+
 	for _, step := range newSteps {
 		if step.Deleted {
 			if step.ID != 0 {
 				IsStepUsed, err := r.IsStepUsed(dbRef, step.ID)
 				if err != nil {
-					return err
+					return 0, err
 				}
 				if IsStepUsed {
-					return &common.ErrorResponse{
+					return 0, &common.ErrorResponse{
 						Code:    409,
 						Message: "Cannot delete step",
 						Details: "Step is used",
@@ -136,7 +163,7 @@ func (r *CategoryRepository) SyncSteps(
 				}
 
 				if err := dbRef.Delete(&models.Step{}, step.ID).Error; err != nil {
-					return &common.ErrorResponse{
+					return 0, &common.ErrorResponse{
 						Code:    500,
 						Message: "Failed to delete answer",
 					}
@@ -153,7 +180,7 @@ func (r *CategoryRepository) SyncSteps(
 				}
 			} else {
 				if err := dbRef.First(&stepData, step.ID).Error; err != nil {
-					return &common.ErrorResponse{
+					return 0, &common.ErrorResponse{
 						Code:    404,
 						Message: "Failed to load answer",
 					}
@@ -161,8 +188,11 @@ func (r *CategoryRepository) SyncSteps(
 				stepData.Name = step.Name
 				stepData.Difficulty = step.Difficulty
 			}
+
+			difficulties[step.Difficulty]++
+
 			if err := dbRef.Save(&stepData).Error; err != nil {
-				return &common.ErrorResponse{
+				return 0, &common.ErrorResponse{
 					Code:    500,
 					Message: "Failed to create or update answer",
 					Details: step,
@@ -170,5 +200,19 @@ func (r *CategoryRepository) SyncSteps(
 			}
 		}
 	}
-	return nil
+
+	maxDifficulty := uint(0)
+	for diff, diff_count := range difficulties {
+		maxDifficulty += diff + diff_count
+	}
+
+	category.MaxDifficulty = maxDifficulty
+	if err := dbRef.Model(category).Update("max_difficulty", maxDifficulty).Error; err != nil {
+		return 0, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to update category difficulty",
+		}
+	}
+
+	return maxDifficulty, nil
 }

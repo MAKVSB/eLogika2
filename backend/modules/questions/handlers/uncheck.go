@@ -1,15 +1,13 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/questions/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -26,7 +24,7 @@ import (
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/questions/{questionId}/check [delete]
-func Uncheck(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Uncheck(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -41,15 +39,8 @@ func Uncheck(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cou
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	questionSrv := services.NewQuestionService(repositories.NewQuestionRepository())
-
 	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		question, err := questionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, false, nil)
+		question, err := app.QuestionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, false, nil)
 		if err != nil {
 			return err
 		}
@@ -69,7 +60,7 @@ func Uncheck(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cou
 		return err
 	}
 
-	questionChecks, err := questionSrv.GetQuestionChecks(initializers.DB, params.QuestionID)
+	questionChecks, err := app.QuestionSrv.GetQuestionChecks(initializers.DB, params.QuestionID)
 	if err != nil {
 		return err
 	}

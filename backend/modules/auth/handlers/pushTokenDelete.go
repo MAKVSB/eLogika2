@@ -1,11 +1,11 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
-	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -30,7 +30,7 @@ type PushTokenDeleteResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/users/self [put]
-func PushTokenDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func PushTokenDelete(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *common.ErrorResponse {
 	// Load request data
 	err, _, reqData := utils.GetRequestData[
 		any,

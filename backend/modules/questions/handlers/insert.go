@@ -3,15 +3,13 @@ package handlers
 import (
 	"time"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/questions/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
@@ -20,18 +18,18 @@ import (
 
 // @Description Request to insert new question
 type QuestionInsertRequest struct {
-	Title              string                        `json:"title" binding:"required" example:"Is number even ?"`    // Title of the question (for listing only)
-	Content            *models.TipTapContent         `json:"content" binding:"required" ts_type:"JSONContent"`       // Question text in json (Using TipTap editor format)
-	TimeToRead         int                           `json:"timeToRead"`                                             // Estimated time in seconds it takes a user to read the question.
-	TimeToProcess      int                           `json:"timeToProcess"`                                          // Estimated time in seconds it takes to think about solution and evaluate common parts of solution (drawing graphs and other)
-	QuestionType       enums.QuestionTypeEnum        `json:"questionType" binding:"required"`                        // Type of the question
-	QuestionFormat     enums.QuestionFormatEnum      `json:"questionFormat" binding:"required"`                      // Format of the question
-	IncludeAnswerSpace bool                          `json:"includeAnswerSpace"`                                     // Defines if a box of empty space should be included after open question
-	Active             bool                          `json:"active"`                                                 // Is the question in active pool for selection
-	Answers            []dtos.QuestionAnswerAdminDTO `json:"answers"`                                                // All answers for this question
-	ChapterID          uint                          `json:"chapterId" binding:"required"`                           // ID of the chapter
-	CategoryID         *uint                         `json:"categoryId" validate:"optional" ts_type:"number | null"` // ID of the category
-	Steps              []uint                        `json:"steps"`                                                  // Steps required for answering question
+	Title              string                        `json:"title" binding:"required" validate:"min=1,max=100" example:"Is number even ?"` // Title of the question (for listing only)
+	Content            *models.TipTapContent         `json:"content" binding:"required" ts_type:"JSONContent"`                             // Question text in json (Using TipTap editor format)
+	TimeToRead         int                           `json:"timeToRead"`                                                                   // Estimated time in seconds it takes a user to read the question.
+	TimeToProcess      int                           `json:"timeToProcess"`                                                                // Estimated time in seconds it takes to think about solution and evaluate common parts of solution (drawing graphs and other)
+	QuestionType       enums.QuestionTypeEnum        `json:"questionType" binding:"required"`                                              // Type of the question
+	QuestionFormat     enums.QuestionFormatEnum      `json:"questionFormat" binding:"required"`                                            // Format of the question
+	IncludeAnswerSpace bool                          `json:"includeAnswerSpace"`                                                           // Defines if a box of empty space should be included after open question
+	Active             bool                          `json:"active"`                                                                       // Is the question in active pool for selection
+	Answers            []dtos.QuestionAnswerAdminDTO `json:"answers"`                                                                      // All answers for this question
+	ChapterID          uint                          `json:"chapterId" binding:"required"`                                                 // ID of the chapter
+	CategoryID         *uint                         `json:"categoryId" validate:"optional" ts_type:"number | null"`                       // ID of the category
+	Steps              []uint                        `json:"steps"`                                                                        // Steps required for answering question
 }
 
 // @Description Newly created question
@@ -52,7 +50,7 @@ type QuestionInsertResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/questions [post]
-func QuestionInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func QuestionInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -66,13 +64,6 @@ func QuestionInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 
 	// TODO validate from here
 
-	questionService := services.QuestionService{}
-	questionRepo := repositories.QuestionRepository{}
-
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin, garant, or tutor
 	if userRole != enums.CourseUserRoleGarant && userRole != enums.CourseUserRoleTutor {
 		return &common.ErrorResponse{
@@ -125,13 +116,13 @@ func QuestionInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		}
 
 		// Sync steps
-		question, err = questionRepo.SyncSteps(tx, question, reqData.CategoryID, reqData.Steps)
+		question, err = app.QuestionRepo.SyncSteps(tx, question, reqData.CategoryID, reqData.Steps)
 		if err != nil {
 			return err
 		}
 
 		// sync answers
-		err = questionService.SyncAnswers(tx, userData.ID, question, reqData.Answers)
+		err = app.QuestionSrv.SyncAnswers(tx, userData.ID, question, reqData.Answers)
 		if err != nil {
 			return err
 		}
@@ -143,13 +134,23 @@ func QuestionInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		return err
 	}
 
-	question, err := questionService.GetQuestionByID(initializers.DB, params.CourseID, newQuestionId, userData.ID, userRole, nil, true, nil)
+	question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, newQuestionId, userData.ID, userRole, nil, true, nil)
+	if err != nil {
+		return err
+	}
+
+	allFiles := question.ContentFiles
+	for _, answer := range question.Answers {
+		allFiles = append(allFiles, answer.Answer.ContentFiles...)
+	}
+
+	filesToken, err := utils.GetFilesToken(c, userData.ID, allFiles)
 	if err != nil {
 		return err
 	}
 
 	c.JSON(200, QuestionInsertResponse{
-		Data: dtos.QuestionAdminDTO{}.From(question),
+		Data: dtos.QuestionAdminDTO{}.From(question, filesToken),
 	})
 	return nil
 }

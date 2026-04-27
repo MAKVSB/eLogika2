@@ -5,14 +5,11 @@ import (
 	"strings"
 	"time"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -33,7 +30,7 @@ type GradeExportRequest struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/export/grades [post]
-func ExportGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ExportGrades(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -46,16 +43,8 @@ func ExportGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enum
 	}
 
 	// TODO validate from here
-
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	courseItemService := services_course_item.CourseItemService{}
-
 	for _, courseItemID := range reqData.CourseItemIDs {
-		courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, courseItemID, userData.ID, userRole, nil, false, nil)
+		courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, courseItemID, userData.ID, userRole, nil, false, nil)
 		if err != nil {
 			return err
 		}
@@ -68,8 +57,7 @@ func ExportGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enum
 		}
 	}
 
-	courseService := services.NewCourseService(repositories.NewCourseRepository())
-	users, err := courseService.GetTeachedStudents(initializers.DB, params.CourseID, userData.ID, userRole, nil)
+	users, err := app.CourseSrv.GetTeachedStudents(initializers.DB, params.CourseID, userData.ID, userRole, nil)
 	if err != nil {
 		return err
 	}
@@ -78,7 +66,7 @@ func ExportGrades(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enum
 
 	// Convert to DTOs
 	for _, u := range users {
-		studentResults, err := courseItemService.ViewResults(initializers.DB, params.CourseID, u.ID, nil, userData.ID, userRole)
+		studentResults, err := app.CourseItemSrv.ViewResults(initializers.DB, params.CourseID, u.ID, nil, userData.ID, userRole)
 		if err != nil {
 			return err
 		}

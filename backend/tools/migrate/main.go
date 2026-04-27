@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -8,6 +9,7 @@ import (
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/repositories"
+	"elogika.vsb.cz/backend/services"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
@@ -84,6 +86,7 @@ func main() {
 		&Migration{},
 		&models.PushToken{},
 		&models.TestInstanceRRWEB{},
+		&models.Notification{},
 	)
 
 	if err != nil {
@@ -210,8 +213,9 @@ var migrations = []MigrationFn{
 				return errors.New("migration failed")
 			}
 
+			testService := services_test.NewTestService(repositories.NewTestRepository(), services_course_item.NewCourseItemService(repositories.NewCourseItemRepository()))
 			for _, test := range tests {
-				services_test.NewTestService(repositories.NewTestRepository()).AssignMaxPointsPerQuestion(&test, test.CourseItem.PointsMax)
+				testService.AssignMaxPointsPerQuestion(&test, test.CourseItem.PointsMax)
 
 				for _, testQuestion := range test.Questions {
 					if err := tx.Save(&testQuestion).Error; err != nil {
@@ -254,9 +258,9 @@ var migrations = []MigrationFn{
 				return errors.New("migration failed")
 			}
 
-			testService := services_test.NewTestService(repositories.NewTestRepository())
+			testService := services_test.NewTestService(repositories.NewTestRepository(), services_course_item.NewCourseItemService(repositories.NewCourseItemRepository()))
 			for _, testInstance := range testInstances {
-				err := testService.EvaluateInstance(tx, testInstance.ID, nil, true)
+				_, _, err := testService.EvaluateInstance(tx, testInstance.ID, nil, true)
 				if err != nil {
 					return errors.New("failed")
 				}
@@ -327,6 +331,66 @@ var migrations = []MigrationFn{
 			return nil
 		},
 	},
+	{
+		Name: "20260191_replace_user_notifications",
+		Run: func(tx *gorm.DB) error {
+			m, _ := json.Marshal(models.DefaultNotificationSettings)
+			return tx.Model(&models.User{}).Where("1=1").Update("notification", string(m)).Error
+		},
+	},
+	{
+		Name: "20260409_force_notnull_migration",
+		Run: func(tx *gorm.DB) error {
+			return ForceMigrate(tx, &models.ActivityInstance{})
+		},
+	},
+	{
+		Name: "20260409_category_difficulties",
+		Run: func(tx *gorm.DB) error {
+			var categories []models.Category
+			if err := tx.Preload("Steps").Find(&categories).Error; err != nil {
+				return err
+			}
+
+			for _, c := range categories {
+				difficulties := make(map[uint]uint)
+
+				for _, s := range c.Steps {
+					difficulties[s.Difficulty]++
+				}
+
+				maxDifficulty := uint(0)
+				for diff, diff_count := range difficulties {
+					maxDifficulty += diff + diff_count
+				}
+
+				c.MaxDifficulty = maxDifficulty
+				if err := tx.Model(c).Update("max_difficulty", maxDifficulty).Error; err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	},
+	{
+		Name: "20260409_question_difficulties",
+		Run: func(tx *gorm.DB) error {
+			var questions []*models.CourseQuestion
+			if err := tx.Preload("Steps").Preload("Category").Find(&questions).Error; err != nil {
+				return err
+			}
+
+			for _, q := range questions {
+				qs := services.NewQuestionService(repositories.NewQuestionRepository())
+				err := qs.CalculateDifficulty(tx, q)
+				if err != nil {
+					utils.DebugPrintJSON(err)
+					return err
+				}
+			}
+			return nil
+		},
+	},
 }
 
 func RunMigrations(db *gorm.DB) error {
@@ -356,5 +420,28 @@ func RunMigrations(db *gorm.DB) error {
 		}
 	}
 
+	return nil
+}
+
+func ForceMigrate(tx *gorm.DB, values ...interface{}) error {
+	for _, value := range values {
+		stmt := &gorm.Statement{DB: tx}
+		if err := stmt.Parse(value); err != nil {
+			return err
+		}
+
+		for _, field := range stmt.Schema.Fields {
+			// Check if the field is an Identity/Auto-Increment column
+			// MSSQL cannot handle AlterColumn on these.
+			if field.AutoIncrement || field.DBName == "" {
+				continue
+			}
+
+			err := tx.Migrator().AlterColumn(value, field.Name)
+			if err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }

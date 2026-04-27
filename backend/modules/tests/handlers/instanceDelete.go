@@ -1,14 +1,11 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
-	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -30,7 +27,7 @@ type TestInstanceDeleteResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/tests/{courseItemId}/instance/{instanceId} [delete]
-func TestInstanceDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func TestInstanceDelete(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -45,14 +42,7 @@ func TestInstanceDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 	}
 
 	// TODO validate from here
-
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
@@ -63,43 +53,39 @@ func TestInstanceDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		}
 	}
 
-	transaction := initializers.DB.Begin()
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		modifier := func(db *gorm.DB) *gorm.DB {
+			return db.Preload("Result")
+		}
+		testInstance, err := app.TestSrv.GetTestInstanceByID(tx, params.CourseID, params.InstanceID, userData.ID, userRole, &modifier, false, false, &params.CourseItemID, nil)
+		if err != nil {
+			return err
+		}
 
-	testService := services_test.NewTestService(repositories.NewTestRepository())
-	modifier := func(db *gorm.DB) *gorm.DB {
-		return db.Preload("Result")
-	}
-	testInstance, err := testService.GetTestInstanceByID(transaction, params.CourseID, params.InstanceID, userData.ID, userRole, &modifier, false, false, &params.CourseItemID, nil)
-	if err != nil {
-		transaction.Rollback()
+		if err := tx.
+			Delete(&testInstance.Result).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Failed to delete instance result",
+			}
+		}
+
+		if err := tx.
+			Delete(&testInstance).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Failed to delete instance",
+			}
+		}
+
+		err = app.CourseItemSrv.RepickAllResults(tx, params.CourseID, testInstance.ParticipantID)
+		if err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
 		return err
-	}
-
-	if err := transaction.
-		Delete(&testInstance.Result).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Failed to delete instance result",
-		}
-	}
-
-	if err := transaction.
-		Delete(&testInstance).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Failed to delete instance",
-		}
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-			Details: err.Error(),
-		}
 	}
 
 	c.JSON(200, TestInstanceDeleteResponse{

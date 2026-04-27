@@ -104,7 +104,7 @@
 		await request
 			.then((res) => {
 				setResult(res);
-				toast.success('Saved');
+				toast.success(m.toast_success_saved());
 			})
 			.catch(() => {});
 	}
@@ -119,7 +119,7 @@
 			)
 				.then((res) => {
 					form.fields.checkedBy = res.checkedBy;
-					toast.success('Saved');
+					toast.success(m.toast_success_saved());
 				})
 				.catch(() => {});
 		}
@@ -160,9 +160,9 @@
 	{#if isLoaded}
 		<div class="flex flex-row justify-between">
 			<h1 class="mb-8 text-2xl">
-				Question management:
+				{m.management_questions({ single: 'true' })}:
 				<b>
-					{staticResourceData?.data?.title ?? 'New question'}
+					{staticResourceData?.data?.title ?? m.management_questions_new()}
 				</b>
 			</h1>
 		</div>
@@ -181,16 +181,21 @@
 					<Tabs.Trigger value="preview">{m.question_tab_preview()}</Tabs.Trigger>
 				</Tabs.List>
 				<Tabs.Content value="question">
-					<TabQuestion bind:form></TabQuestion>
+					<TabQuestion bind:form {courseId}></TabQuestion>
 				</Tabs.Content>
 				<Tabs.Content value="answers">
-					<TabAnswer bind:form></TabAnswer>
+					<TabAnswer bind:form {courseId} filesToken={staticResourceData?.data.filesToken ?? ''}
+					></TabAnswer>
 				</Tabs.Content>
 				<Tabs.Content value="steps">
 					<TabSteps bind:form {courseId}></TabSteps>
 				</Tabs.Content>
 				<Tabs.Content value="preview">
-					<TabPreview question={form.fields}></TabPreview>
+					<TabPreview
+						question={form.fields}
+						{courseId}
+						filesToken={staticResourceData?.data.filesToken ?? ''}
+					></TabPreview>
 				</Tabs.Content>
 				<Tabs.List direction="up">
 					<Tabs.Trigger direction="up" value="question">{m.question_tab_main()}</Tabs.Trigger>

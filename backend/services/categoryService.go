@@ -8,15 +8,27 @@ import (
 	"gorm.io/gorm"
 )
 
-type CategoryService struct {
-	categoryRepo *repositories.CategoryRepository
+type CategoryServiceI interface {
+	CheckStepNotUsed(
+		dbRef *gorm.DB,
+		stepId uint,
+	) *common.ErrorResponse
+	SyncSteps(
+		dbRef *gorm.DB,
+		category *models.Category,
+		newSteps []dtos.StepDTO,
+	) (uint, *common.ErrorResponse)
 }
 
-func NewCategoryService(repo *repositories.CategoryRepository) *CategoryService {
-	return &CategoryService{categoryRepo: repo}
+type categoryService struct {
+	categoryRepo repositories.CategoryRepositoryI
 }
 
-func (r *CategoryService) CheckStepNotUsed(
+func NewCategoryService(categoryRepo repositories.CategoryRepositoryI) CategoryServiceI {
+	return &categoryService{categoryRepo}
+}
+
+func (r *categoryService) CheckStepNotUsed(
 	dbRef *gorm.DB,
 	stepId uint,
 ) *common.ErrorResponse {
@@ -34,10 +46,10 @@ func (r *CategoryService) CheckStepNotUsed(
 	return nil
 }
 
-func (r *CategoryService) SyncSteps(
+func (r *categoryService) SyncSteps(
 	dbRef *gorm.DB,
 	category *models.Category,
 	newSteps []dtos.StepDTO,
-) *common.ErrorResponse {
+) (uint, *common.ErrorResponse) {
 	return r.categoryRepo.SyncSteps(dbRef, category, newSteps)
 }

@@ -1,15 +1,13 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_items/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -35,7 +33,7 @@ type StudentCourseItemListResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/items/students [get]
-func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ListForStudent(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -47,10 +45,6 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		return err
 	}
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not student
 	if userRole != enums.CourseUserRoleStudent {
 		return &common.ErrorResponse{
@@ -80,6 +74,7 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		Preload("CourseItem.Parent").
 		Preload("TestInstance").
 		Preload("ActivityInstance").
+		Preload("UpdatedBy").
 		Order("course_item_results.course_item_id, Term.active_from, course_item_results.created_at DESC").
 		Find(&results).Error; err != nil {
 		return &common.ErrorResponse{
@@ -111,8 +106,7 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		}
 	}
 
-	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	resultTree, err := courseItemService.ViewResults(initializers.DB, params.CourseID, userData.ID, nil, userData.ID, userRole)
+	resultTree, err := app.CourseItemSrv.ViewResults(initializers.DB, params.CourseID, userData.ID, nil, userData.ID, userRole)
 	if err != nil {
 		return err
 	}

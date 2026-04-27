@@ -11,9 +11,13 @@
 	import type { QuestionAnswerAdminDTO } from '$lib/schemas';
 
 	let {
-		form = $bindable()
+		form = $bindable(),
+		courseId,
+		filesToken
 	}: {
 		form: any;
+		courseId: string;
+		filesToken: string;
 	} = $props();
 
 	let changeCounter = $state(0);
@@ -68,7 +72,7 @@
 	<div class="flex items-center justify-between gap-4 pb-4">
 		<h1 class="text-xl text-nowrap">{m.question_answer_count()}</h1>
 		<div class="flex gap-4">
-			<NumberField.Root min={0} max={1000} bind:value={answerCount}>
+			<NumberField.Root min={0} max={100} bind:value={answerCount}>
 				<NumberField.Group class="flex">
 					<NumberField.Decrement />
 					<NumberField.Input />
@@ -118,22 +122,26 @@
 						<Table.Cell class="flex flex-col gap-2">
 							{#key changeCounter}
 								<Form.Tiptap
-									title="Answer"
+									title={m.answer()}
 									name="content"
 									id="content"
 									bind:value={answer.content}
 									error={error.content}
 									enableFileUpload
 									enableFileLink
+									{courseId}
+									{filesToken}
 								></Form.Tiptap>
 								<Form.Tiptap
-									title="Explanation"
+									title={m.explanation()}
 									name="explanation"
 									id="explanation"
 									bind:value={answer.explanation}
 									error={error.explanation}
 									enableFileUpload
 									enableFileLink
+									{courseId}
+									{filesToken}
 								></Form.Tiptap>
 							{/key}
 						</Table.Cell>
@@ -142,7 +150,7 @@
 								<div class="table-cell h-full">
 									<div class="flex h-full flex-col items-center justify-between gap-4 lg:flex-row">
 										<Form.TextInput
-											title="Time to solve (s)"
+											title={m.answer_timetosolve()}
 											name="timeToSolve"
 											id="timeToSolve"
 											type="text"

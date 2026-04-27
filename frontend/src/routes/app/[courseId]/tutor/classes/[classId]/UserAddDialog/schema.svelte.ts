@@ -116,5 +116,6 @@ export const columns: ColDef<CourseUserDTO>[] = $state([
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_class_adddialog'
 });

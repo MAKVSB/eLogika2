@@ -3,14 +3,14 @@ package models
 type TestInstanceQuestion struct {
 	CommonModel
 	ID             uint `gorm:"primarykey"`
-	TestInstanceID uint
+	TestInstanceID uint `gorm:"notnull"`
 
-	TestQuestionID         uint                          ``
+	TestQuestionID         uint                          `gorm:"notnull"`
 	TextAnswer             *TipTapContent                `gorm:"serializer:json;type:varbinary(max)"`
 	TextAnswerReviewedByID *uint                         ``
-	TextAnswerPercentage   float64                       ``
+	TextAnswerPercentage   float64                       `gorm:"notnull"`
 	Answers                []*TestInstanceQuestionAnswer ``
-	EarnedIPoints          int                           ``
+	EarnedIPoints          int                           `gorm:"notnull"`
 
 	// TextAnswerReviewedBy *User         ``
 	TestInstance *TestInstance ``

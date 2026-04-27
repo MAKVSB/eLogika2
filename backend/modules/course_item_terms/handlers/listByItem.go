@@ -1,13 +1,12 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_item_terms/dtos"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -33,7 +32,7 @@ type TermsListRequest struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/items/{courseItemId}/terms [get]
-func ListByItem(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ListByItem(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _, searchParams := utils.GetRequestDataWithSearch[
 		struct {
@@ -48,13 +47,7 @@ func ListByItem(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	termService := services.TermService{}
-	terms, termsCount, err := termService.ListTerms(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, searchParams)
+	terms, termsCount, err := app.TermSrv.ListTerms(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, searchParams)
 	if err != nil {
 		return err
 	}

@@ -1,5 +1,7 @@
 package enums
 
+import "errors"
+
 type CourseUserRoleEnum string
 
 const (
@@ -32,5 +34,22 @@ func (w CourseUserRoleEnum) TSName() string {
 		return "STUDENT"
 	default:
 		return "???"
+	}
+}
+
+func CourseUserRoleEnumFromString(str string) (CourseUserRoleEnum, error) {
+	switch str {
+	case string(CourseUserRoleStudent):
+		return CourseUserRoleStudent, nil
+	case string(CourseUserRoleTutor):
+		return CourseUserRoleTutor, nil
+	case string(CourseUserRoleGarant):
+		return CourseUserRoleGarant, nil
+	// case string(CourseUserRoleSecretary):
+	// 	return CourseUserRoleSecretary, nil
+	case string(CourseUserRoleAdmin):
+		return CourseUserRoleAdmin, nil
+	default:
+		return CourseUserRoleStudent, errors.New("role does not exists")
 	}
 }

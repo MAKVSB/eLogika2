@@ -9,15 +9,15 @@ import (
 type UserTerm struct {
 	CommonModel
 	ID          uint           `gorm:"primarykey"`
-	CreatedAt   time.Time      ``
-	CreatedByID uint           ``
+	CreatedAt   time.Time      `gorm:"notnull"`
+	CreatedByID uint           `gorm:"notnull"`
 	CreatedBy   *User          ``
 	DeletedAt   gorm.DeletedAt ``
 	DeletedByID *uint          ``
 	DeletedBy   *User          ``
 
-	UserID uint ``
-	TermID uint ``
+	UserID uint `gorm:"notnull"`
+	TermID uint `gorm:"notnull"`
 
 	User *User ``
 	Term *Term ``

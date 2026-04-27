@@ -64,7 +64,7 @@ func LoadQuestionsByTemplate(template *models.Template, courseItem *models.Cours
 		// Owned by tutor so picking only his questions
 		globalQuestionQuery = globalQuestionQuery.
 			Where("managed_by = ?", enums.CourseUserRoleTutor).
-			Where("created_by_id = ?", courseItem.CreatedById)
+			Where("created_by_id = ?", courseItem.CreatedByID)
 	}
 
 	// Load all possible questions into memory
@@ -82,8 +82,8 @@ func LoadQuestionsByTemplate(template *models.Template, courseItem *models.Cours
 			})
 			blockQuestionQuery = blockQuestionQuery.Where("answer_count > ?", blockData.AnswerCount)
 		}
-		// TODO Requested question difficulty
-		// blockQuestionQuery = blockQuestionQuery.Where("difficulty BETWEEN ? AND ?", blockData.difficultyFrom, blockData.diffitultyTo).
+		// Requested question difficulty
+		blockQuestionQuery = blockQuestionQuery.Where("difficulty BETWEEN ? AND ?", blockData.DifficultyFrom, blockData.DifficultyTo)
 
 		generatorCacheBlock := GeneratorCacheBlock{
 			BlockData: blockData,

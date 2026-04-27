@@ -7,8 +7,13 @@
 	import QrCodeIcon from '@lucide/svelte/icons/qr-code';
 	import GalleryVerticalEndIcon from '@lucide/svelte/icons/gallery-vertical-end';
 	import MailOpenIcon from '@lucide/svelte/icons/mail-open';
+	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import AudioWaveformIcon from '@lucide/svelte/icons/audio-waveform';
 	import LifeBuoyIcon from '@lucide/svelte/icons/life-buoy';
+	import TemplateIcon from '@lucide/svelte/icons/layout-template';
+	import TagsIcon from '@lucide/svelte/icons/tags';
+	import BookIcon from '@lucide/svelte/icons/book';
+	import SplitIcon from '@lucide/svelte/icons/split';
 	import GlobalState from '$lib/shared.svelte';
 	import { base } from '$app/paths';
 
@@ -37,6 +42,11 @@
 						title: m.menu_tutor_emails(),
 						url: base + `/app/admin/emails`,
 						icon: MailOpenIcon
+					},
+					{
+						title: m.menu_tutor_maintenance(),
+						url: base + `/app/admin/maintenance`,
+						icon: SettingsIcon
 					}
 				],
 				requiredRoles: [CourseUserRoleEnum.ADMIN],
@@ -72,11 +82,6 @@
 						icon: QuestionIcon
 					},
 					{
-						title: m.menu_tutor_categories(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/categories/`,
-						icon: QuestionIcon
-					},
-					{
 						title: m.menu_tutor_chapters(),
 						url:
 							base +
@@ -84,14 +89,19 @@
 						icon: AudioWaveformIcon //TODO
 					},
 					{
+						title: m.menu_tutor_categories(),
+						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/categories/`,
+						icon: TagsIcon
+					},
+					{
 						title: m.menu_tutor_templates(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/templates`,
-						icon: AudioWaveformIcon //TODO
+						icon: TemplateIcon
 					},
 					{
 						title: m.menu_tutor_bonus(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/bonus`,
-						icon: AudioWaveformIcon, //TODO
+						icon: SplitIcon,
 						requiredRoles: [CourseUserRoleEnum.GARANT]
 					},
 					{
@@ -110,11 +120,7 @@
 					// 	icon: CalendarIcon
 					// }
 				],
-				requiredRoles: [
-					CourseUserRoleEnum.ADMIN,
-					CourseUserRoleEnum.GARANT,
-					CourseUserRoleEnum.TUTOR
-				]
+				requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
 			},
 			{
 				type: MenuTreeType.CATEGORY,
@@ -186,6 +192,12 @@
 							CourseUserRoleEnum.TUTOR,
 							CourseUserRoleEnum.GARANT
 						]
+					},
+					{
+						title: m.menu_usermanual(),
+						url: base + `/usermanual.pdf`,
+						icon: BookIcon,
+						target: '_blank'
 					}
 				],
 				requiredRoles: []

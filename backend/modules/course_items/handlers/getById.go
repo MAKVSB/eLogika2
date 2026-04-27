@@ -1,13 +1,14 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
+	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_items/dtos"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -28,7 +29,7 @@ type CourseItemGetByIdResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/items/{courseItemId} [get]
-func GetByID(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func GetByID(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -48,14 +49,24 @@ func GetByID(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cou
 		return err
 	}
 
-	courseItemService := services_course_item.CourseItemService{}
-	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, true, nil)
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, true, nil)
+	if err != nil {
+		return err
+	}
+
+	var filesList []*models.File
+	if courseItem.ActivityDetail != nil {
+		filesList = append(filesList, courseItem.ActivityDetail.DescriptionFiles...)
+		filesList = append(filesList, courseItem.ActivityDetail.ExpectedResultFiles...)
+	}
+
+	filesToken, err := utils.GetFilesToken(c, userData.ID, filesList)
 	if err != nil {
 		return err
 	}
 
 	c.JSON(200, CourseItemGetByIdResponse{
-		Data: dtos.CourseItemDTO{}.From(courseItem),
+		Data: dtos.CourseItemDTO{}.From(courseItem, filesToken),
 	})
 	return nil
 }

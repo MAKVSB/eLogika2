@@ -1,21 +1,22 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
-	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
 
 type TestInstanceGetRRWEBResponse struct {
-	Events []models.TestInstanceRRWEB `json:"events"`
+	Events []json.RawMessage `json:"events"`
 }
 
 // @Summary Gets events associated with test instance
@@ -29,7 +30,7 @@ type TestInstanceGetRRWEBResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/tests/{courseItemId}/instance/{instanceId}/rrweb/{sessionToken} [GET]
-func TestInstanceGetRRWEB(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func TestInstanceGetRRWEB(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -45,14 +46,7 @@ func TestInstanceGetRRWEB(c *gin.Context, userData authdtos.LoggedUserDTO, userR
 	}
 
 	// TODO validate from here
-
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
@@ -63,26 +57,45 @@ func TestInstanceGetRRWEB(c *gin.Context, userData authdtos.LoggedUserDTO, userR
 		}
 	}
 
-	testService := services_test.NewTestService(repositories.NewTestRepository())
-	testInstance, err := testService.GetTestInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true, true, &courseItem.ID, nil)
+	testInstance, err := app.TestSrv.GetTestInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true, true, &courseItem.ID, nil)
 	if err != nil {
 		return err
 	}
 
-	var events []models.TestInstanceRRWEB
+	var compressedEvents []models.TestInstanceRRWEB
 	if err := initializers.DB.WithContext(c).
 		Where("test_instance_id = ?", testInstance.ID).
 		Where("page_token = ?", params.SessionToken).
 		Order("timestamp ASC").
-		Find(&events).Error; err != nil {
+		Find(&compressedEvents).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    500,
 			Message: "Failed to load RRWeb events",
 		}
 	}
 
+	rawEvents := make([]json.RawMessage, 0)
+	for _, event := range compressedEvents {
+		// 1. Inicializace Gzip readeru
+		gz, err := gzip.NewReader(bytes.NewReader(event.Data))
+		if err != nil {
+			// return nil, err
+		}
+		defer gz.Close()
+
+		// 2. Dekódování přímo do slice RawMessage
+		// Tady Go vezme JSON pole a každý jeho prvek uloží jako syrové bajty
+		var rawItems []json.RawMessage
+		err = json.NewDecoder(gz).Decode(&rawItems)
+		if err != nil {
+			// return nil, err
+		}
+
+		rawEvents = append(rawEvents, rawItems...)
+	}
+
 	c.JSON(200, TestInstanceGetRRWEBResponse{
-		Events: events,
+		Events: rawEvents,
 	})
 
 	return nil

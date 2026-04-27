@@ -10,7 +10,9 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/tests/dtos"
+	"elogika.vsb.cz/backend/modules/tests/helpers"
 	"elogika.vsb.cz/backend/repositories"
+	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
@@ -142,8 +144,8 @@ func TestInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 			}
 
 			// Sums all partial points
-			testService := services_test.NewTestService(repositories.NewTestRepository())
-			err = testService.EvaluateInstance(tx, testInstance.ID, nil, true)
+			testService := services_test.NewTestService(repositories.NewTestRepository(), services_course_item.NewCourseItemService(repositories.NewCourseItemRepository()))
+			_, _, err = testService.EvaluateInstance(tx, testInstance.ID, nil, true)
 			if err != nil {
 				return err
 			}
@@ -157,9 +159,15 @@ func TestInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 		}
 	}
 
+	filesToken, err := helpers.GetFilesTokenFromInstance(c, userData.ID, testInstance, false)
+	if err != nil {
+		return err
+	}
+
 	c.JSON(200, TestInstanceGetResponse{
 		InstanceData: dtos.TestInstanceDTO{}.From(
 			testInstance,
+			filesToken,
 			false,
 		),
 	})

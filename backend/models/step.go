@@ -9,13 +9,13 @@ import (
 type Step struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
 
-	CategoryID uint   ``
-	Name       string ``
-	Difficulty uint   ``
+	CategoryID uint   `gorm:"notnull"`
+	Name       string `gorm:"notnull;size:100"`
+	Difficulty uint   `gorm:"notnull"`
 }
 
 func (Step) TableName() string {

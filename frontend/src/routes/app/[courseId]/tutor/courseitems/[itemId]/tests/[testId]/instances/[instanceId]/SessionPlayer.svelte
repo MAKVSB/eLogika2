@@ -35,9 +35,11 @@
 		API.request<null, TestInstanceGetRRWEBResponse>(
 			`/api/v2/courses/${page.params.courseId}/tests/${page.params.itemId}/instance/${page.params.instanceId}/rrweb/${sessionToken}`
 		)
-			.then((res) => {
+			.then(async (res) => {
 				events = res.events;
-				console.log(playerElement);
+				if (!events || events.length <= 5) {
+					return;
+				}
 				player = new rrwebPlayer({
 					target: playerElement,
 					props: {
@@ -55,17 +57,24 @@
 						position: 'bottom-right'
 					});
 				});
-				loading = false;
 			})
-			.catch(() => {});
+			.catch(() => {})
+			.finally(() => {
+				loading = false;
+			});
 	});
 </script>
 
 <div class="h-fit w-full overflow-hidden">
 	{#if loading}
 		<Pageloader></Pageloader>
-	{:else if events.length < 5}
+	{:else if events == null || events.length < 5}
 		Not enough data available for visualisation
 	{/if}
-	<div id="rrweb-player" bind:this={playerElement} bind:clientWidth={playerElementWidth}></div>
+	<div
+		id="rrweb-player"
+		bind:this={playerElement}
+		bind:clientWidth={playerElementWidth}
+		class={loading ? 'hidden' : ''}
+	></div>
 </div>

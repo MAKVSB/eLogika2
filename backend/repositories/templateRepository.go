@@ -9,13 +9,72 @@ import (
 	"gorm.io/gorm"
 )
 
-type TemplateRepository struct{}
-
-func NewTemplateRepository() *TemplateRepository {
-	return &TemplateRepository{}
+type TemplateRepositoryI interface {
+	GetTemplateByID(
+		dbRef *gorm.DB,
+		courseID uint,
+		templateID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Template, *common.ErrorResponse)
+	ListTemplates(
+		dbRef *gorm.DB,
+		courseID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Template, int64, *common.ErrorResponse)
+	IsTemplateUsed(
+		dbRef *gorm.DB,
+		templateId uint,
+	) (bool, *common.ErrorResponse)
+	SyncSteps(
+		dbRef *gorm.DB,
+		segment *models.TemplateBlockSegment,
+		newSteps []uint,
+	) *common.ErrorResponse
+	SyncQuestions(
+		dbRef *gorm.DB,
+		segment *models.TemplateBlockSegment,
+		newQuestions []uint,
+	) *common.ErrorResponse
+	UpdateSegment(
+		dbRef *gorm.DB,
+		updateDTO dtos.TemplateBlockSegmentDTO,
+		blockId uint,
+	) (*models.TemplateBlockSegment, *common.ErrorResponse)
+	UpdateSegments(
+		dbRef *gorm.DB,
+		block *models.TemplateBlock,
+		updateDTOs []dtos.TemplateBlockSegmentDTO,
+	) *common.ErrorResponse
+	UpdateBlock(
+		dbRef *gorm.DB,
+		updateDTO dtos.TemplateBlockDTO,
+		templateId uint,
+	) (*models.TemplateBlock, *common.ErrorResponse)
+	UpdateBlocks(
+		dbRef *gorm.DB,
+		template *models.Template,
+		updateDTOs []dtos.TemplateBlockDTO,
+	) *common.ErrorResponse
+	DeleteSurplus(
+		dbRef *gorm.DB,
+		model interface{},
+		modelName string,
+		filter func(db *gorm.DB) *gorm.DB,
+		retainItems []uint,
+	) *common.ErrorResponse
 }
 
-func (r *TemplateRepository) GetTemplateByID(
+type templateRepository struct{}
+
+func NewTemplateRepository() TemplateRepositoryI {
+	return &templateRepository{}
+}
+
+func (r *templateRepository) GetTemplateByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	templateID uint,
@@ -62,7 +121,7 @@ func (r *TemplateRepository) GetTemplateByID(
 	return template, nil
 }
 
-func (r *TemplateRepository) ListTemplates(
+func (r *templateRepository) ListTemplates(
 	dbRef *gorm.DB,
 	courseID uint,
 	filters *(func(*gorm.DB) *gorm.DB),
@@ -113,7 +172,7 @@ func (r *TemplateRepository) ListTemplates(
 	return templates, totalCount, nil
 }
 
-func (r *TemplateRepository) IsTemplateUsed(
+func (r *templateRepository) IsTemplateUsed(
 	dbRef *gorm.DB,
 	templateId uint,
 ) (bool, *common.ErrorResponse) {
@@ -133,7 +192,7 @@ func (r *TemplateRepository) IsTemplateUsed(
 	return usedCount != 0, nil
 }
 
-func (r *TemplateRepository) SyncSteps(
+func (r *templateRepository) SyncSteps(
 	dbRef *gorm.DB,
 	segment *models.TemplateBlockSegment,
 	newSteps []uint,
@@ -167,7 +226,7 @@ func (r *TemplateRepository) SyncSteps(
 	return nil
 }
 
-func (r *TemplateRepository) SyncQuestions(
+func (r *templateRepository) SyncQuestions(
 	dbRef *gorm.DB,
 	segment *models.TemplateBlockSegment,
 	newQuestions []uint,
@@ -188,7 +247,7 @@ func (r *TemplateRepository) SyncQuestions(
 	return nil
 }
 
-func (r *TemplateRepository) UpdateSegment(
+func (r *templateRepository) UpdateSegment(
 	dbRef *gorm.DB,
 	updateDTO dtos.TemplateBlockSegmentDTO,
 	blockId uint,
@@ -236,7 +295,7 @@ func (r *TemplateRepository) UpdateSegment(
 	return segment, nil
 }
 
-func (r *TemplateRepository) UpdateSegments(
+func (r *templateRepository) UpdateSegments(
 	dbRef *gorm.DB,
 	block *models.TemplateBlock,
 	updateDTOs []dtos.TemplateBlockSegmentDTO,
@@ -263,7 +322,7 @@ func (r *TemplateRepository) UpdateSegments(
 	return nil
 }
 
-func (r *TemplateRepository) UpdateBlock(
+func (r *templateRepository) UpdateBlock(
 	dbRef *gorm.DB,
 	updateDTO dtos.TemplateBlockDTO,
 	templateId uint,
@@ -312,7 +371,7 @@ func (r *TemplateRepository) UpdateBlock(
 	return block, nil
 }
 
-func (r *TemplateRepository) UpdateBlocks(
+func (r *templateRepository) UpdateBlocks(
 	dbRef *gorm.DB,
 	template *models.Template,
 	updateDTOs []dtos.TemplateBlockDTO,
@@ -338,7 +397,7 @@ func (r *TemplateRepository) UpdateBlocks(
 	return nil
 }
 
-func (r *TemplateRepository) DeleteSurplus(
+func (r *templateRepository) DeleteSurplus(
 	dbRef *gorm.DB,
 	model interface{},
 	modelName string,

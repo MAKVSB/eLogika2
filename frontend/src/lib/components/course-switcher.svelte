@@ -32,7 +32,6 @@
 	watch(
 		() => GlobalState.activeCourse?.year,
 		() => {
-			console.log(GlobalState.activeCourse?.year);
 			selectedYear = GlobalState.activeCourse?.year ?? defaultYear;
 		}
 	);

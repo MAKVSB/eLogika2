@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -31,7 +32,7 @@ type CourseListRequest struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses [get]
-func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func List(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, _, _, searchParams := utils.GetRequestDataWithSearch[
 		any,
@@ -42,7 +43,7 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 	}
 
 	// Check role
-	if userData.Type != enums.UserTypeAdmin {
+	if userRole != enums.CourseUserRoleAdmin {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",

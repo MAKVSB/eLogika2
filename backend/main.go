@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/docs"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/middlewares"
@@ -16,8 +17,6 @@ import (
 	"elogika.vsb.cz/backend/modules/activities"
 	"elogika.vsb.cz/backend/modules/announcements"
 	"elogika.vsb.cz/backend/modules/auth"
-	"elogika.vsb.cz/backend/modules/auth/helpers"
-	authMiddlewares "elogika.vsb.cz/backend/modules/auth/middlewares"
 	"elogika.vsb.cz/backend/modules/auth/tokens"
 	"elogika.vsb.cz/backend/modules/autobonus"
 	"elogika.vsb.cz/backend/modules/categories"
@@ -30,6 +29,7 @@ import (
 	"elogika.vsb.cz/backend/modules/emails"
 	"elogika.vsb.cz/backend/modules/export"
 	"elogika.vsb.cz/backend/modules/files"
+	"elogika.vsb.cz/backend/modules/maintenance"
 	"elogika.vsb.cz/backend/modules/print"
 	printCrons "elogika.vsb.cz/backend/modules/print/crons"
 	"elogika.vsb.cz/backend/modules/questions"
@@ -37,10 +37,8 @@ import (
 	"elogika.vsb.cz/backend/modules/support"
 	"elogika.vsb.cz/backend/modules/templates"
 	"elogika.vsb.cz/backend/modules/tests"
-	testCrons "elogika.vsb.cz/backend/modules/tests/crons"
 	"elogika.vsb.cz/backend/modules/users"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
+	helpers "elogika.vsb.cz/backend/services/auth"
 	"elogika.vsb.cz/backend/utils/certstore"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -51,7 +49,7 @@ import (
 
 func init() {
 	initializers.LoadEnvVariables(nil)
-	initializers.ConnectToDB(true)
+	initializers.ConnectToDB(false)
 	initializers.ConnectToFirebase()
 	if initializers.GlobalAppConfig.ACCESS_TOKEN_REVOKE_SYNC {
 		helpers.StartRevokedTokenSync(initializers.DB, 10*time.Minute)
@@ -97,38 +95,39 @@ func main() {
 
 	docs.SwaggerInfo.BasePath = ""
 
-	emailSenderSrv := services.NewMailSenderService(repositories.NewEmailRepository())
+	app := app.CreateApp()
 
-	testCrons.ExpireReadyTests()
-	testCrons.FinishActiveTests()
+	app.TestSrv.ExpireReadyTests()
+	app.TestSrv.FinishActiveTests()
 	printCrons.ClearTempDir()
-	emailSenderSrv.RunJanitor(context.Background())
-	emailSenderSrv.RunSending(context.Background())
+	app.MailSenderSrv.RunJanitor(context.Background())
+	app.MailSenderSrv.RunSending(context.Background())
+	app.NotificationSrv.SendBatch()
 
 	c := cron.New()
-	// c.AddFunc("0 0 0 0 0", func() {
-	// 	log.Println("Running job: DeleteExpiredExpirations", time.Now())
-	// 	go authCrons.DeleteExpiredExpirations()
-	// })
 	c.AddFunc("0 0 0 0 0", func() {
 		log.Println("Running job: ClearTempDir", time.Now())
 		go printCrons.ClearTempDir()
 	})
-	c.AddFunc("* * * * 5", func() {
+	c.AddFunc("*/5 * * * *", func() {
 		log.Println("Running job: ExpireReadyTests", time.Now())
-		go testCrons.ExpireReadyTests()
+		go app.TestSrv.ExpireReadyTests()
 	})
-	c.AddFunc("* * * * 5", func() {
+	c.AddFunc("*/5 * * * ", func() {
 		log.Println("Running job: FinishActiveTests", time.Now())
-		go testCrons.FinishActiveTests()
+		go app.TestSrv.FinishActiveTests()
 	})
-	c.AddFunc("* * * * 5", func() {
+	c.AddFunc("*/5 * * * *", func() {
 		log.Println("Running job: SendEmail", time.Now())
-		go emailSenderSrv.RunJanitor(context.Background())
+		go app.MailSenderSrv.RunJanitor(context.Background())
 	})
-	c.AddFunc("* * * * 30", func() {
+	c.AddFunc("*/10 * * * *", func() {
 		log.Println("Running job: JanitorEmail", time.Now())
-		go emailSenderSrv.RunSending(context.Background())
+		go app.MailSenderSrv.RunSending(context.Background())
+	})
+	c.AddFunc("* * * * *", func() {
+		log.Println("Running job: SendNotification", time.Now())
+		go app.NotificationSrv.SendBatch()
 	})
 	c.Start()
 
@@ -136,31 +135,32 @@ func main() {
 	{
 		public := v2api.Group("")
 		{
-			auth.RegisterRoutesUnauth(public)
-			files.RegisterRoutesUnauth(public)
+			auth.RegisterRoutesUnauth(app, public)
+			files.RegisterRoutesUnauth(app, public)
 		}
-		private := v2api.Group("", authMiddlewares.AuthMiddleware())
+		private := v2api.Group("", middlewares.AuthMiddleware())
 		{
-			questions.RegisterRoutes(private)
-			auth.RegisterRoutes(private)
-			chapters.RegisterRoutes(private)
-			files.RegisterRoutes(private)
-			categories.RegisterRoutes(private)
-			courses.RegisterRoutes(private)
-			users.RegisterRoutes(private)
-			templates.RegisterRoutes(private)
-			course_items.RegisterRoutes(private)
-			course_item_terms.RegisterRoutes(private)
-			tests.RegisterRoutes(private)
-			print.RegisterRoutes(private)
-			classes.RegisterRoutes(private)
-			activities.RegisterRoutes(private)
-			recognizer.RegisterRoutes(private)
-			support.RegisterRoutes(private)
-			announcements.RegisterRoutes(private)
-			autobonus.RegisterRoutes(private)
-			export.RegisterRoutes(private)
-			emails.RegisterRoutes(private)
+			questions.RegisterRoutes(app, private)
+			auth.RegisterRoutes(app, private)
+			chapters.RegisterRoutes(app, private)
+			files.RegisterRoutes(app, private)
+			categories.RegisterRoutes(app, private)
+			courses.RegisterRoutes(app, private)
+			users.RegisterRoutes(app, private)
+			templates.RegisterRoutes(app, private)
+			course_items.RegisterRoutes(app, private)
+			course_item_terms.RegisterRoutes(app, private)
+			tests.RegisterRoutes(app, private)
+			print.RegisterRoutes(app, private)
+			classes.RegisterRoutes(app, private)
+			activities.RegisterRoutes(app, private)
+			recognizer.RegisterRoutes(app, private)
+			support.RegisterRoutes(app, private)
+			announcements.RegisterRoutes(app, private)
+			autobonus.RegisterRoutes(app, private)
+			export.RegisterRoutes(app, private)
+			emails.RegisterRoutes(app, private)
+			maintenance.RegisterRoutes(app, private)
 		}
 	}
 

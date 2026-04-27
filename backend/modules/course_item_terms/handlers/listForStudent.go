@@ -1,16 +1,13 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_item_terms/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -32,7 +29,7 @@ type StudentTermsListResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/terms [get]
-func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ListForStudent(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -44,10 +41,6 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		return err
 	}
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not student
 	if userRole != enums.CourseUserRoleStudent {
 		return &common.ErrorResponse{
@@ -73,16 +66,13 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 	}
 
 	//Get visible items to student (in flatten version, not in tree)
-	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	termSrv := services.NewTermService(repositories.NewTermRepository())
-
-	roleModif, err := courseItemSrv.RoleBasedFilter(initializers.DB, params.CourseID, userRole, userData.ID)
+	roleModif, err := app.CourseItemSrv.RoleBasedFilter(initializers.DB, params.CourseID, userRole, userData.ID)
 	if err != nil {
 		return err
 	}
 
 	// PADÁ TADY
-	courseItems, _, err := courseItemSrv.ListCourseItems(initializers.DB, params.CourseID, userData.ID, userRole, roleModif, false, nil, false, "", string(*studentData.StudyForm))
+	courseItems, _, err := app.CourseItemSrv.ListCourseItems(initializers.DB, params.CourseID, userData.ID, userRole, roleModif, false, nil, false, "", string(*studentData.StudyForm))
 	if err != nil {
 		if err.Code == 403 && err.Message == "Not enough permissions" && courseItems != nil {
 			// Special case, pass
@@ -97,7 +87,7 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 	}
 
 	// Get all terms that are linked to available course items
-	terms, err := termSrv.GetAvailableTerms(initializers.DB, params.CourseID, courseItemIds, userData.ID, *studentData.StudyForm)
+	terms, err := app.TermSrv.GetAvailableTerms(initializers.DB, params.CourseID, courseItemIds, userData.ID, *studentData.StudyForm)
 	if err != nil {
 		return err
 	}
@@ -110,12 +100,12 @@ func ListForStudent(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 			isJoined = true
 		}
 
-		freeSpaces, canJoinErr, canJoinErrCritical := termSrv.CanJoin(initializers.DB, term.Joined, term, userData.ID, false)
+		freeSpaces, canJoinErr, canJoinErrCritical := app.TermSrv.CanJoin(initializers.DB, term.Joined, term, userData.ID, false)
 		if canJoinErrCritical != nil {
 			return canJoinErrCritical
 		}
 
-		canLeaveErr, canLeaveErrCritical := termSrv.CanLeave(initializers.DB, term.Joined, term, userData.ID, userRole)
+		canLeaveErr, canLeaveErrCritical := app.TermSrv.CanLeave(initializers.DB, term.Joined, term, userData.ID, userRole)
 		if canLeaveErrCritical != nil {
 			return canLeaveErrCritical
 		}

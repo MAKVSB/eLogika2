@@ -1,14 +1,13 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/courses/dtos"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
@@ -17,14 +16,14 @@ import (
 
 // @Description Request to insert new course
 type CourseUpdateRequest struct {
-	Name          string                     `json:"name" binding:"required"`                          // Name of the course
-	Content       *models.TipTapContent      `json:"content" binding:"required" ts_type:"JSONContent"` // Course text in json (Using TipTap editor format)
-	Shortname     string                     `json:"shortname" binding:"required"`                     // Short name fort course
-	Public        bool                       `json:"public"`                                           // Can any user join ?
-	Year          uint                       `json:"year" binding:"required"`                          // Start year of academic year
-	Semester      enums.SemesterEnum         `json:"semester" binding:"required"`                      // Semester of the above year
-	PointsMin     float64                    `json:"pointsMin"`                                        // Minimum required points to pass
-	PointsMax     float64                    `json:"pointsMax"`                                        // Maximum points
+	Name          string                     `json:"name" binding:"required" validate:"min=1,max=100"`     // Name of the course
+	Content       *models.TipTapContent      `json:"content" binding:"required" ts_type:"JSONContent"`     // Course text in json (Using TipTap editor format)
+	Shortname     string                     `json:"shortname" binding:"required" validate:"min=1,max=20"` // Short name fort course
+	Public        bool                       `json:"public"`                                               // Can any user join ?
+	Year          uint                       `json:"year" binding:"required"`                              // Start year of academic year
+	Semester      enums.SemesterEnum         `json:"semester" binding:"required"`                          // Semester of the above year
+	PointsMin     float64                    `json:"pointsMin"`                                            // Minimum required points to pass
+	PointsMax     float64                    `json:"pointsMax"`                                            // Maximum points
 	ImportOptions models.CourseImportOptions `json:"importOptions" binding:"required"`
 	Version       uint                       `json:"version" binding:"required"` // Version signature to prevent concurrency problems
 }
@@ -47,7 +46,7 @@ type CourseUpdateResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId} [put]
-func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Update(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -61,10 +60,6 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin, garant, or tutor
 	if userRole != enums.CourseUserRoleAdmin && userRole != enums.CourseUserRoleGarant {
 		return &common.ErrorResponse{
@@ -73,10 +68,8 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 	}
 
-	courseService := services.CourseService{}
-
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		course, err := courseService.GetCourseByID(tx, params.CourseID, userData.ID, userRole, nil, true, &reqData.Version)
+		course, err := app.CourseSrv.GetCourseByID(tx, params.CourseID, userData.ID, userRole, nil, true, &reqData.Version)
 		if err != nil {
 			return err
 		}
@@ -109,13 +102,18 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		return err
 	}
 
-	course, err := courseService.GetCourseByID(initializers.DB, params.CourseID, userData.ID, userRole, nil, true, nil)
+	course, err := app.CourseSrv.GetCourseByID(initializers.DB, params.CourseID, userData.ID, userRole, nil, true, nil)
+	if err != nil {
+		return err
+	}
+
+	filesToken, err := utils.GetFilesToken(c, userData.ID, course.ContentFiles)
 	if err != nil {
 		return err
 	}
 
 	c.JSON(200, CourseUpdateResponse{
-		Data: dtos.CourseDTO{}.From(course),
+		Data: dtos.CourseDTO{}.From(course, filesToken),
 	})
 
 	return nil

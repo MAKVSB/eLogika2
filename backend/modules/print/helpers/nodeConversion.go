@@ -41,14 +41,21 @@ func (tp NodeConvertor) ConvertNodeToLaTeX(node *models.TipTapContent) (string, 
 		if err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("%s{%s}\n\n", prefix, inner), nil
+		return fmt.Sprintf("{%s %s}\n\n", prefix, inner), nil
 
 	case "paragraph":
 		if res, err := tp.concatContent(node.Content); err != nil {
 			return "", err
 		} else {
-			return res + "\n\n", nil
+			if res == "" {
+				return "\\vspace{\\baselineskip}", nil
+			} else {
+				return res + "\n\n", nil
+			}
 		}
+
+	case "hardBreak":
+		return "\\vspace{\\baselineskip}", nil
 
 	case "text":
 		text := node.Text
@@ -136,125 +143,139 @@ func (tp NodeConvertor) ConvertNodeToLaTeX(node *models.TipTapContent) (string, 
 			Rowspan int
 			Colspan int
 			Content []*models.TipTapContent
+
+			ShouldSkip bool // If should be skipped during rendering (colspan, rowspan)
+			ClineSkip  bool // If sshould skip drawing clind (line under table node)
 		}
 
 		tableCols := getTableColsCount(node)
 		tableRows := len(node.Content)
 
-		reservationMatrix := make([][]bool, tableRows)
-		for i := range reservationMatrix {
-			reservationMatrix[i] = make([]bool, tableCols)
-		}
-
-		clineMatrix := make([][]bool, tableRows)
-		for i := range reservationMatrix {
-			clineMatrix[i] = make([]bool, tableCols)
+		matrix := make([][]TableCell, tableRows)
+		for i := range matrix {
+			matrix[i] = make([]TableCell, tableCols)
 		}
 
 		widthMatrix := make([]int, tableCols)
 
-		matrix := make([][]*TableCell, tableRows)
-		for i := range matrix {
-			matrix[i] = make([]*TableCell, tableCols)
-		}
-
-		for row_index, row_data := range node.Content {
-			correct_cell_index := 0
-
-			for _, row_cell_data := range row_data.Content {
-				colspan := row_cell_data.Attrs["colspan"].(float64)
-				rowspan := row_cell_data.Attrs["rowspan"].(float64)
-
-				tableCell := TableCell{
-					Rowspan: int(rowspan),
-					Colspan: int(colspan),
-					Content: row_cell_data.Content,
+		destRowIndex := 0
+		// Transfer relative data to matrix
+		for _, rowData := range node.Content {
+			destColIndex := 0
+			for _, cellData := range rowData.Content {
+				for matrix[destRowIndex][destColIndex].ShouldSkip {
+					destColIndex += 1
 				}
 
-				for reservationMatrix[row_index][correct_cell_index] {
-					correct_cell_index += 1
+				var colWidths []int
+				if rawWidths, ok := cellData.Attrs["colwidth"].([]any); ok {
+					for _, w := range rawWidths {
+						if val, ok := w.(float64); ok {
+							colWidths = append(colWidths, int(val))
+						}
+					}
 				}
 
-				matrix[row_index][correct_cell_index] = &tableCell
+				for k, w := range colWidths {
+					if w != 0 {
+						widthMatrix[destColIndex+k] = w
+					}
+				}
+
+				colspan := int(cellData.Attrs["colspan"].(float64))
+				rowspan := int(cellData.Attrs["rowspan"].(float64))
+
+				// Now we are in first free cell of the row
+				matrix[destRowIndex][destColIndex].Colspan = colspan
+				matrix[destRowIndex][destColIndex].Rowspan = rowspan
+				matrix[destRowIndex][destColIndex].Content = cellData.Content
 
 				for i := 0; i < int(rowspan); i++ {
 					for j := 0; j < int(colspan); j++ {
-						reservationMatrix[row_index+i][correct_cell_index+j] = true
-						if i == int(rowspan-1) {
-							clineMatrix[row_index+i][correct_cell_index+j] = true
+						targetCell := &matrix[destRowIndex+i][destColIndex+j]
+
+						targetCell.Colspan = colspan - j // Multirow needs to know thi value on next rows
+
+						// Every cell except the most top-left must have ShouldSkip = true
+						if i+j != 0 {
+							targetCell.ShouldSkip = true
+						}
+
+						// If we are not in last row of rowspan, do not draw cline
+						if i < rowspan-1 {
+							targetCell.ClineSkip = true
+						} else {
+							targetCell.ClineSkip = false
 						}
 					}
-					matrix[row_index+i][correct_cell_index] = &TableCell{
-						Rowspan: 1,
-						Colspan: int(colspan),
-					}
 				}
 
-				if tableCell.Colspan == 1 {
-					colWidth, ok := row_cell_data.Attrs["colwidth"].([]interface{})
-					if ok {
-						widthMatrix[correct_cell_index] = int(colWidth[0].(float64))
-					}
-				}
-
-				if tableCell.Rowspan == 1 {
-					clineMatrix[row_index][correct_cell_index] = true
-				}
-				matrix[row_index][correct_cell_index] = &tableCell
-
-				correct_cell_index += int(colspan)
+				destColIndex += 1
 			}
+			destRowIndex += 1
 		}
 
+		// Calculate total table width:
 		totalWidth := 0
-		totalWidthIsStatic := true
 
 		for _, w := range widthMatrix {
 			if w == 0 {
-				totalWidthIsStatic = false
+				totalWidth = 0
+				break
 			} else {
 				totalWidth += (w / 2) + 13
 			}
 		}
 
-		ratio := 500 / float64(totalWidth)
-		if ratio < 1 {
-			totalWidth = int(float64(totalWidth) * ratio)
-		}
-
+		// Define column format:
 		colDef := "|"
 
 		for _, w := range widthMatrix {
 			if w == 0 {
 				colDef += "X|"
 			} else {
+				ratio := float64(1)
+				if totalWidth != 0 {
+					ratio = 500 / float64(totalWidth)
+				}
+				if ratio < 1 {
+					totalWidth = int(float64(totalWidth) * ratio)
+				}
 				colDef += `P{` + strconv.Itoa(int((float64(w)/2)*ratio)) + `pt}|`
 			}
 		}
 
 		text_rows := make([]string, 0)
 
-		for c_i, matrix_row := range matrix {
+		for _, matrix_row := range matrix {
 			row_cells_text := make([]string, 0)
 			row_cells_clines := ""
-			for c_j, matrix_cell := range matrix_row {
-				if matrix_cell != nil {
-					res, err := tp.concatContent(matrix_cell.Content)
+			for c_j, matrixCell := range matrix_row {
+				if matrixCell.ShouldSkip {
+					if matrixCell.Colspan != 1 {
+						row_cells_text = append(row_cells_text, `\multicolumn{`+strconv.Itoa(int(matrixCell.Colspan))+`}{|X|}{}`)
+					}
+				} else {
+					res, err := tp.concatContent(matrixCell.Content)
 					if err != nil {
 						return "", err
 					}
 
 					cell_text := res
-					if matrix_cell.Rowspan != 1 {
-						cell_text = `\multirow{` + strconv.Itoa(int(matrix_cell.Rowspan)) + `}{*}{\parbox{100cm}{` + cell_text + `}}`
+					if matrixCell.Rowspan != 1 {
+						totalWidth := 0
+						for g := 0; g < matrixCell.Rowspan; g++ {
+							totalWidth += widthMatrix[c_j+g]
+						}
+						cell_text = `\multirow{` + strconv.Itoa(int(matrixCell.Rowspan)) + `}{\linewidth}{` + cell_text + `}`
 					}
-					if matrix_cell.Colspan != 1 {
-						cell_text = `\multicolumn{` + strconv.Itoa(int(matrix_cell.Colspan)) + `}{X|}{` + cell_text + `}`
+					if matrixCell.Colspan != 1 {
+						cell_text = `\multicolumn{` + strconv.Itoa(int(matrixCell.Colspan)) + `}{|X|}{` + cell_text + `}`
 					}
 					row_cells_text = append(row_cells_text, cell_text)
 				}
 
-				if clineMatrix[c_i][c_j] {
+				if !matrixCell.ClineSkip {
 					row_cells_clines += " \\cline{" + strconv.Itoa(c_j+1) + "-" + strconv.Itoa(c_j+1) + "} "
 				}
 			}
@@ -264,7 +285,7 @@ func (tp NodeConvertor) ConvertNodeToLaTeX(node *models.TipTapContent) (string, 
 		}
 
 		tableWidth := `\linewidth`
-		if totalWidthIsStatic {
+		if totalWidth != 0 {
 			tableWidth = strconv.Itoa(totalWidth) + "pt"
 		}
 

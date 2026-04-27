@@ -138,5 +138,6 @@ export const columns: ColDef<ClassListItemDTO>[] = $state([
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_classes'
 });

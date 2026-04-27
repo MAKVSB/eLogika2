@@ -52,7 +52,7 @@
 					}
 				}
 			}
-			toast.error(m.validation_error() + ' ' + JSON.stringify(form.errors));
+			toast.error(m.validation_error());
 			// TODO write whats wrong ?
 			return false;
 		}

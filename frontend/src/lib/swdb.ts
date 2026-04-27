@@ -1,16 +1,17 @@
 import Dexie, { type Table } from 'dexie';
 
-interface IRRWebLog {
+interface RRWebBatch<T> {
 	id?: number;
-	data: string;
+	userId: number;
+	data: T;
 	status: 'sending' | 'failed';
 	timestamp: number;
 	pageToken: string;
 }
 
 class RRWebDatabase extends Dexie {
-	rrweb!: Table<IRRWebLog>;
-	eventlog!: Table<IRRWebLog>;
+	rrweb!: Table<RRWebBatch<Blob>>;
+	eventlog!: Table<RRWebBatch<string>>;
 
 	constructor() {
 		super('RRWebLogDB');

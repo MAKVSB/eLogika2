@@ -1,13 +1,12 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/questions/dtos"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -28,7 +27,7 @@ type QuestionGetByIdResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/questions/{questionId} [get]
-func QuestionGetByID(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func QuestionGetByID(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -43,19 +42,23 @@ func QuestionGetByID(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
+	question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, nil)
+	if err != nil {
 		return err
 	}
 
-	questionService := services.QuestionService{}
-	question, err := questionService.GetQuestionByID(initializers.DB, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, nil)
+	allFiles := question.ContentFiles
+	for _, answer := range question.Answers {
+		allFiles = append(allFiles, answer.Answer.ContentFiles...)
+	}
+
+	filesToken, err := utils.GetFilesToken(c, userData.ID, allFiles)
 	if err != nil {
 		return err
 	}
 
 	c.JSON(200, QuestionGetByIdResponse{
-		Data: dtos.QuestionAdminDTO{}.From(question),
+		Data: dtos.QuestionAdminDTO{}.From(question, filesToken),
 	})
 	return nil
 }

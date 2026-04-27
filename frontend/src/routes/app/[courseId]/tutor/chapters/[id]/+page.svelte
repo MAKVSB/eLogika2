@@ -115,9 +115,9 @@
 		return request.then((res) => {
 			setResult(res);
 			if (data.creating) {
-				toast.success('Created succesfully');
+				toast.success(m.toast_success_created());
 			} else {
-				toast.success('Saved succesfully');
+				toast.success(m.toast_success_saved());
 			}
 		});
 	}
@@ -128,9 +128,9 @@
 {:then staticResourceData}
 	<div class="flex flex-row justify-between">
 		<h1 class="mb-8 text-2xl">
-			Chapter management:
+			{m.management_chapter({ single: 'true' })}:
 			<b>
-				{staticResourceData?.data?.name ?? 'New subchapter'}
+				{staticResourceData?.data?.name ?? m.management_chapter_new()}
 			</b>
 		</h1>
 	</div>
@@ -189,6 +189,8 @@
 						error={form.errors.content}
 						enableFileUpload
 						enableFileLink
+						courseId={page.params.courseId}
+						filesToken={staticResourceData?.data.filesToken ?? ''}
 					></Form.Tiptap>
 				{/key}
 			</div>

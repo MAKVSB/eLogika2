@@ -15,21 +15,23 @@ type ChapterDTO struct {
 	ParentID *uint                 `json:"parentId"`
 	Order    uint                  `json:"order"`
 
-	Childs []ChapterListItemDTO `json:"childs"`
+	Childs     []ChapterListItemDTO `json:"childs"`
+	FilesToken string               `json:"filesToken"`
 }
 
-func (m ChapterDTO) From(d *models.Chapter) ChapterDTO {
+func (m ChapterDTO) From(d *models.Chapter, filesToken string) ChapterDTO {
 	dto := ChapterDTO{
 		ID:       d.ID,
 		CourseID: d.CourseID,
 		Version:  d.Version,
 
-		Name:     d.Name,
-		Content:  d.Content,
-		Visible:  d.Visible,
-		ParentID: d.ParentID,
-		Order:    d.Order,
-		Childs:   make([]ChapterListItemDTO, len(d.Childs)),
+		Name:       d.Name,
+		Content:    d.Content,
+		Visible:    d.Visible,
+		ParentID:   d.ParentID,
+		Order:      d.Order,
+		Childs:     make([]ChapterListItemDTO, len(d.Childs)),
+		FilesToken: filesToken,
 	}
 
 	for i, child := range d.Childs {

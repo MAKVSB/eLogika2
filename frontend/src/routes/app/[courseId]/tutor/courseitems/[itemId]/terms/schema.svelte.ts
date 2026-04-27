@@ -120,5 +120,6 @@ export const columns: ColDef<TermDTO>[] = [
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_courseitem_terms'
 });

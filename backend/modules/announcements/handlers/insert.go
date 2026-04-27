@@ -1,15 +1,13 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/announcements/dtos"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
@@ -18,9 +16,9 @@ import (
 
 // @Description Request to insert new announcement
 type AnnouncementInsertRequest struct {
-	Title   string                `json:"title"`
+	Title   string                `json:"title" validate:"min=1,max=100"`
 	Content *models.TipTapContent `json:"content" binding:"required"`
-	Color   string                `json:"color" binding:"required"`
+	Color   string                `json:"color" binding:"required" validate:"min=1,max=20"`
 	Active  bool                  `json:"active"`
 }
 
@@ -42,7 +40,7 @@ type AnnouncementInsertResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/announcements [post]
-func AnnouncementInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func AnnouncementInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -56,10 +54,6 @@ func AnnouncementInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, *params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin, garant, or tutor
 	if userRole != enums.CourseUserRoleGarant && userRole != enums.CourseUserRoleTutor && userRole != enums.CourseUserRoleAdmin {
 		return &common.ErrorResponse{
@@ -106,14 +100,18 @@ func AnnouncementInsert(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		return err
 	}
 
-	announcementService := services.NewAnnouncementService(repositories.NewAnnouncementRepository())
-	announcement, err = announcementService.GetAnnouncementByID(initializers.DB, params.CourseID, announcement.ID, userData.ID, userRole, nil, true, nil)
+	announcement, err = app.AnnouncementSrv.GetAnnouncementByID(initializers.DB, params.CourseID, announcement.ID, userData.ID, userRole, nil, true, nil)
+	if err != nil {
+		return err
+	}
+
+	filesToken, err := utils.GetFilesToken(c, userData.ID, announcement.ContentFiles)
 	if err != nil {
 		return err
 	}
 
 	c.JSON(200, AnnouncementInsertResponse{
-		Data: dtos.AnnouncementDTO{}.From(announcement),
+		Data: dtos.AnnouncementDTO{}.From(announcement, filesToken),
 	})
 
 	return nil

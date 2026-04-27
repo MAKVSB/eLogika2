@@ -8,15 +8,47 @@ import (
 	"gorm.io/gorm"
 )
 
-type ChapterService struct {
-	chapterRepo *repositories.ChapterRepository
+type ChapterServiceI interface {
+	GetChapterByID(
+		dbRef *gorm.DB,
+		courseID uint,
+		chapterID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Chapter, *common.ErrorResponse)
+	ListChapters(
+		dbRef *gorm.DB,
+		courseID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Chapter, int64, *common.ErrorResponse)
+	GetNextInOrder(
+		dbRef *gorm.DB,
+		courseId uint,
+		parentId uint,
+		direction enums.MoveDirectionEnum,
+		originalOrder uint,
+	) (*models.Chapter, *common.ErrorResponse)
+	ListChildChapters(
+		dbRef *gorm.DB,
+		parentId *uint,
+	) ([]*models.Chapter, *common.ErrorResponse)
 }
 
-func NewChapterService(repo *repositories.ChapterRepository) *ChapterService {
-	return &ChapterService{chapterRepo: repo}
+type chapterService struct {
+	chapterRepo repositories.ChapterRepositoryI
 }
 
-func (r *ChapterService) GetChapterByID(
+func NewChapterService(chapterRepo repositories.ChapterRepositoryI) ChapterServiceI {
+	return &chapterService{chapterRepo}
+}
+
+func (r *chapterService) GetChapterByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	chapterID uint,
@@ -38,7 +70,7 @@ func (r *ChapterService) GetChapterByID(
 	}
 }
 
-func (r *ChapterService) ListChapters(
+func (r *chapterService) ListChapters(
 	dbRef *gorm.DB,
 	courseID uint,
 	userID uint,
@@ -60,7 +92,7 @@ func (r *ChapterService) ListChapters(
 	}
 }
 
-func (r *ChapterService) GetNextInOrder(
+func (r *chapterService) GetNextInOrder(
 	dbRef *gorm.DB,
 	courseId uint,
 	parentId uint,
@@ -70,7 +102,7 @@ func (r *ChapterService) GetNextInOrder(
 	return r.chapterRepo.GetNextInOrder(dbRef, courseId, parentId, direction, originalOrder)
 }
 
-func (r *ChapterService) ListChildChapters(
+func (r *chapterService) ListChildChapters(
 	dbRef *gorm.DB,
 	parentId *uint,
 ) ([]*models.Chapter, *common.ErrorResponse) {

@@ -26,18 +26,13 @@
 
 	let {
 		instanceData,
-		editable
+		editable,
+		courseId
 	}: {
 		instanceData: TestInstanceDTO;
 		editable: boolean;
+		courseId: string;
 	} = $props();
-
-	let formErrors = $state();
-
-	let form = {
-		errors: {} as Form.ErrorObject,
-		isSubmitting: false
-	};
 
 	async function handleSubmitCutomValidation() {
 		if (!instanceData) {
@@ -78,7 +73,7 @@
 		)
 			.then(() => {
 				invalidateAll();
-				toast.success('Instance saved, test re-evaluated');
+				toast.success(m.toast_success_savedandreevaluated());
 			})
 			.catch(() => {});
 	}
@@ -216,6 +211,7 @@
 	</div>
 	{#if instanceData.questions}
 		<AnswerSheetSummary
+			instanceId={instanceData.id}
 			questions={instanceData.questions}
 			{editable}
 			{showCorrect}
@@ -228,7 +224,13 @@
 	{#if instanceData.showContent}
 		<div class="flex flex-col gap-4">
 			{#each instanceData.questions ?? [] as question}
-				<QuestionDetail {question} {showCorrect} {editable}></QuestionDetail>
+				<QuestionDetail
+					{question}
+					{showCorrect}
+					{editable}
+					{courseId}
+					filesToken={instanceData.filesToken}
+				></QuestionDetail>
 			{/each}
 		</div>
 	{/if}

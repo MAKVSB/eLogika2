@@ -2,18 +2,152 @@ package handlers
 
 import (
 	"io"
+	"mime/multipart"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
+	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
+
+const (
+	// MaxFileSize is the maximum allowed file size (20MB)
+	MaxFileSize = 20 << 20 // 20 * 1024 * 1024 = 20,971,520 bytes
+)
+
+// AllowedExtensions maps file extensions to their allowed MIME types
+var AllowedExtensions = map[string][]string{
+	// Images
+	".jpg":  {"image/jpeg"},
+	".jpeg": {"image/jpeg"},
+	".png":  {"image/png"},
+	".gif":  {"image/gif"},
+	".webp": {"image/webp"},
+	".svg":  {"image/svg+xml"},
+	".bmp":  {"image/bmp"},
+	".ico":  {"image/x-icon"},
+	".tiff": {"image/tiff"},
+	".tif":  {"image/tiff"},
+	// Documents
+	".pdf":  {"application/pdf"},
+	".doc":  {"application/msword"},
+	".docx": {"application/vnd.openxmlformats-officedocument.wordprocessingml.document"},
+	".xls":  {"application/vnd.ms-excel"},
+	".xlsx": {"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
+	".ppt":  {"application/vnd.ms-powerpoint"},
+	".pptx": {"application/vnd.openxmlformats-officedocument.presentationml.presentation"},
+	".odt":  {"application/vnd.oasis.opendocument.text"},
+	".ods":  {"application/vnd.oasis.opendocument.spreadsheet"},
+	".odp":  {"application/vnd.oasis.opendocument.presentation"},
+	".rtf":  {"application/rtf"},
+	// Text
+	".txt":  {"text/plain"},
+	".csv":  {"text/csv"},
+	".json": {"application/json"},
+	".xml":  {"application/xml", "text/xml"},
+	".html": {"text/html"},
+	".htm":  {"text/html"},
+	".css":  {"text/css"},
+	".js":   {"application/javascript", "text/javascript"},
+	// Archives
+	".zip": {"application/zip", "application/x-zip-compressed"},
+	".rar": {"application/x-rar-compressed", "application/vnd.rar"},
+	".7z":  {"application/x-7z-compressed"},
+	".tar": {"application/x-tar"},
+	".gz":  {"application/gzip"},
+	".bz2": {"application/x-bzip2"},
+	".xz":  {"application/x-xz"},
+	// Audio
+	".mp3":  {"audio/mpeg"},
+	".wav":  {"audio/wav"},
+	".ogg":  {"audio/ogg"},
+	".flac": {"audio/flac"},
+	".aac":  {"audio/aac"},
+	".m4a":  {"audio/mp4", "audio/x-m4a"},
+	".wma":  {"audio/x-ms-wma"},
+	// Video
+	".mp4":  {"video/mp4"},
+	".avi":  {"video/x-msvideo"},
+	".mov":  {"video/quicktime"},
+	".wmv":  {"video/x-ms-wmv"},
+	".webm": {"video/webm"},
+	".mkv":  {"video/x-matroska"},
+	// Code / Data
+	".go":   {"text/x-go", "text/plain"},
+	".py":   {"text/x-python", "text/plain"},
+	".java": {"text/x-java-source", "text/plain"},
+	".c":    {"text/x-c", "text/plain"},
+	".cpp":  {"text/x-c++", "text/plain"},
+	".h":    {"text/x-c", "text/plain"},
+	".rs":   {"text/rust", "text/plain"},
+	".ts":   {"application/typescript", "text/plain"},
+	".tsx":  {"application/typescript", "text/plain"},
+	".jsx":  {"text/jsx", "text/plain"},
+	".sql":  {"application/sql", "text/plain"},
+	".md":   {"text/markdown", "text/plain"},
+	".yaml": {"application/x-yaml", "text/plain"},
+	".yml":  {"application/x-yaml", "text/plain"},
+	".toml": {"application/toml", "text/plain"},
+}
+
+// AllowedMimeTypes is a set of all allowed MIME types for quick lookup
+var AllowedMimeTypes map[string]bool
+
+func init() {
+	AllowedMimeTypes = make(map[string]bool)
+	for _, mimeTypes := range AllowedExtensions {
+		for _, mimeType := range mimeTypes {
+			AllowedMimeTypes[mimeType] = true
+		}
+	}
+}
+
+// validateFileExtension checks if the file extension is allowed
+func validateFileExtension(ext string) bool {
+	_, ok := AllowedExtensions[ext]
+	return ok
+}
+
+// validateMimeType checks if the MIME type matches the file extension
+func validateMimeType(ext, mimeType string) bool {
+	allowedTypes, ok := AllowedExtensions[ext]
+	if !ok {
+		return false
+	}
+	for _, allowed := range allowedTypes {
+		if strings.EqualFold(allowed, mimeType) {
+			return true
+		}
+	}
+	return false
+}
+
+// detectMimeType detects the actual MIME type from file content
+func detectMimeType(file multipart.File) (string, error) {
+	// Read first 512 bytes for MIME detection
+	buffer := make([]byte, 512)
+	_, err := file.Read(buffer)
+	if err != nil && err != io.EOF {
+		return "", err
+	}
+	// Reset file pointer to beginning
+	_, err = file.Seek(0, io.SeekStart)
+	if err != nil {
+		return "", err
+	}
+	// Detect content type
+	contentType := http.DetectContentType(buffer)
+	return contentType, nil
+}
 
 // @Description Request to upload a file
 type FileUploadRequest struct {
@@ -26,6 +160,7 @@ type FileUploadResponse struct {
 	ID           uint   `json:"id"`
 	Filename     string `json:"filename"`
 	OriginalName string `json:"originalName"`
+	FileToken    string `json:"fileToken"`
 }
 
 // @Summary Upload new file
@@ -39,61 +174,130 @@ type FileUploadResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
-// @Router /api/v2/files [post]
-func FileUpload(c *gin.Context, userData authdtos.LoggedUserDTO) {
-	// TODO validate from here
+// @Router /api/v2/courses/{courseId}/files [post]
+func FileUpload(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, role enums.CourseUserRoleEnum) *common.ErrorResponse {
+	if role == enums.CourseUserRoleStudent {
+		// Special check for students which can only upload to activities
+		// Intent and ResourceID must be specified in searchParams
+		errRet := common.ErrorResponse{
+			Code:    403,
+			Message: "Not enough permissions",
+		}
 
-	// TODO Figure out if it is good idea to allow everyone upload everything without any checks
-	// TODO For example. Tutor can try to upload image before the question even exists.
-	// TODO It can probably happen that the file will be uploaded, but not linked to anything ???
-	// TODO add check of permissions if it is at least tutor when trying to link to question
-	// TODO only student is allowed to upload homeworks and other assignments
+		intent := c.Query("intent")
+		resourceId := c.Query("resourceid")
+		switch enums.FileIntentEnum(intent) {
+		case enums.FileIntentActivityResult:
+			var activityInstance models.ActivityInstance
+			if err := initializers.DB.
+				Preload("Term").
+				Where("id = ?", resourceId).
+				Find(&activityInstance).Error; err != nil {
+				return &errRet
+			}
+
+			if activityInstance.ParticipantID != userData.ID {
+				return &errRet
+			}
+			if activityInstance.Term.ActiveFrom.After(time.Now()) || activityInstance.Term.ActiveTo.Before(time.Now()) {
+				return &errRet
+			}
+		case enums.FileIntentQuestionAnswer:
+			var testInstance models.TestInstance
+			if err := initializers.DB.Where("id", resourceId).Find(&testInstance).Error; err != nil {
+				return &errRet
+			}
+			if testInstance.ParticipantID != userData.ID {
+				return &errRet
+			}
+			if testInstance.IsExpired(time.Now()) {
+				return &errRet
+			}
+		default:
+			return &errRet
+		}
+	}
+
+	// TODO validate from here
 
 	// Handle file upload itself
 	file, header, err2 := c.Request.FormFile("file")
 	if err2 != nil {
-		c.AbortWithStatusJSON(400, common.ErrorResponse{
+		return &common.ErrorResponse{
+			Code:    400,
 			Message: "Invalid file",
-		})
-		return
+		}
 	}
 	defer file.Close()
 
-	// Check extensions
-	// TODO Introduce a list of allowed extensions
+	// Check file size (20MB limit)
+	if header.Size > MaxFileSize {
+		return &common.ErrorResponse{
+			Code:    400,
+			Message: "File size exceeds the maximum allowed size of 20MB",
+		}
+	}
+
+	// Check file extension
 	ext := strings.ToLower(filepath.Ext(header.Filename))
 	if ext == "" || len(ext) > 10 {
-		c.AbortWithStatusJSON(400, common.ErrorResponse{
+		return &common.ErrorResponse{
+			Code:    400,
 			Message: "Invalid file extension",
-		})
-		return
+		}
+	}
+
+	// Validate extension is in allowed list
+	if !validateFileExtension(ext) {
+		return &common.ErrorResponse{
+			Code:    400,
+			Message: "File type not allowed",
+		}
+	}
+
+	// Detect actual MIME type from file content
+	detectedMime, err := detectMimeType(file)
+	if err != nil {
+		return &common.ErrorResponse{
+			Code:    400,
+			Message: "Could not determine file type",
+		}
+	}
+
+	// Validate detected MIME type matches extension
+	if !validateMimeType(ext, detectedMime) {
+		return &common.ErrorResponse{
+			Code:    400,
+			Message: "File content does not match its extension",
+		}
 	}
 
 	// Generate a random UUID filename
 	newFileName, err := utils.GenerateFileName(initializers.DB, ext)
 	if err != nil {
-		c.AbortWithStatusJSON(500, err)
-		return
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to generate filename",
+		}
 	}
 
 	// Create file
 	out, err2 := os.Create(filepath.Join(initializers.GlobalAppConfig.UPLOADS_DESTINATION, newFileName))
 	if err2 != nil {
-		c.AbortWithStatusJSON(500, common.ErrorResponse{
-			Message: "Could not save file",
-			Details: newFileName,
-		})
-		return
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Could not save file to storage",
+		}
 	}
 	defer out.Close()
 
 	// Copy data
 	size, err2 := io.Copy(out, file)
 	if err2 != nil {
-		c.AbortWithStatusJSON(500, common.ErrorResponse{
-			Message: "Failed to save file",
-		})
-		return
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Could not save file to storage",
+		}
 	}
 
 	// Save to database for later linking
@@ -107,15 +311,26 @@ func FileUpload(c *gin.Context, userData authdtos.LoggedUserDTO) {
 	}
 
 	if err := initializers.DB.Create(&uploaded).Error; err != nil {
-		c.AbortWithStatusJSON(500, common.ErrorResponse{
-			Message: "DB save failed",
-		})
-		return
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Could not save file to storage",
+		}
+	}
+
+	filesToken, err3 := utils.GetFilesToken(c, userData.ID, []*models.File{&uploaded})
+	if err3 != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Could not generate token",
+		}
 	}
 
 	c.JSON(200, FileUploadResponse{
 		ID:           uploaded.ID,
 		Filename:     uploaded.StoredName,
 		OriginalName: uploaded.OriginalName,
+		FileToken:    filesToken,
 	})
+
+	return nil
 }

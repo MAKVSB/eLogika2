@@ -3,20 +3,19 @@ package handlers
 import (
 	"time"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_item_terms/dtos"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
 
 // @Description Request to update term
 type TermsUpdateRequest struct {
-	Name         string    `json:"name"`
+	Name         string    `json:"name" validate:"min=1,max=100"`
 	ActiveFrom   time.Time `json:"activeFrom"`
 	ActiveTo     time.Time `json:"activeTo"`
 	RequiresSign bool      `json:"requiresSign"`
@@ -25,7 +24,7 @@ type TermsUpdateRequest struct {
 	SignOutFrom  time.Time `json:"signOutFrom"`
 	SignOutTo    time.Time `json:"signOutTo"`
 	// OfflineTo:    n,
-	Classroom   string `json:"classroom"`
+	Classroom   string `json:"classroom" validate:"min=1,max=50"`
 	StudentsMax uint   `json:"studentsMax"`
 	Tries       uint   `json:"tries"`
 
@@ -50,7 +49,7 @@ type TermsUpdateResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/items/{courseItemId}/terms/{termId} [put]
-func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Update(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -65,11 +64,6 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 	}
 
 	// TODO validate from here
-
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin, garant, or tutor
 	if userRole != enums.CourseUserRoleAdmin && userRole != enums.CourseUserRoleGarant && userRole != enums.CourseUserRoleTutor {
 		return &common.ErrorResponse{
@@ -78,8 +72,7 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 	}
 
-	termService := services.TermService{}
-	term, err := termService.GetTermByID(initializers.DB, params.CourseID, params.CourseItemID, params.TermID, userData.ID, userRole, nil, true, &reqData.Version)
+	term, err := app.TermSrv.GetTermByID(initializers.DB, params.CourseID, params.CourseItemID, params.TermID, userData.ID, userRole, nil, true, &reqData.Version)
 	if err != nil {
 		return err
 	}
@@ -106,7 +99,7 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 	}
 
-	term, err = termService.GetTermByID(initializers.DB, params.CourseID, params.CourseItemID, params.TermID, userData.ID, userRole, nil, true, nil)
+	term, err = app.TermSrv.GetTermByID(initializers.DB, params.CourseID, params.CourseItemID, params.TermID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}

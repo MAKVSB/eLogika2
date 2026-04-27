@@ -1,5 +1,10 @@
+import type { AuthRequest, LogoutResponse } from '$lib/api_types';
 import GlobalState from '$lib/shared.svelte';
+import { getMessaging, getToken } from 'firebase/messaging';
 import { toast } from 'svelte-sonner';
+import firebaseApp from '$lib/firebase';
+import { goto } from '$app/navigation';
+import { base } from '$app/paths';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
@@ -27,10 +32,7 @@ class Api {
 
 	baseUrl = import.meta.env.VITE_API_URL;
 
-	public async login(
-		formData: { email: string; password: string },
-		fetchFunc?: any
-	): Promise<boolean> {
+	public async login(formData: AuthRequest, fetchFunc?: any): Promise<boolean> {
 		let f = fetch;
 		if (fetchFunc) {
 			f = fetchFunc;
@@ -56,6 +58,54 @@ class Api {
 			GlobalState.loggedUser = null;
 			return false;
 		}
+	}
+
+	public async logout(all: boolean = false) {
+		let url = '/api/v2/auth/logout';
+		if (all) {
+			url += '/all';
+		}
+
+		let permissionState = Notification.permission;
+		if (permissionState == 'granted') {
+			const messaging = getMessaging(firebaseApp);
+			try {
+				const registration = await navigator.serviceWorker.register(
+					'/new/firebase-messaging-sw.js'
+				);
+				const token = await getToken(messaging, {
+					vapidKey:
+						'BEMkcRe4pZPY6WsyXudZY3jzBfLWlA5mn52ptUI5W3vTQKujEct5hJ6GZ-PH-kvQKd4STSZBujz0pwJPrfFgyiU',
+					serviceWorkerRegistration: registration
+				});
+
+				if (token) {
+					await API.request<
+						{
+							token: string;
+						},
+						null
+					>('/api/v2/auth/pushtoken', {
+						body: {
+							token: token
+						},
+						method: 'DELETE',
+						credentials: 'include'
+					});
+				}
+			} catch (err) {
+				console.log(err);
+			}
+		}
+
+		await API.request<null, LogoutResponse>(url, {
+			method: 'POST',
+			credentials: 'include'
+		});
+		GlobalState.accessToken = null;
+		GlobalState.loggedUser = null;
+		console.log('Transfering 10');
+		goto(base + '/');
 	}
 
 	public async refreshAccessToken(fetchFunc?: any): Promise<boolean> {

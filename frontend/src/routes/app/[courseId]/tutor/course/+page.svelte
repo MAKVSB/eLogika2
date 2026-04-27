@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { API, ApiError } from '$lib/services/api.svelte';
+	import { API } from '$lib/services/api.svelte';
 	import { page } from '$app/state';
 	import {
 		type CourseInsertRequest,
@@ -9,7 +9,8 @@
 		type CourseUpdateRequest,
 		type CourseUpdateResponse,
 		type CourseGetByIdResponse,
-		CourseUserRoleEnum
+		CourseUserRoleEnum,
+		type UserCourseListResponse
 	} from '$lib/api_types';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
@@ -18,7 +19,7 @@
 	import { TipTapDefaultContent } from '$lib/constants';
 	import { enumToOptions } from '$lib/utils';
 	import { m } from '$lib/paraglide/messages';
-	import { CourseInsertRequestSchema } from '$lib/schemas';
+	import { CourseUpdateRequestSchema } from '$lib/schemas';
 	import type { ErrorObject } from '$lib/components/ui/form';
 	import GlobalState from '$lib/shared.svelte';
 
@@ -46,9 +47,10 @@
 		importOptions: {
 			date: '',
 			code: ''
-		}
+		},
+		filesToken: ''
 	};
-	let form = $state(Form.createForm(CourseInsertRequestSchema, defaultFormData));
+	let form = $state(Form.createForm(CourseUpdateRequestSchema, defaultFormData));
 
 	function setResult(res: CourseGetByIdResponse | CourseInsertResponse | CourseUpdateResponse) {
 		form.fields = res.data;
@@ -76,11 +78,20 @@
 		}
 
 		return request.then((res) => {
-			setResult(res)
+			setResult(res);
+
+			API.request<null, UserCourseListResponse>(`/api/v2/courses/user`, {}, fetch)
+				.then((res) => {
+					GlobalState.availableCourses = res.items;
+				})
+				.catch((err) => {
+					toast.error('Failed to load available courses');
+				});
+
 			if (data.creating) {
-				toast.success("Created succesfully")
+				toast.success(m.toast_success_created());
 			} else {
-				toast.success("Saved succesfully")
+				toast.success(m.toast_success_saved());
 			}
 		});
 	}
@@ -97,9 +108,9 @@
 	{:then staticResourceData}
 		<div class="flex flex-row justify-between">
 			<h1 class="text-2xl">
-				Course management:
+				{m.management_course({ single: 'true' })}:
 				<b>
-					{staticResourceData?.data?.name ?? 'New course'}
+					{staticResourceData?.data?.name ?? m.management_course_new()}
 				</b>
 			</h1>
 		</div>
@@ -183,6 +194,8 @@
 						error={form.errors.content}
 						enableFileUpload
 						enableFileLink
+						courseId={page.params.courseId}
+						filesToken={staticResourceData?.data.filesToken ?? ''}
 					></Form.Tiptap>
 				{/key}
 				<div class="flex flex-col gap-4">

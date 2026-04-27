@@ -18,6 +18,7 @@ export type TableConfig = {
 	sortingMode?: DataTableActionMode;
 	filterMode?: DataTableActionMode;
 	columnHiding?: boolean;
+	columnHidingSave?: string;
 };
 
 export type ExpandableRowConfig = {

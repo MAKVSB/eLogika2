@@ -6,16 +6,20 @@
 	import { Checkbox } from '$lib/components/ui/checkbox';
 
 	let {
-		question
+		question,
+		courseId,
+		filesToken
 	}: {
 		question?: any;
+		courseId: string | number;
+		filesToken: string;
 	} = $props();
 </script>
 
 <div class="m-4">
 	<h2 class="text-2xl">{m.question()}:</h2>
 	<div class="border p-2">
-		<TiptapRenderer jsonContent={question.content}></TiptapRenderer>
+		<TiptapRenderer jsonContent={question.content} {courseId} {filesToken}></TiptapRenderer>
 		{#if question.questionFormat == QuestionFormatEnum.OPEN && question.includeAnswerSpace}
 			<br /><br /><br /><br /><br /><br /><br />
 		{/if}
@@ -34,7 +38,8 @@
 									</div>
 								</Table.Cell>
 								<Table.Cell class="w-full">
-									<TiptapRenderer jsonContent={answer.content}></TiptapRenderer>
+									<TiptapRenderer jsonContent={answer.content} {courseId} {filesToken}
+									></TiptapRenderer>
 								</Table.Cell>
 							</Table.Row>
 						{/if}

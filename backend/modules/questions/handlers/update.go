@@ -1,15 +1,13 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/questions/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"elogika.vsb.cz/backend/utils/tiptap"
 	"github.com/gin-gonic/gin"
@@ -18,20 +16,20 @@ import (
 
 // @Description Request to update question
 type QuestionUpdateRequest struct {
-	Title              string                        `json:"title" binding:"required" example:"Is number even ?"`    // Title of the question (for listing only)
-	Content            *models.TipTapContent         `json:"content" binding:"required" ts_type:"JSONContent"`       // Question text in json (Using TipTap editor format)
-	TimeToRead         int                           `json:"timeToRead"`                                             // Estimated time in seconds it takes a user to read the question.
-	TimeToProcess      int                           `json:"timeToProcess"`                                          // Estimated time in seconds it takes to think about solution and evaluate common parts of solution (drawing graphs and other)
-	QuestionType       enums.QuestionTypeEnum        `json:"questionType" binding:"required"`                        // Type of the question
-	QuestionFormat     enums.QuestionFormatEnum      `json:"questionFormat" binding:"required"`                      // Format of the question
-	IncludeAnswerSpace bool                          `json:"includeAnswerSpace"`                                     // Defines if a box of empty space should be included after open question
-	Active             bool                          `json:"active"`                                                 // Is the question in active pool for selection
-	Answers            []dtos.QuestionAnswerAdminDTO `json:"answers"`                                                // All answers for this question
-	ChapterID          uint                          `json:"chapterId" binding:"required"`                           // ID of the chapter
-	CategoryID         *uint                         `json:"categoryId" validate:"optional" ts_type:"number | null"` // ID of the category
-	Steps              []uint                        `json:"steps"`                                                  // Steps required for answering question
-	Version            uint                          `json:"version"`                                                // Version signature to prevent concurrency problems
-	AsNewVersion       bool                          `json:"asNewVersion"`                                           // Indicates if this version of question should be edited or inserted as new version. (If false, can result in modifying already generated tests)
+	Title              string                        `json:"title" binding:"required" validate:"min=1,max=100" example:"Is number even ?"` // Title of the question (for listing only)
+	Content            *models.TipTapContent         `json:"content" binding:"required" ts_type:"JSONContent"`                             // Question text in json (Using TipTap editor format)
+	TimeToRead         int                           `json:"timeToRead"`                                                                   // Estimated time in seconds it takes a user to read the question.
+	TimeToProcess      int                           `json:"timeToProcess"`                                                                // Estimated time in seconds it takes to think about solution and evaluate common parts of solution (drawing graphs and other)
+	QuestionType       enums.QuestionTypeEnum        `json:"questionType" binding:"required"`                                              // Type of the question
+	QuestionFormat     enums.QuestionFormatEnum      `json:"questionFormat" binding:"required"`                                            // Format of the question
+	IncludeAnswerSpace bool                          `json:"includeAnswerSpace"`                                                           // Defines if a box of empty space should be included after open question
+	Active             bool                          `json:"active"`                                                                       // Is the question in active pool for selection
+	Answers            []dtos.QuestionAnswerAdminDTO `json:"answers"`                                                                      // All answers for this question
+	ChapterID          uint                          `json:"chapterId" binding:"required"`                                                 // ID of the chapter
+	CategoryID         *uint                         `json:"categoryId" validate:"optional" ts_type:"number | null"`                       // ID of the category
+	Steps              []uint                        `json:"steps"`                                                                        // Steps required for answering question
+	Version            uint                          `json:"version" binding:"required"`                                                   // Version signature to prevent concurrency problems
+	AsNewVersion       bool                          `json:"asNewVersion"`                                                                 // Indicates if this version of question should be edited or inserted as new version. (If false, can result in modifying already generated tests)
 }
 
 // @Description Newly created question
@@ -58,7 +56,7 @@ type QuestionUpdateParams struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/questions/{questionId} [put]
-func QuestionUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func QuestionUpdate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		QuestionUpdateParams,
@@ -70,32 +68,49 @@ func QuestionUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 
 	// TODO validate from here
 
+	var newId uint
 	if reqData.AsNewVersion {
-		return asNewVersion(c, userData, reqData, params, userRole)
+		newId, err = asNewVersion(app, userData, reqData, params, userRole)
 	} else {
-		return updateExisting(c, userData, reqData, params, userRole)
+		newId, err = updateExisting(app, userData, reqData, params, userRole)
 	}
-}
-
-//  TODO TODO TODO TODOO tady jsem skončil s předěláváním
-
-func asNewVersion(c *gin.Context, userData authdtos.LoggedUserDTO, reqData *QuestionUpdateRequest, params *QuestionUpdateParams, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
-	questionService := services.QuestionService{}
-	questionRepo := repositories.QuestionRepository{}
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
+	if err != nil {
 		return err
 	}
 
+	// Fetch updated data
+	question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, newId, userData.ID, userRole, nil, true, nil)
+	if err != nil {
+		return err
+	}
+
+	allFiles := question.ContentFiles
+	for _, answer := range question.Answers {
+		allFiles = append(allFiles, answer.Answer.ContentFiles...)
+	}
+
+	filesToken, err := utils.GetFilesToken(c, userData.ID, allFiles)
+	if err != nil {
+		return err
+	}
+
+	c.JSON(200, QuestionUpdateResponse{
+		Data: dtos.QuestionAdminDTO{}.From(question, filesToken),
+	})
+	return nil
+
+}
+
+func asNewVersion(app *app.App, userData authdtos.LoggedUserDTO, reqData *QuestionUpdateRequest, params *QuestionUpdateParams, userRole enums.CourseUserRoleEnum) (uint, *common.ErrorResponse) {
 	var newQuestionId uint
 	err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 		// Get question
-		question, err := questionService.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, &reqData.Version)
+		question, err := app.QuestionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, &reqData.Version)
 		if err != nil {
 			return err
 		}
 
-		maxVersion, err := questionRepo.GetMaxVersion(tx, question.QuestionGroupID)
+		maxVersion, err := app.QuestionRepo.GetMaxVersion(tx, question.QuestionGroupID)
 		if err != nil {
 			return err
 		}
@@ -170,13 +185,13 @@ func asNewVersion(c *gin.Context, userData authdtos.LoggedUserDTO, reqData *Ques
 		}
 
 		// Sync steps
-		question, err = questionRepo.SyncSteps(tx, question, reqData.CategoryID, reqData.Steps)
+		question, err = app.QuestionRepo.SyncSteps(tx, question, reqData.CategoryID, reqData.Steps)
 		if err != nil {
 			return err
 		}
 
 		// sync answers
-		err = questionService.SyncAnswers(tx, userData.ID, question, reqData.Answers)
+		err = app.QuestionSrv.SyncAnswers(tx, userData.ID, question, reqData.Answers)
 		if err != nil {
 			return err
 		}
@@ -185,37 +200,20 @@ func asNewVersion(c *gin.Context, userData authdtos.LoggedUserDTO, reqData *Ques
 		return nil
 	})
 	if err != nil {
-		return err
+		return 0, err
 	}
-
-	// Fetch updated data
-	question, err := questionService.GetQuestionByID(initializers.DB, params.CourseID, newQuestionId, userData.ID, userRole, nil, true, nil)
-	if err != nil {
-		return err
-	}
-
-	c.JSON(200, QuestionUpdateResponse{
-		Data: dtos.QuestionAdminDTO{}.From(question),
-	})
-	return nil
+	return newQuestionId, nil
 }
 
-func updateExisting(c *gin.Context, userData authdtos.LoggedUserDTO, reqData *QuestionUpdateRequest, params *QuestionUpdateParams, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
-	questionService := services.QuestionService{}
-	questionRepo := repositories.QuestionRepository{}
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+func updateExisting(app *app.App, userData authdtos.LoggedUserDTO, reqData *QuestionUpdateRequest, params *QuestionUpdateParams, userRole enums.CourseUserRoleEnum) (uint, *common.ErrorResponse) {
+	return params.QuestionID, utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 		// Get question
-		question, err := questionService.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, &reqData.Version)
+		question, err := app.QuestionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, &reqData.Version)
 		if err != nil {
 			return err
 		}
 
-		maxVersion, err := questionRepo.GetMaxVersion(tx, question.QuestionGroupID)
+		maxVersion, err := app.QuestionRepo.GetMaxVersion(tx, question.QuestionGroupID)
 		if err != nil {
 			return err
 		}
@@ -257,31 +255,17 @@ func updateExisting(c *gin.Context, userData authdtos.LoggedUserDTO, reqData *Qu
 		}
 
 		// Sync steps
-		question, err = questionRepo.SyncSteps(tx, question, reqData.CategoryID, reqData.Steps)
+		question, err = app.QuestionRepo.SyncSteps(tx, question, reqData.CategoryID, reqData.Steps)
 		if err != nil {
 			return err
 		}
 
 		// sync answers
-		err = questionService.SyncAnswers(tx, userData.ID, question, reqData.Answers)
+		err = app.QuestionSrv.SyncAnswers(tx, userData.ID, question, reqData.Answers)
 		if err != nil {
 			return err
 		}
 
 		return nil
 	})
-	if err != nil {
-		return err
-	}
-
-	// Fetch updated data
-	question, err := questionService.GetQuestionByID(initializers.DB, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, nil)
-	if err != nil {
-		return err
-	}
-
-	c.JSON(200, QuestionUpdateResponse{
-		Data: dtos.QuestionAdminDTO{}.From(question),
-	})
-	return nil
 }

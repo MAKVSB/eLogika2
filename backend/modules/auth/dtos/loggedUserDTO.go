@@ -37,6 +37,19 @@ func (m LoggedUserDTO) From(d *models.User) LoggedUserDTO {
 	return loggedUser
 }
 
+func (user LoggedUserDTO) FullName() string {
+	tmpDegreeBefore := ""
+	if user.DegreeBefore != "" {
+		tmpDegreeBefore = user.DegreeBefore + " "
+	}
+	tmpDegreeAfter := ""
+	if user.DegreeBefore != "" {
+		tmpDegreeAfter = ", " + user.DegreeAfter
+	}
+
+	return tmpDegreeBefore + user.FirstName + " " + user.FamilyName + tmpDegreeAfter
+}
+
 func (lu LoggedUserDTO) GetCourse(courseId uint) *LoggedUserCourseDTO {
 	for _, item := range lu.Courses {
 		if item.ID == courseId {

@@ -3,15 +3,13 @@ package handlers
 import (
 	"time"
 
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/auth"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_autobonus "elogika.vsb.cz/backend/services/autobonus"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -40,7 +38,7 @@ type AutoBonusAsssignmentUpdateResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/autobonus [put]
-func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Update(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -58,16 +56,13 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		return err
 	}
 
-	courseService := services.NewCourseService(repositories.NewCourseRepository())
-	autobonusService := services_autobonus.NewAutobonusService(repositories.NewAutobonusRepository())
-
 	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 		if reqData.Updated != nil {
 			for student_id, points := range *reqData.Updated {
 				modifier := func(db *gorm.DB) *gorm.DB {
 					return db.Joins("AutoBonusAssignment", initializers.DB.Where("AutoBonusAssignment.course_id = ?", params.CourseID))
 				}
-				isTeached, student_data, err := courseService.IsStudentTeached(tx, params.CourseID, userData.ID, userRole, &modifier, student_id)
+				isTeached, student_data, err := app.CourseSrv.IsStudentTeached(tx, params.CourseID, userData.ID, userRole, &modifier, student_id)
 				if err != nil {
 					return err
 				}
@@ -99,7 +94,7 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 					}
 				}
 
-				err = autobonusService.SplitBonusPoints(tx, params.CourseID, student_id)
+				err = app.AutobonusSrv.SplitBonusPoints(tx, params.CourseID, student_id)
 				if err != nil {
 					return err
 				}
@@ -107,7 +102,7 @@ func Update(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cour
 		}
 
 		if reqData.ForceRecalculation != nil && *reqData.ForceRecalculation {
-			err = autobonusService.SplitBonusPointsAllStudents(tx, params.CourseID)
+			err = app.AutobonusSrv.SplitBonusPointsAllStudents(tx, params.CourseID)
 			if err != nil {
 				return err
 			}

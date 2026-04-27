@@ -122,7 +122,7 @@
 		});
 
 		return request.then((res) => {
-			toast.success('Saved succesfully');
+			toast.success(m.toast_success_saved());
 		});
 	}
 
@@ -148,7 +148,7 @@
 		);
 
 		return request.then((res) => {
-			toast.success('Saved succesfully');
+			toast.success(m.toast_success_saved());
 		});
 	}
 
@@ -235,7 +235,7 @@
 		});
 
 		return request.then((res) => {
-			toast.success('Recalculated succesfully');
+			toast.success(m.toast_success_bonus());
 		});
 	}
 </script>

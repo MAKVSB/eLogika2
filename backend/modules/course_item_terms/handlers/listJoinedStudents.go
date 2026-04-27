@@ -1,15 +1,12 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_item_terms/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -31,7 +28,7 @@ type ListJoinedStudentsResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/items/{courseItemId}/terms/{termId}/students [get]
-func ListJoinedStudents(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ListJoinedStudents(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _, searchParams := utils.GetRequestDataWithSearch[
 		struct {
@@ -47,14 +44,8 @@ func ListJoinedStudents(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
 	// Check if tutor/garant can view/modify courseItem
-	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
@@ -68,8 +59,7 @@ func ListJoinedStudents(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 	skipUsersWithInstance := c.Query("skipUsersWithInstance") != ""
 	showHistory := c.Query("showHistory") != ""
 
-	termService := services.TermService{}
-	joinedStudents, joinedStudentsCount, err := termService.ListJoinedStudents(
+	joinedStudents, joinedStudentsCount, err := app.TermSrv.ListJoinedStudents(
 		initializers.DB,
 		params.TermID,
 		userData.ID,
@@ -91,7 +81,7 @@ func ListJoinedStudents(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		if js.DeletedAt.Valid {
 			dtoList[i] = dtos.JoinedStudentDTO{}.From(js, 0, false)
 		} else {
-			userData, err := courseItemService.PickResults(initializers.DB, params.CourseID, js.UserID, &params.TermID, &params.CourseItemID)
+			userData, err := app.CourseItemSrv.PickResults(initializers.DB, params.CourseID, js.UserID, &params.TermID, &params.CourseItemID)
 			if err != nil {
 				return err
 			}

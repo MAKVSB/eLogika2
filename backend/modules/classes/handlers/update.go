@@ -3,15 +3,13 @@ package handlers
 import (
 	"regexp"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/classes/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -50,7 +48,7 @@ type ClassUpdateResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId} [put]
-func ClassUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ClassUpdate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -79,10 +77,6 @@ func ClassUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		}
 	}
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin or garant
 	if userRole != enums.CourseUserRoleAdmin && userRole != enums.CourseUserRoleGarant {
 		return &common.ErrorResponse{
@@ -91,10 +85,8 @@ func ClassUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		}
 	}
 
-	classService := services.NewClassService(repositories.NewClassRepository())
-
 	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		class, err := classService.GetClassByID(tx, params.CourseID, params.ClassID, userData.ID, userRole, nil, true, &reqData.Version)
+		class, err := app.ClassSrv.GetClassByID(tx, params.CourseID, params.ClassID, userData.ID, userRole, nil, true, &reqData.Version)
 		if err != nil {
 			return err
 		}
@@ -125,7 +117,7 @@ func ClassUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		return err
 	}
 
-	class, err := classService.GetClassByID(initializers.DB, params.CourseID, params.ClassID, userData.ID, userRole, nil, true, nil)
+	class, err := app.ClassSrv.GetClassByID(initializers.DB, params.CourseID, params.ClassID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}
@@ -135,5 +127,3 @@ func ClassUpdate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 	})
 	return nil
 }
-
-// TODO TEST

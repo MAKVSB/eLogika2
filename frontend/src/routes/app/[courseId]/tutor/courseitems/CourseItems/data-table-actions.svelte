@@ -26,7 +26,7 @@
 	}
 </script>
 
-<div class="flex justify-between gap-2">
+<div class="flex justify-start gap-2">
 	<Button
 		variant="outline"
 		class="relative"
@@ -71,9 +71,8 @@
 		>
 			<span>{m.courseitem_activity_submissions()}</span>
 		</Button>
-	{:else}
-		<div></div>
 	{/if}
+	<div class="flex-1"></div>
 	{#if editable}
 		<Button variant="destructive" class="relative" onclick={() => handleActionClick('delete')}>
 			<span>{m.delete()}</span>

@@ -23,7 +23,13 @@ type TestInstanceQuestionUpdateRequest struct {
 	Answers              []TestInstanceAnswerUpdateRequest `json:"answers"`
 }
 
-func (ts TestService) UpdateTestQuestion(dbRef *gorm.DB, testInstance *models.TestInstance, answerData *TestInstanceQuestionUpdateRequest, userId uint, isTutor bool) *common.ErrorResponse {
+func (ts testService) UpdateTestQuestion(
+	dbRef *gorm.DB,
+	testInstance *models.TestInstance,
+	answerData *TestInstanceQuestionUpdateRequest,
+	userId uint,
+	isTutor bool,
+) *common.ErrorResponse {
 	// Get instance question from db
 	var instanceQuestion *models.TestInstanceQuestion
 	if err := dbRef.

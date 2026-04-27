@@ -6,6 +6,7 @@
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { API } from '$lib/services/api.svelte';
+	import { m } from '$lib/paraglide/messages';
 
 	let rowItems = $state<CourseItemResultsDTO[]>([]);
 	let rowCount = $state(0);
@@ -65,7 +66,7 @@
 
 <div class="flex flex-col gap-8">
 	<div class="flex flex-row justify-between">
-		<h1 class="text-2xl">Course item results:</h1>
+		<h1 class="text-2xl">{m.course_item_results()}</h1>
 	</div>
 
 	<DataTable data={rowItems} {rowCount} {...tableConfig}></DataTable>

@@ -8,13 +8,61 @@ import (
 	"gorm.io/gorm"
 )
 
-type ClassRepository struct{}
-
-func NewClassRepository() *ClassRepository {
-	return &ClassRepository{}
+type ClassRepositoryI interface {
+	GetClassByID(
+		dbRef *gorm.DB,
+		courseId uint,
+		classID uint,
+		userId uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Class, *common.ErrorResponse)
+	ListClasses(
+		dbRef *gorm.DB,
+		courseId uint,
+		userId uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Class, int64, *common.ErrorResponse)
+	ListClassStudents(
+		dbRef *gorm.DB,
+		courseId uint,
+		classID uint,
+		userId uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.User, int64, *common.ErrorResponse)
+	ListClassTutors(
+		dbRef *gorm.DB,
+		courseId uint,
+		classID uint,
+		userId uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.User, int64, *common.ErrorResponse)
+	GetTutor(
+		dbRef *gorm.DB,
+		classId uint,
+		userId uint,
+	) (*models.ClassTutor, *common.ErrorResponse)
+	GetStudent(
+		dbRef *gorm.DB,
+		classId uint,
+		userId uint,
+	) (*models.ClassStudent, *common.ErrorResponse)
 }
 
-func (r *ClassRepository) GetClassByID(
+type classRepository struct{}
+
+func NewClassRepository() ClassRepositoryI {
+	return &classRepository{}
+}
+
+func (r *classRepository) GetClassByID(
 	dbRef *gorm.DB,
 	courseId uint,
 	classID uint,
@@ -70,7 +118,7 @@ func (r *ClassRepository) GetClassByID(
 	return class, nil
 }
 
-func (r *ClassRepository) ListClasses(
+func (r *classRepository) ListClasses(
 	dbRef *gorm.DB,
 	courseId uint,
 	userId uint,
@@ -129,7 +177,7 @@ func (r *ClassRepository) ListClasses(
 	return classs, totalCount, nil
 }
 
-func (r *ClassRepository) ListClassStudents(
+func (r *classRepository) ListClassStudents(
 	dbRef *gorm.DB,
 	courseId uint,
 	classID uint,
@@ -176,7 +224,7 @@ func (r *ClassRepository) ListClassStudents(
 	return classStudents, totalCount, nil
 }
 
-func (r *ClassRepository) ListClassTutors(
+func (r *classRepository) ListClassTutors(
 	dbRef *gorm.DB,
 	courseId uint,
 	classID uint,
@@ -223,7 +271,7 @@ func (r *ClassRepository) ListClassTutors(
 	return classTutors, totalCount, nil
 }
 
-func (r *ClassRepository) GetTutor(
+func (r *classRepository) GetTutor(
 	dbRef *gorm.DB,
 	classId uint,
 	userId uint,
@@ -241,7 +289,7 @@ func (r *ClassRepository) GetTutor(
 	return classTutor, nil
 }
 
-func (r *ClassRepository) GetStudent(
+func (r *classRepository) GetStudent(
 	dbRef *gorm.DB,
 	classId uint,
 	userId uint,

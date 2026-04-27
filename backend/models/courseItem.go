@@ -11,31 +11,31 @@ import (
 type CourseItem struct {
 	CommonModel
 	ID            uint                     `gorm:"primarykey"`
-	CreatedAt     time.Time                ``
-	CreatedById   uint                     ``
-	CreatedByRole enums.CourseUserRoleEnum ``
+	CreatedAt     time.Time                `gorm:"notnull"`
+	CreatedByID   uint                     `gorm:"notnull"`
+	CreatedByRole enums.CourseUserRoleEnum `gorm:"notnull;size:10"`
 	CreatedBy     *User                    ``
-	UpdatedAt     time.Time                `gorm:"autoUpdateTime"`
+	UpdatedAt     time.Time                `gorm:"autoUpdateTime;notnull"`
 	DeletedAt     gorm.DeletedAt           ``
-	Version       uint                     ``
+	Version       uint                     `gorm:"notnull"`
 
-	Name              string                      ``
-	Type              enums.CourseItemTypeEnum    ``
-	PointsMin         uint                        ``
-	PointsMax         uint                        ``
-	Mandatory         bool                        ``
-	StudyForm         enums.StudyFormEnum         ``
-	MaxAttempts       uint                        ``
-	AllowNegative     bool                        ``
-	ManagedBy         enums.CourseUserRoleEnum    ``
-	EvaluateByAttempt enums.EvaluateByAttemptEnum ``
-	IncludeInResults  bool                        ``
+	Name              string                      `gorm:"notnull;size:100"`
+	Type              enums.CourseItemTypeEnum    `gorm:"notnull;size:10"`
+	PointsMin         uint                        `gorm:"notnull"`
+	PointsMax         uint                        `gorm:"notnull"`
+	Mandatory         bool                        `gorm:"notnull"`
+	StudyForm         enums.StudyFormEnum         `gorm:"notnull;size:10"`
+	MaxAttempts       uint                        `gorm:"notnull"`
+	AllowNegative     bool                        `gorm:"notnull"`
+	ManagedBy         enums.CourseUserRoleEnum    `gorm:"notnull;size:10"`
+	EvaluateByAttempt enums.EvaluateByAttemptEnum `gorm:"notnull:size:5"`
+	IncludeInResults  bool                        `gorm:"notnull"`
 
 	ActivityDetailID *uint ``
 	TestDetailID     *uint ``
 	GroupDetailID    *uint ``
 	ParentID         *uint ``
-	CourseID         uint  ``
+	CourseID         uint  `gorm:"notnull"`
 
 	ActivityDetail *CourseItemActivity ``
 	TestDetail     *CourseItemTest     ``
@@ -65,11 +65,11 @@ func (item *CourseItem) AssignCoursePermissions(
 		item.IsManagable = item.IsViewable
 		item.IsEditable = item.IsViewable
 	case enums.CourseUserRoleTutor:
-		item.IsViewable = item.CreatedByRole == enums.CourseUserRoleGarant || item.CreatedById == userID
+		item.IsViewable = item.CreatedByRole == enums.CourseUserRoleGarant || item.CreatedByID == userID
 		if item.CreatedByRole == enums.CourseUserRoleGarant {
 			item.IsManagable = item.ManagedBy == enums.CourseUserRoleTutor
 		} else {
-			item.IsManagable = item.CreatedById == userID
+			item.IsManagable = item.CreatedByID == userID
 		}
 		item.IsEditable = false
 	default:

@@ -40,7 +40,7 @@
 		);
 
 		return request.then((res) => {
-			toast.success('Students signed out');
+			toast.success(m.toast_success_term_signout());
 			invalidate((url) => {
 				return (
 					url.pathname == `/api/v2/courses/${courseId}/items/${itemId}/terms/${termId}/students`

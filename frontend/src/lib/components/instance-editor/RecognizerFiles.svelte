@@ -2,13 +2,17 @@
 	import { ChevronsDownIcon, ChevronsRightIcon } from '@lucide/svelte';
 	import { Button } from '../ui/button';
 	import * as Collapsible from '../ui/collapsible';
-	import type { FileDTO } from '$lib/api_types';
+	import { CourseUserRoleEnum, type FileDTO } from '$lib/api_types';
 	import { m } from '$lib/paraglide/messages';
+	import { API } from '$lib/services/api.svelte';
+	import GlobalState from '$lib/shared.svelte';
 
 	let {
+		instanceId,
 		open = $bindable(false),
 		recognizerFiles
 	}: {
+		instanceId: number;
 		open?: boolean;
 		recognizerFiles: FileDTO[];
 	} = $props();
@@ -30,11 +34,19 @@
 			{#each recognizerFiles as recognizerFile}
 				<img
 					src={import.meta.env.VITE_API_URL + '/api/v2/files/' + recognizerFile.storedName}
-					alt="Test answer sheet"
-					style="height: 40rem"
+					alt={m.testinstance_editor_recognizer_notfound()}
 					class="my-4 max-h-[40rem]"
 				/>
 			{/each}
 		</div>
+		{#if GlobalState.activeRole == CourseUserRoleEnum.STUDENT}
+			<Button
+				onclick={() => {
+					API.request(`/api/v2/tests/${instanceId}/recognizererror`, { method: 'POST' });
+				}}
+			>
+				{m.testinstance_recognizer_report()}
+			</Button>
+		{/if}
 	</Collapsible.Content>
 </Collapsible.Root>

@@ -3,6 +3,7 @@
 	import AppHeader from '$lib/components/app-header.svelte';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import {
+		FileIntentEnum,
 		QuestionFormatEnum,
 		TestInstanceEventTypeEnum,
 		TestInstanceStateEnum,
@@ -17,7 +18,6 @@
 	import { API } from '$lib/services/api.svelte';
 	import { page } from '$app/state';
 	import ExamLogger from './ExamLogger';
-	import { toast } from 'svelte-sonner';
 	import Loader from '$lib/components/ui/loader/loader.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { m } from '$lib/paraglide/messages';
@@ -29,6 +29,7 @@
 	import { record } from '@rrweb/record';
 	import { isStorageAvailable } from '$lib/swdb';
 	import { dev } from '$app/environment';
+	import GlobalState from '$lib/shared.svelte';
 
 	let instanceData: TestInstanceDTO | undefined = $state();
 	let instanceDataLoading: boolean = $state(true);
@@ -40,7 +41,8 @@
 	let logger: ExamLogger = new ExamLogger({
 		instanceId: page.params.instanceId,
 		includeDebugWidget: dev,
-		endpoint: import.meta.env.VITE_API_URL + `/api/v2/tests/${page.params.instanceId}/telemetry`
+		endpoint: import.meta.env.VITE_API_URL + `/api/v2/tests/${page.params.instanceId}/telemetry`,
+		testedUserId: GlobalState.loggedUser!.id
 	});
 
 	async function LoadTestInstance() {
@@ -306,9 +308,17 @@
 						<h1 class="text-2xl">
 							{m.testwriter_test_ready()}
 						</h1>
-						<p>
-							{m.testwriter_test_ready_timelimit({ x: instanceData.timeLimit })}
-						</p>
+						<div class="flex max-w-250 flex-col gap-8 px-10 text-center">
+							<p>
+								{m.testwriter_test_ready_timelimit({ x: instanceData.timeLimit })}
+							</p>
+							<p>
+								{m.testwriter_test_ready_warning()}
+							</p>
+							<p>
+								<b>{m.testwriter_test_ready_consent()}</b>
+							</p>
+						</div>
 						<Button variant="default" onclick={startTest}
 							>{m.testwriter_test_ready_startbtn()}</Button
 						>
@@ -330,7 +340,7 @@
 				{:else}
 					<Sidebar.Inset>
 						<div class="flex h-full flex-col items-center justify-center gap-4 pt-40 text-center">
-							<h1 class="text-2xl">Waiting for results and telemetry to be uploaded</h1>
+							<h1 class="text-2xl">{m.testwriter_telemetry_upload_wait()}</h1>
 						</div>
 					</Sidebar.Inset>
 				{/if}
@@ -351,7 +361,10 @@
 										<div>
 											<h1 class="font-bold">{m.testwriter_question()}:</h1>
 											<div class="border p-4">
-												<TiptapRenderer jsonContent={selectedQuestion.content!}></TiptapRenderer>
+												<TiptapRenderer
+													jsonContent={selectedQuestion.content!}
+													intent={FileIntentEnum.QUESTION}
+												></TiptapRenderer>
 											</div>
 										</div>
 										<div>
@@ -380,7 +393,10 @@
 																</Table.Cell>
 																<Table.Cell class="w-full">
 																	{#if answer.content}
-																		<TiptapRenderer jsonContent={answer.content}></TiptapRenderer>
+																		<TiptapRenderer
+																			jsonContent={answer.content}
+																			intent={FileIntentEnum.QUESTION}
+																		></TiptapRenderer>
 																	{/if}
 																</Table.Cell>
 															</Table.Row>
@@ -397,6 +413,9 @@
 																textvalue: selectedQuestion.textAnswer
 															});
 														}}
+														courseId="0"
+														fileUploadIntent={FileIntentEnum.QUESTIONANSWER}
+														fileUploadResourceId={instanceData.id}
 													></Tiptap>
 												{/key}
 											{/if}

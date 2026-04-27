@@ -8,16 +8,50 @@ import (
 	"gorm.io/gorm"
 )
 
-type ClassService struct {
-	classRepo  *repositories.ClassRepository
-	courseRepo *repositories.CourseRepository
+type ClassServiceI interface {
+	GetClassByID(
+		dbRef *gorm.DB,
+		courseID uint,
+		classID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Class, *common.ErrorResponse)
+	ListClasses(
+		dbRef *gorm.DB,
+		courseID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Class, int64, *common.ErrorResponse)
+	AddTutor(
+		dbRef *gorm.DB,
+		courseId uint,
+		classId uint,
+		userId uint,
+	) *common.ErrorResponse
+	AddStudent(
+		dbRef *gorm.DB,
+		courseId uint,
+		classId uint,
+		studentId uint,
+	) *common.ErrorResponse
 }
 
-func NewClassService(repo *repositories.ClassRepository) *ClassService {
-	return &ClassService{classRepo: repo, courseRepo: repositories.NewCourseRepository()}
+type classService struct {
+	classRepo  repositories.ClassRepositoryI
+	courseRepo repositories.CourseRepositoryI
 }
 
-func (r *ClassService) GetClassByID(
+func NewClassService(classRepo repositories.ClassRepositoryI, courseRepo repositories.CourseRepositoryI) ClassServiceI {
+	return &classService{classRepo, courseRepo}
+}
+
+func (r *classService) GetClassByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	classID uint,
@@ -48,7 +82,7 @@ func (r *ClassService) GetClassByID(
 	}
 }
 
-func (r *ClassService) ListClasses(
+func (r *classService) ListClasses(
 	dbRef *gorm.DB,
 	courseID uint,
 	userID uint,
@@ -79,7 +113,7 @@ func (r *ClassService) ListClasses(
 
 }
 
-func (r *ClassService) AddTutor(
+func (r *classService) AddTutor(
 	dbRef *gorm.DB,
 	courseId uint,
 	classId uint,
@@ -118,7 +152,7 @@ func (r *ClassService) AddTutor(
 	return nil
 }
 
-func (r *ClassService) AddStudent(
+func (r *classService) AddStudent(
 	dbRef *gorm.DB,
 	courseId uint,
 	classId uint,

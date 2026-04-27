@@ -74,7 +74,7 @@ func (o Otazky) Convert(dc *types.DataConverter, newChapterId uint, newCategoryI
 		QuestionGroup: &models.QuestionGroup{
 			CreatedAt:    o.DatumEvidence,
 			UpdatedAt:    time.Now(),
-			OriginalName: o.Zadani,
+			OriginalName: truncateString(o.Zadani, 100),
 		},
 		Title:   truncateString(o.Zadani, 100),
 		Content: questionContent,

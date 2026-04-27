@@ -5,21 +5,23 @@
 	import { displayUserName } from '$lib/utils';
 
 	let {
-		comment
+		comment,
+		filesToken
 	}: {
 		comment: SupportTicketCommentDTO;
+		filesToken: string;
 	} = $props();
 </script>
 
 {#if comment.content}
-	<div class="flex flex-col gap-4 p-4 border-2">
+	<div class="flex flex-col gap-4 border-2 p-4">
 		{m.ticket_comment_sentby({
 			userString: displayUserName(comment.createdBy),
-			createdAt:new Date(comment.createdAt).toLocaleString('cs', {
-			dateStyle: 'short',
-			timeStyle: 'short'
-		})
+			createdAt: new Date(comment.createdAt).toLocaleString('cs', {
+				dateStyle: 'short',
+				timeStyle: 'short'
+			})
 		})}:
-		<TiptapRenderer jsonContent={comment.content}></TiptapRenderer>
+		<TiptapRenderer jsonContent={comment.content} courseId={0} {filesToken}></TiptapRenderer>
 	</div>
 {/if}

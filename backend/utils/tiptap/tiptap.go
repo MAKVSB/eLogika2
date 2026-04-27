@@ -162,7 +162,6 @@ func (ttc *TipTapParser) HandleCodeBlock(dbRef *gorm.DB, userId uint, node *mode
 	hash := hex.EncodeToString(h[:])
 
 	if hash == node.Attrs["hash"] {
-
 		existingId, ok := node.Attrs["id"].(float64)
 		if !ok {
 			return errors.New("image id not found")
@@ -183,7 +182,7 @@ func (ttc *TipTapParser) HandleCodeBlock(dbRef *gorm.DB, userId uint, node *mode
 
 	newFile := models.File{
 		UserID:       userId,
-		OriginalName: "GENERATED",
+		OriginalName: "LaTeX-" + fileName,
 		StoredName:   fileName,
 		MIMEType:     "image/svg",
 		SizeBytes:    size,

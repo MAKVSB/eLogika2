@@ -6,6 +6,6 @@ import "time"
 type PushToken struct {
 	ID        uint      `gorm:"primaryKey;autoIncrement"`
 	CreatedAt time.Time ``
-	UserID    uint      `` // Request UUID ,null if failed system call (cron)
-	Token     string    `gorm:"index"`
+	UserID    uint      `gorm:"notnull"` // Request UUID ,null if failed system call (cron)
+	Token     string    `gorm:"index;notnull;size:150"`
 }

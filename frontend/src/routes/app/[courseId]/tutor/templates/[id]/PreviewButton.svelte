@@ -6,6 +6,22 @@
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { base } from '$app/paths';
+	import * as Form from '$lib/components/ui/form';
+	import { watch } from 'runed';
+	import { onMount } from 'svelte';
+
+	type ExtendedSegment = TemplatePreviewResponse['blocks'][number]['segments'][number] & {
+		failEnough?: boolean;
+	};
+
+	type ExtendedBlock = Omit<TemplatePreviewResponse['blocks'][number], 'segments'> & {
+		failEnough?: boolean; // Chcete-li hasEnough i na úrovni bloku
+		segments: ExtendedSegment[];
+	};
+
+	type ExtendedTemplateResponse = Omit<TemplatePreviewResponse, 'blocks'> & {
+		blocks: ExtendedBlock[];
+	};
 
 	let {
 		courseId,
@@ -17,7 +33,28 @@
 
 	let loading = $state(true);
 	let open = $state(false);
-	let data = $state<TemplatePreviewResponse | undefined>();
+	let data = $state<ExtendedTemplateResponse | undefined>();
+
+	let excluiveVariantsCount = $state(1);
+
+	watch([() => excluiveVariantsCount, () => data], () => {
+		recalculateAvailability();
+	});
+	function recalculateAvailability() {
+		if (data) {
+			for (const block of data.blocks) {
+				block.failEnough = false;
+				for (const segment of block.segments) {
+					if (segment.questionPool.length < segment.reqQuestionCount * excluiveVariantsCount) {
+						segment.failEnough = true;
+						block.failEnough = true;
+					} else {
+						segment.failEnough = false;
+					}
+				}
+			}
+		}
+	}
 </script>
 
 <Dialog.Root bind:open>
@@ -43,25 +80,42 @@
 			{#if loading}
 				<Pageloader></Pageloader>
 			{:else if data}
+				<Form.TextInput
+					title="Počet generovaných variant"
+					name="excluiveVariantsCount"
+					id="excluiveVariantsCount"
+					bind:value={excluiveVariantsCount}
+					error=""
+				></Form.TextInput>
+
 				{#each data.blocks as block, b_i}
-					<h2 class="text-2xl">Blok {b_i + 1}:</h2>
+					<h2 class="text-2xl {block.failEnough ? 'text-red-500' : ''}">
+						{m.template_preview_block()}
+						{b_i + 1}:
+					</h2>
 					<div class="pl-4">
 						{#each block.segments as segment, s_i}
-							<h3 class="text-xl">Segment {s_i + 1}:</h3>
-							<div class="pl-4">
-								<p>
-									<b>Požadovaný počet otázek: </b>
-									{segment.reqQuestionCount}
-								</p>
-								<ul class="gap-4 pl-4">
-									{#each segment.questionPool as qp}
-										<li>
-											<a target="_blank" href="{base}/app/1/tutor/questions/{qp.id}">
-												({qp.id}) {qp.title}
-											</a>
-										</li>
-									{/each}
-								</ul>
+							<div class={segment.failEnough ? 'text-red-500' : ''}>
+								<h3 class="text-xl">{m.template_preview_segment()} {s_i + 1}:</h3>
+								<div class="pl-4">
+									<p>
+										<b>{m.template_preview_requested()}: </b>
+										{segment.reqQuestionCount * excluiveVariantsCount}
+									</p>
+									<p>
+										<b>{m.template_preview_available()}: </b>
+										{segment.questionPool.length}
+									</p>
+									<ul class="gap-4 pl-4">
+										{#each segment.questionPool as qp}
+											<li>
+												<a target="_blank" href="{base}/app/1/tutor/questions/{qp.id}">
+													({qp.id}) {qp.title}
+												</a>
+											</li>
+										{/each}
+									</ul>
+								</div>
 							</div>
 						{/each}
 					</div>

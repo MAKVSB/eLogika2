@@ -8,17 +8,57 @@ import (
 	"gorm.io/gorm"
 )
 
-type MailService struct {
-	emailRepo *repositories.EmailRepository
+type MailServiceI interface {
+	RoleBasedFilter(
+		dbRef *gorm.DB,
+		courseId *uint,
+		userRole enums.CourseUserRoleEnum,
+		userId uint,
+	) (*func(*gorm.DB) *gorm.DB, *common.ErrorResponse)
+	GetSentEmail(
+		dbRef *gorm.DB,
+		emailId uint,
+		courseId *uint,
+		userId uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+	) (*models.EmailMessage, *common.ErrorResponse)
+	ListSentEmails(
+		dbRef *gorm.DB,
+		courseId *uint,
+		userId uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.EmailMessage, int64, *common.ErrorResponse)
+	CheckCanSendMail(
+		dbRef *gorm.DB,
+		courseID *uint,
+		userId uint,
+		senderId uint,
+		senderRole enums.CourseUserRoleEnum,
+	) (*models.User, *common.ErrorResponse)
+	GetRecipient(
+		dbRef *gorm.DB,
+		courseId *uint,
+		emailId uint,
+		recipientId uint,
+	) (*models.EmailRecipient, *common.ErrorResponse)
 }
 
-func NewMailService(emailRepo *repositories.EmailRepository) *MailService {
-	return &MailService{
+type mailService struct {
+	emailRepo repositories.EmailRepositoryI
+}
+
+func NewMailService(emailRepo repositories.EmailRepositoryI) MailServiceI {
+	return &mailService{
 		emailRepo: emailRepo,
 	}
 }
 
-func (r *MailService) RoleBasedFilter(
+func (r *mailService) RoleBasedFilter(
 	dbRef *gorm.DB,
 	courseId *uint,
 	userRole enums.CourseUserRoleEnum,
@@ -50,7 +90,7 @@ func (r *MailService) RoleBasedFilter(
 	}
 }
 
-func (r *MailService) GetSentEmail(
+func (r *mailService) GetSentEmail(
 	dbRef *gorm.DB,
 	emailId uint,
 	courseId *uint,
@@ -77,7 +117,7 @@ func (r *MailService) GetSentEmail(
 	return r.emailRepo.GetSentEmail(dbRef, emailId, &combinedModifier, full)
 }
 
-func (r *MailService) ListSentEmails(
+func (r *mailService) ListSentEmails(
 	dbRef *gorm.DB,
 	courseId *uint,
 	userId uint,
@@ -104,7 +144,7 @@ func (r *MailService) ListSentEmails(
 	return r.emailRepo.ListSentEmails(dbRef, &combinedModifier, full, searchParams)
 }
 
-func (r *MailService) CheckCanSendMail(
+func (r *mailService) CheckCanSendMail(
 	dbRef *gorm.DB,
 	courseID *uint,
 	userId uint,
@@ -183,7 +223,7 @@ func (r *MailService) CheckCanSendMail(
 	return user, nil
 }
 
-func (r *MailService) GetRecipient(
+func (r *mailService) GetRecipient(
 	dbRef *gorm.DB,
 	courseId *uint,
 	emailId uint,

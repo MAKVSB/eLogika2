@@ -8,15 +8,15 @@ import (
 	"gorm.io/gorm"
 )
 
-type AutobonusService struct {
-	autobonusRepo *repositories.AutobonusRepository
+type autobonusService struct {
+	autobonusRepo repositories.AutobonusRepositoryI
 }
 
-func NewAutobonusService(repo *repositories.AutobonusRepository) *AutobonusService {
-	return &AutobonusService{autobonusRepo: repo}
+func NewAutobonusService(repo repositories.AutobonusRepositoryI) *autobonusService {
+	return &autobonusService{autobonusRepo: repo}
 }
 
-func (r *AutobonusService) SplitBonusPointsAllStudents(
+func (r *autobonusService) SplitBonusPointsAllStudents(
 	dbRef *gorm.DB,
 	courseID uint,
 ) *common.ErrorResponse {
@@ -39,7 +39,7 @@ func (r *AutobonusService) SplitBonusPointsAllStudents(
 	return nil
 }
 
-func (r *AutobonusService) SplitBonusPoints(
+func (r *autobonusService) SplitBonusPoints(
 	dbRef *gorm.DB,
 	courseID uint,
 	studentID uint,

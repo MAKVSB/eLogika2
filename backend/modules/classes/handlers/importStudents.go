@@ -5,14 +5,12 @@ import (
 	"strconv"
 	"strings"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/services/inbus"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
@@ -35,7 +33,7 @@ type ClassImportStudentsResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/classes/{classId}/students/import [post]
-func ImportStudents(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ImportStudents(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -49,11 +47,6 @@ func ImportStudents(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 	}
 
 	// TODO validate from here
-
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	if userRole != enums.CourseUserRoleAdmin && userRole != enums.CourseUserRoleGarant {
 		return &common.ErrorResponse{
 			Code:    403,
@@ -61,14 +54,12 @@ func ImportStudents(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		}
 	}
 
-	courseService := services.NewCourseService(repositories.NewCourseRepository())
-	course, err := courseService.GetCourseByID(initializers.DB, params.CourseID, userData.ID, userRole, nil, false, nil)
+	course, err := app.CourseSrv.GetCourseByID(initializers.DB, params.CourseID, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
 
-	classService := services.NewClassService(repositories.NewClassRepository())
-	class, err := classService.GetClassByID(initializers.DB, params.CourseID, params.ClassID, userData.ID, userRole, nil, false, nil)
+	class, err := app.ClassSrv.GetClassByID(initializers.DB, params.CourseID, params.ClassID, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
@@ -275,30 +266,7 @@ func UpsertUser(dbRef *gorm.DB, activityStudent *inbus.StudyRelation) (*models.U
 	user.IdentityProvider = enums.IdentityProviderVSB
 	user.IdentityProviderID = strconv.Itoa(int(activityStudent.PersonId))
 	if user.ID == 0 {
-		user.Notification = models.UserNotification{
-			Discord: models.NotificationDiscord{
-				Level: models.NotificationLevel{
-					Results:  false,
-					Messages: false,
-					Terms:    false,
-				},
-				UserID: "",
-			},
-			Email: models.NotificationEmail{
-				Level: models.NotificationLevel{
-					Results:  true,
-					Messages: true,
-					Terms:    true,
-				},
-			},
-			Push: models.NotificationPush{
-				Level: models.NotificationLevel{
-					Results:  true,
-					Messages: true,
-					Terms:    true,
-				},
-			},
-		}
+		user.Notification = models.DefaultNotificationSettings
 		user.Type = enums.UserTypeNormal
 	}
 

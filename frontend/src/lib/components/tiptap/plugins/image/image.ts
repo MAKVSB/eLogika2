@@ -17,6 +17,13 @@ export interface ImageOptions {
 	 * @example { class: 'foo' }
 	 */
 	HTMLAttributes: Record<string, any>;
+
+	/**
+	 * Token to add to the end of file url.
+	 * @default {}
+	 * @example { class: 'foo' }
+	 */
+	filesToken: string;
 }
 
 export interface SetImageOptions {
@@ -26,6 +33,7 @@ export interface SetImageOptions {
 	src: string;
 	originalFilename: string;
 	width?: number;
+	fileToken?: string;
 }
 
 declare module '@tiptap/core' {
@@ -59,7 +67,8 @@ export const Image = Node.create<ImageOptions>({
 	addOptions() {
 		return {
 			allowBase64: false,
-			HTMLAttributes: {}
+			HTMLAttributes: {},
+			filesToken: ''
 		};
 	},
 
@@ -93,6 +102,9 @@ export const Image = Node.create<ImageOptions>({
 			},
 			label: {
 				default: ''
+			},
+			fileToken: {
+				default: undefined
 			}
 		};
 	},

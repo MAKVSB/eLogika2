@@ -3,6 +3,8 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"sync"
 	"time"
 
@@ -16,51 +18,157 @@ import (
 	"github.com/wneessen/go-mail"
 )
 
-type MailSenderService struct {
-	emailRepo *repositories.EmailRepository
-	limiter   *rate.Limiter
-	mu        sync.Mutex
+// #region mailSender
+// mailSender encapsulates the SMTP connection state for a specific school/tenant.
+type mailSender struct {
+	client     *mail.Client
+	mu         sync.Mutex    // Ensures only one goroutine sends at a time.
+	limiter    *rate.Limiter // Controls the sending rate (RPS).
+	msgCount   int           // Number of messages sent in the current session.
+	maxPerConn int           // Message limit per connection (to prevent server disconnection).
+
+	// Copy of configuration data for reconnection.
+	host string
+	port int
+	user string
+	pass string
+	from string
 }
 
-func NewMailSenderService(emailRepo *repositories.EmailRepository) *MailSenderService {
-	mailSenderService := &MailSenderService{
-		emailRepo: emailRepo,
+// NewmailSender creates a new sender instance with its own rate limiter.
+func NewmailSender(host string, port int, user, pass string, rps int, from string) *mailSender {
+	return &mailSender{
+		host:       host,
+		port:       port,
+		user:       user,
+		pass:       pass,
+		from:       from,
+		limiter:    rate.NewLimiter(rate.Every(time.Second/time.Duration(rps)), 1),
+		maxPerConn: 50, // Proactively renew the session after 50 messages.
 	}
-	mailSenderService.Init()
-	return mailSenderService
 }
 
-func (ms *MailSenderService) Init() {
-	ms.limiter = rate.NewLimiter(
-		rate.Limit(initializers.GlobalAppConfig.EMAIL_RPS),
-		int(initializers.GlobalAppConfig.EMAIL_BURST),
+// connect establishes a new SMTP connection using the go-mail library.
+func (s *mailSender) connect(ctx context.Context) error {
+	// If a client already exists, attempt to close it gracefully.
+	if s.client != nil {
+		_ = s.client.Close()
+	}
+
+	// Client configuration (STARTTLS is default in go-mail if the port matches).
+	c, err := mail.NewClient(s.host,
+		mail.WithPort(s.port),
+		mail.WithSMTPAuth(mail.SMTPAuthPlain),
+		mail.WithUsername(s.user),
+		mail.WithPassword(s.pass),
+		mail.WithTimeout(10*time.Second),
 	)
-}
-
-func (ms *MailSenderService) RunJanitor(ctx context.Context) {
-	ms.emailRepo.RecoverStuckEmails(initializers.DB.WithContext(ctx), -time.Minute*15)
-}
-
-func (ms *MailSenderService) RunSending(ctx context.Context) {
-	emailBatch, err := ms.emailRepo.LoadBatch(initializers.DB.WithContext(ctx))
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("failed to create mail client: %w", err)
 	}
-	for _, rec := range emailBatch {
-		go ms.sendWithRateLimit(rec)
+
+	s.client = c
+	s.msgCount = 0
+	return nil
+}
+
+// Send performs a safe email dispatch with connection and rate limit checks.
+func (s *mailSender) Send(ctx context.Context, msg *mail.Msg) error {
+	// 1. Wait for the rate limiter (executed outside the mutex lock).
+	if err := s.limiter.Wait(ctx); err != nil {
+		return err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	// 2. Check if a (re)connect is required.
+	if s.client == nil || s.msgCount >= s.maxPerConn {
+		if err := s.connect(ctx); err != nil {
+			return err
+		}
+	}
+
+	// 3. Attempt to send the message.
+	err := s.client.DialAndSendWithContext(ctx, msg)
+
+	// 4. Detect closed connection and perform one retry attempt.
+	if err != nil && (errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)) {
+		if err := s.connect(ctx); err == nil {
+			err = s.client.DialAndSendWithContext(ctx, msg)
+		}
+	}
+
+	if err == nil {
+		s.msgCount++
+	}
+
+	return err
+}
+
+// Close gracefully terminates the SMTP session.
+func (s *mailSender) Close() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.client != nil {
+		err := s.client.Close()
+		s.client = nil
+		return err
+	}
+	return nil
+}
+
+// #endregion mailSender
+
+// #region mainManager
+type mailManager struct {
+	senders map[uint]*mailSender
+	mu      sync.RWMutex
+}
+
+func CreateMailManager() mailManager {
+	return mailManager{
+		senders: map[uint]*mailSender{
+			0: {
+				mu: sync.Mutex{},
+				limiter: rate.NewLimiter(
+					rate.Limit(initializers.GlobalAppConfig.EMAIL_RPS),
+					int(initializers.GlobalAppConfig.EMAIL_BURST),
+				),
+				maxPerConn: 50,
+				host:       initializers.GlobalAppConfig.SMTP_HOST,
+				port:       int(initializers.GlobalAppConfig.SMTP_PORT),
+				user:       initializers.GlobalAppConfig.SMTP_USER,
+				pass:       initializers.GlobalAppConfig.SMTP_PASS,
+				from:       initializers.GlobalAppConfig.SMTP_FROM,
+			},
+		},
 	}
 }
 
-func (ms *MailSenderService) sendWithRateLimit(rec models.EmailRecipient) {
-	limiter := ms.limiter
+func (mm *mailManager) getMailSender(tenantId *uint) *mailSender {
+	if tenantId != nil {
+		res, ok := mm.senders[*tenantId]
+		if ok {
+			return res
+		} else {
+			// Implement loading data for each school once multi-schol is implemented eventually
+		}
+	}
+	return mm.senders[uint(0)]
+}
+func (mm *mailManager) sendWithRateLimit(rec models.EmailRecipient) {
+	// TODO replace nil with school id once multi-school is implemented
+	mailSender := mm.getMailSender(nil)
 
 	// Wait for the sliding window slot
 	// This blocks the goroutine until the limit allows it
-	if err := limiter.Wait(context.Background()); err != nil {
+	if err := mailSender.limiter.Wait(context.Background()); err != nil {
 		return
 	}
 
-	err := ms.executeSMTPSend(rec)
+	err := mm.executeSMTPSend(rec, mailSender)
 
 	now := time.Now()
 	rec.LastSendAttempt = &now
@@ -86,26 +194,14 @@ func (ms *MailSenderService) sendWithRateLimit(rec models.EmailRecipient) {
 	if err := initializers.DB.Save(&rec).Error; err != nil {
 		panic(err)
 	}
-
 }
 
-func (s *MailSenderService) executeSMTPSend(rec models.EmailRecipient) error {
-	client, err := mail.NewClient(
-		initializers.GlobalAppConfig.SMTP_HOST,
-		mail.WithTLSPortPolicy(mail.TLSMandatory),
-		mail.WithSMTPAuth(mail.SMTPAuthAutoDiscover),
-		mail.WithUsername(initializers.GlobalAppConfig.SMTP_USER),
-		mail.WithPassword(initializers.GlobalAppConfig.SMTP_PASS),
-	)
-	if err != nil {
-		return errors.New("failed to create mail client: " + err.Error())
-	}
-
+func (s *mailManager) executeSMTPSend(rec models.EmailRecipient, mailSender *mailSender) error {
 	message := mail.NewMsg()
-	if err := message.EnvelopeFrom(initializers.GlobalAppConfig.SMTP_FROM); err != nil {
+	if err := message.EnvelopeFrom(mailSender.from); err != nil {
 		return errors.New("failed to set ENVELOPER-FROM address: " + err.Error())
 	}
-	if err := message.From(initializers.GlobalAppConfig.SMTP_FROM); err != nil {
+	if err := message.From(mailSender.from); err != nil {
 		return errors.New("failed to set FROM address: " + err.Error())
 	}
 	if err := message.To(rec.EmailAddress); err != nil {
@@ -130,8 +226,41 @@ func (s *MailSenderService) executeSMTPSend(rec models.EmailRecipient) error {
 		}
 	}
 
-	if err := client.DialAndSend(message); err != nil {
+	if err := mailSender.Send(context.Background(), message); err != nil {
 		return errors.New("failed to deliver mail: " + err.Error())
 	}
 	return nil
+}
+
+// #endregion mailManager
+
+type MailSenderServiceI interface {
+	RunJanitor(ctx context.Context)
+	RunSending(ctx context.Context)
+}
+
+type MailSenderService struct {
+	emailRepo repositories.EmailRepositoryI
+}
+
+func NewMailSenderService(emailRepo repositories.EmailRepositoryI) MailSenderServiceI {
+	return &MailSenderService{
+		emailRepo: emailRepo,
+	}
+}
+
+func (ms *MailSenderService) RunJanitor(ctx context.Context) {
+	ms.emailRepo.RecoverStuckEmails(initializers.DB.WithContext(ctx), -time.Minute*15)
+}
+
+func (ms *MailSenderService) RunSending(ctx context.Context) {
+	emailBatch, err := ms.emailRepo.LoadBatch(initializers.DB.WithContext(ctx))
+	if err != nil {
+		panic(err)
+	}
+
+	mailManager := CreateMailManager()
+	for _, rec := range emailBatch {
+		go mailManager.sendWithRateLimit(rec)
+	}
 }

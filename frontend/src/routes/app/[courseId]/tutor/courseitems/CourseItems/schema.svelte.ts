@@ -111,5 +111,6 @@ export const tableConfig: TableConfig = $state({
 	columns,
 	paginationMode: DataTableActionMode.DISABLED,
 	sortingMode: DataTableActionMode.FRONTEND,
-	filterMode: DataTableActionMode.FRONTEND
+	filterMode: DataTableActionMode.FRONTEND,
+	columnHidingSave: 'listing_courseitems'
 });

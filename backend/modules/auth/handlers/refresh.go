@@ -3,6 +3,7 @@ package handlers
 import (
 	"strings"
 
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/auth/dtos"
@@ -26,19 +27,18 @@ type RefreshResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/auth/refresh [post]
-func Refresh(c *gin.Context) {
+func Refresh(app *app.App, c *gin.Context) *common.ErrorResponse {
 	// Parse refresh token
 	refreshToken := tokens.RefreshToken{}
 	err := refreshToken.Get(c, false)
 	if err != nil {
-		c.AbortWithStatusJSON(401, err)
-		return
+		return err
 	}
 	if refreshToken.IsRevoked() {
-		c.AbortWithStatusJSON(401, common.ErrorResponse{
+		return &common.ErrorResponse{
+			Code:    401,
 			Message: "Refresh token revoked",
-		})
-		return
+		}
 	}
 
 	// Parse access token
@@ -46,26 +46,23 @@ func Refresh(c *gin.Context) {
 
 	authHeader := c.GetHeader("Authorization")
 	if authHeader == "" {
-		c.AbortWithStatusJSON(500, gin.H{
-			"code":    500,
-			"message": "Missing token header",
-		})
-		return
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Missing token header",
+		}
 	}
 
 	if strings.HasPrefix(authHeader, "Bearer at_") {
 		// I dont particulary care if access token is expired here
 		err := accessToken.Parse(strings.TrimPrefix(authHeader, "Bearer at_"), true)
 		if err != nil {
-			c.AbortWithStatusJSON(401, err)
-			return
+			return err
 		}
 	} else {
-		c.AbortWithStatusJSON(500, gin.H{
-			"code":    500,
-			"message": "Invalid token format",
-		})
-		return
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Invalid token format",
+		}
 	}
 
 	// Get updated user state and permissions
@@ -73,19 +70,19 @@ func Refresh(c *gin.Context) {
 	if err := initializers.DB.
 		Preload("UserCourses.Course").
 		Where("id = ?", refreshToken.UserID).First(&user).Error; err != nil {
-		c.JSON(401, common.ErrorResponse{
+		return &common.ErrorResponse{
+			Code:    401,
 			Message: "Invalid credentials",
-		})
-		return
+		}
 	}
 
-	courseService := services.NewCourseService(&repositories.CourseRepository{})
+	courseService := services.NewCourseService(repositories.NewCourseRepository())
 	courses, err := courseService.GetUserCourses(initializers.DB, user.ID, &user.Type, false)
 	if err != nil {
-		c.JSON(403, common.ErrorResponse{
+		return &common.ErrorResponse{
+			Code:    403,
 			Message: "Not enough permissions",
-		})
-		return
+		}
 	}
 
 	user.UserCourses = courses
@@ -112,4 +109,6 @@ func Refresh(c *gin.Context) {
 	c.JSON(200, RefreshResponse{
 		AccessToken: newAccessTokenStr,
 	})
+
+	return nil
 }

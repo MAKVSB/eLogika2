@@ -9,13 +9,48 @@ import (
 	"gorm.io/gorm"
 )
 
-type ChapterRepository struct{}
-
-func NewChapterRepository() *ChapterRepository {
-	return &ChapterRepository{}
+type ChapterRepositoryI interface {
+	GetChapterByID(
+		dbRef *gorm.DB,
+		courseId uint,
+		chapterID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+		onlyVisible bool,
+	) (*models.Chapter, *common.ErrorResponse)
+	ListChapters(
+		dbRef *gorm.DB,
+		courseID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+		onlyVisible bool,
+	) ([]*models.Chapter, int64, *common.ErrorResponse)
+	LastChapterOrder(
+		dbRef *gorm.DB,
+		parentId uint,
+	) uint
+	GetNextInOrder(
+		dbRef *gorm.DB,
+		courseId uint,
+		parentId uint,
+		direction enums.MoveDirectionEnum,
+		originalOrder uint,
+	) (*models.Chapter, *common.ErrorResponse)
+	ListChildChapters(
+		dbRef *gorm.DB,
+		parentId uint,
+	) ([]*models.Chapter, *common.ErrorResponse)
 }
 
-func (r *ChapterRepository) GetChapterByID(
+type chapterRepository struct{}
+
+func NewChapterRepository() ChapterRepositoryI {
+	return &chapterRepository{}
+}
+
+func (r *chapterRepository) GetChapterByID(
 	dbRef *gorm.DB,
 	courseId uint,
 	chapterID uint,
@@ -43,7 +78,7 @@ func (r *ChapterRepository) GetChapterByID(
 				db = db.Where("visible = ?", true)
 			}
 			return db
-		})
+		}).Preload("ContentFiles")
 	}
 
 	var chapter *models.Chapter
@@ -68,7 +103,7 @@ func (r *ChapterRepository) GetChapterByID(
 	return chapter, nil
 }
 
-func (r *ChapterRepository) ListChapters(
+func (r *chapterRepository) ListChapters(
 	dbRef *gorm.DB,
 	courseID uint,
 	filters *(func(*gorm.DB) *gorm.DB),
@@ -124,7 +159,7 @@ func (r *ChapterRepository) ListChapters(
 	return chapters, totalCount, nil
 }
 
-func (r *ChapterRepository) LastChapterOrder(
+func (r *chapterRepository) LastChapterOrder(
 	dbRef *gorm.DB,
 	parentId uint,
 ) uint {
@@ -138,7 +173,7 @@ func (r *ChapterRepository) LastChapterOrder(
 	return lastChapter.Order
 }
 
-func (r *ChapterRepository) GetNextInOrder(
+func (r *chapterRepository) GetNextInOrder(
 	dbRef *gorm.DB,
 	courseId uint,
 	parentId uint,
@@ -173,7 +208,7 @@ func (r *ChapterRepository) GetNextInOrder(
 	return swapWithChapter, nil
 }
 
-func (r *ChapterRepository) ListChildChapters(
+func (r *chapterRepository) ListChildChapters(
 	dbRef *gorm.DB,
 	parentId uint,
 ) ([]*models.Chapter, *common.ErrorResponse) {

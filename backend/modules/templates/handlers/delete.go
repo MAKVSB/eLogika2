@@ -1,13 +1,11 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -29,7 +27,7 @@ type TemplateDeleteResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/templates/{templateId} [delete]
-func TemplateDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func TemplateDelete(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -44,21 +42,13 @@ func TemplateDelete(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	termSrv := services.NewTemplateService(repositories.NewTemplateRepository())
-
 	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		templateService := services.TemplateService{}
-		template, err := templateService.GetTemplateByID(tx, params.CourseID, params.TemplateID, userData.ID, userRole, nil, true, nil)
+		template, err := app.TemplateSrv.GetTemplateByID(tx, params.CourseID, params.TemplateID, userData.ID, userRole, nil, true, nil)
 		if err != nil {
 			return err
 		}
 
-		err = termSrv.CheckNotUsed(tx, template.ID)
+		err = app.TemplateSrv.CheckNotUsed(tx, template.ID)
 		if err != nil {
 			return err
 		}

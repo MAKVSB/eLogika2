@@ -24,6 +24,7 @@ type QuestionListItemDTO struct {
 	ChapterName     string                   `json:"chapterName"`
 	CategoryID      *uint                    `json:"categoryId"`
 	CategoryName    *string                  `json:"categoryName"`
+	Difficulty      float64                  `json:"difficulty"`
 }
 
 func (m QuestionListItemDTO) From(d *models.Question) QuestionListItemDTO {
@@ -42,6 +43,7 @@ func (m QuestionListItemDTO) From(d *models.Question) QuestionListItemDTO {
 		ChapterID:       d.CourseLink.ChapterID,
 		ChapterName:     d.CourseLink.Chapter.Name,
 		CategoryID:      d.CourseLink.CategoryID,
+		Difficulty:      d.CourseLink.Difficulty,
 	}
 
 	if d.CourseLink.CategoryID != nil {

@@ -3,16 +3,13 @@ package handlers
 import (
 	"fmt"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/activities/dtos"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -32,7 +29,7 @@ type ListAvailableActivitiesResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/activities/available [get]
-func ListAvailable(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ListAvailable(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -46,11 +43,6 @@ func ListAvailable(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
 	if userRole != enums.CourseUserRoleStudent {
 		return &common.ErrorResponse{
 			Code:    403,
@@ -58,12 +50,8 @@ func ListAvailable(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 		}
 	}
 
-	termSrv := services.NewTermService(repositories.NewTermRepository())
-	activitySrv := services.NewActivityService(repositories.NewActivityRepository())
-	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-
 	// 1. Load currently active instances
-	activeInstances, err := activitySrv.GetStudentOnlineInstances(initializers.DB, userData.ID)
+	activeInstances, err := app.ActivitySrv.GetStudentOnlineInstances(initializers.DB, userData.ID)
 	if err != nil {
 		return err
 	}
@@ -73,14 +61,14 @@ func ListAvailable(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 	}
 
 	// 2. Load joined terms and show startable tests
-	joinedActiveTerms, err := termSrv.GetJoinedActiveTerms(initializers.DB, userData.ID)
+	joinedActiveTerms, err := app.TermSrv.GetJoinedActiveTerms(initializers.DB, userData.ID)
 	if err != nil {
 		return err
 	}
 
 	availableActivities := make([]dtos.StudentActivityDTO, 0)
 	for _, joinedActiveTerm := range joinedActiveTerms {
-		itemTree, err := courseItemSrv.LoadTree(initializers.DB, params.CourseID, joinedActiveTerm.CourseItemID, userData.ID, userRole, nil, nil)
+		itemTree, err := app.CourseItemSrv.LoadTree(initializers.DB, params.CourseID, joinedActiveTerm.CourseItemID, userData.ID, userRole, nil, nil)
 		if err != nil {
 			return err
 		}
@@ -98,12 +86,12 @@ func ListAvailable(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enu
 				}
 				return nil
 			case enums.CourseItemTypeActivity:
-				attemptsLeft, _, err := courseItemSrv.GetAttemptsLeft(initializers.DB, params.CourseID, courseItem.ID, userData.ID, joinedActiveTerm)
+				attemptsLeft, _, err := app.CourseItemSrv.GetAttemptsLeft(initializers.DB, params.CourseID, courseItem.ID, userData.ID, joinedActiveTerm)
 				if err != nil {
 					return err
 				}
 
-				noRunning, err := activitySrv.CheckAnotherInstanceNotRunning(initializers.DB, courseItem.ID, userData.ID)
+				noRunning, err := app.ActivitySrv.CheckAnotherInstanceNotRunning(initializers.DB, courseItem.ID, userData.ID)
 				if err != nil {
 					return err
 				}

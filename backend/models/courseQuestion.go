@@ -9,16 +9,16 @@ import (
 type CourseQuestion struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
-	Version   uint           ``
+	Version   uint           `gorm:"notnull"`
 
-	CourseID   uint  ``
-	QuestionID uint  ``
-	ChapterID  uint  `` // ID of the chapter
-	CategoryID *uint `` // ID of the category
-	Difficulty int   ``
+	CourseID   uint    `gorm:"notnull"`
+	QuestionID uint    `gorm:"notnull"`
+	ChapterID  uint    `gorm:"notnull"` // ID of the chapter
+	CategoryID *uint   ``               // ID of the category
+	Difficulty float64 `gorm:"notnull"`
 
 	Course   *Course   ``
 	Question *Question ``

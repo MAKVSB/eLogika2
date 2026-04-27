@@ -7,11 +7,13 @@
 	import RecognizerFiles from './RecognizerFiles.svelte';
 
 	let {
+		instanceId,
 		questions,
 		editable,
 		showCorrect,
 		recognizerFiles
 	}: {
+		instanceId: number;
 		questions: TestInstanceQuestionDTO[];
 		editable: boolean;
 		showCorrect: boolean;
@@ -116,12 +118,12 @@
 				<Table.Cell>{m.no_questions()}</Table.Cell>
 			</Table.Row>
 		{/each}
-		{#if recognizerFiles.length != 0}
-			<Table.Row>
-				<Table.Cell colspan={50}>
-					<RecognizerFiles {recognizerFiles}></RecognizerFiles>
-				</Table.Cell>
-			</Table.Row>
-		{/if}
+		<!-- {#if recognizerFiles.length != 0} -->
+		<Table.Row>
+			<Table.Cell colspan={50}>
+				<RecognizerFiles {recognizerFiles} {instanceId}></RecognizerFiles>
+			</Table.Cell>
+		</Table.Row>
+		<!-- {/if} -->
 	</Table.Body>
 </Table.Root>

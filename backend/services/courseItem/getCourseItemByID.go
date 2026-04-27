@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func (r *CourseItemService) GetCourseItemByID(
+func (r *courseItemService) GetCourseItemByID(
 	dbRef *gorm.DB,
 	courseId uint,
 	courseItemId uint,

@@ -7,33 +7,36 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 
 	let {
-		jsonContent
+		jsonContent,
+		...restprops
 	}: {
 		jsonContent: JSONContent;
+		courseId: string | number;
+		filesToken: string;
 	} = $props();
 
-    let open = $state(false)
+	let open = $state(false);
 
-    let summary = $derived(jsonContent.content?.find((i) => i.type == "detailsSummary"))
-    let content = $derived(jsonContent.content?.find((i) => i.type == "detailsContent"))
+	let summary = $derived(jsonContent.content?.find((i) => i.type == 'detailsSummary'));
+	let content = $derived(jsonContent.content?.find((i) => i.type == 'detailsContent'));
 </script>
 
-<Collapsible.Root class="gap-1 rounded-[0.5rem] border p-2 m-2" bind:open>
-    <Collapsible.Trigger>
-        <Button class="" variant="outline">
-            {#if open}
-                <ChevronsDownIcon />
-            {:else}
-                <ChevronsRightIcon />
-            {/if}
-        </Button>
-        {#each summary?.content ?? [] as innerContent}
-            <TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
-        {/each}
-    </Collapsible.Trigger>
-	<Collapsible.Content class="pt-4 ml-4">
-        {#each content?.content ?? [] as innerContent}
-            <TiptapRenderer jsonContent={innerContent}></TiptapRenderer>
-        {/each}
+<Collapsible.Root class="m-2 gap-1 rounded-[0.5rem] border p-2" bind:open>
+	<Collapsible.Trigger>
+		<Button class="" variant="outline">
+			{#if open}
+				<ChevronsDownIcon />
+			{:else}
+				<ChevronsRightIcon />
+			{/if}
+		</Button>
+		{#each summary?.content ?? [] as innerContent}
+			<TiptapRenderer jsonContent={innerContent} {...restprops}></TiptapRenderer>
+		{/each}
+	</Collapsible.Trigger>
+	<Collapsible.Content class="ml-4 pt-4">
+		{#each content?.content ?? [] as innerContent}
+			<TiptapRenderer jsonContent={innerContent} {...restprops}></TiptapRenderer>
+		{/each}
 	</Collapsible.Content>
 </Collapsible.Root>

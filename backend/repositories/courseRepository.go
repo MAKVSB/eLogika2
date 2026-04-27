@@ -9,13 +9,44 @@ import (
 	"gorm.io/gorm"
 )
 
-type CourseRepository struct{}
-
-func NewCourseRepository() *CourseRepository {
-	return &CourseRepository{}
+type CourseRepositoryI interface {
+	GetCourseByID(
+		dbRef *gorm.DB,
+		courseID uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Course, *common.ErrorResponse)
+	GetStudentTutorIds(
+		dbRef *gorm.DB,
+		courseId uint,
+		studentID uint,
+	) ([]uint, *common.ErrorResponse)
+	GetUserCoursesByUserID(
+		dbRef *gorm.DB,
+		userID uint,
+		userType *enums.UserTypeEnum,
+		includeAnnouncements bool,
+	) ([]*models.CourseUser, *common.ErrorResponse)
+	GetCourseGarantsIds(
+		dbRef *gorm.DB,
+		courseId uint,
+	) ([]uint, *common.ErrorResponse)
+	GetCourseUser(
+		dbRef *gorm.DB,
+		courseId uint,
+		userId uint,
+	) (*models.CourseUser, *common.ErrorResponse)
 }
 
-func (r *CourseRepository) GetCourseByID(
+type courseRepository struct{}
+
+func NewCourseRepository() CourseRepositoryI {
+	return &courseRepository{}
+}
+
+func (r *courseRepository) GetCourseByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	userID uint,
@@ -30,6 +61,7 @@ func (r *CourseRepository) GetCourseByID(
 	}
 
 	if full {
+		query = query.Preload("ContentFiles")
 	}
 
 	var course *models.Course
@@ -55,7 +87,7 @@ func (r *CourseRepository) GetCourseByID(
 	return course, nil
 }
 
-func (r *CourseRepository) GetStudentTutorIds(
+func (r *courseRepository) GetStudentTutorIds(
 	dbRef *gorm.DB,
 	courseId uint,
 	studentID uint,
@@ -76,7 +108,7 @@ func (r *CourseRepository) GetStudentTutorIds(
 	return tutors, nil
 }
 
-func (r *CourseRepository) GetUserCoursesByUserID(
+func (r *courseRepository) GetUserCoursesByUserID(
 	dbRef *gorm.DB,
 	userID uint,
 	userType *enums.UserTypeEnum,
@@ -151,7 +183,7 @@ func (r *CourseRepository) GetUserCoursesByUserID(
 	}
 }
 
-func (r *CourseRepository) GetCourseGarantsIds(
+func (r *courseRepository) GetCourseGarantsIds(
 	dbRef *gorm.DB,
 	courseId uint,
 ) ([]uint, *common.ErrorResponse) {
@@ -172,7 +204,7 @@ func (r *CourseRepository) GetCourseGarantsIds(
 	return garantIDs, nil
 }
 
-func (r *CourseRepository) GetCourseUser(
+func (r *courseRepository) GetCourseUser(
 	dbRef *gorm.DB,
 	courseId uint,
 	userId uint,

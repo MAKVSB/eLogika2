@@ -8,13 +8,51 @@ import (
 	"gorm.io/gorm"
 )
 
-type QuestionRepository struct{}
-
-func NewQuestionRepository() *QuestionRepository {
-	return &QuestionRepository{}
+type QuestionRepositoryI interface {
+	GetQuestionByID(
+		dbRef *gorm.DB,
+		courseID uint,
+		questionID uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Question, *common.ErrorResponse)
+	GetMaxVersion(
+		dbRef *gorm.DB,
+		questionGroupID uint,
+	) (uint, *common.ErrorResponse)
+	SyncSteps(
+		dbRef *gorm.DB,
+		question *models.Question,
+		categoryId *uint,
+		newSteps []uint,
+	) (*models.Question, *common.ErrorResponse)
+	IsAnswerUsedByTest(
+		dbRef *gorm.DB,
+		answerId uint,
+	) (bool, *common.ErrorResponse)
+	ListQuestions(
+		dbRef *gorm.DB,
+		courseID uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Question, int64, *common.ErrorResponse)
+	GetQuestionChecks(
+		dbRef *gorm.DB,
+		questionId uint,
+	) ([]*models.QuestionCheck, *common.ErrorResponse)
 }
 
-func (r *QuestionRepository) GetQuestionByID(
+type questionRepository struct{}
+
+func NewQuestionRepository() QuestionRepositoryI {
+	return &questionRepository{}
+}
+
+func (r *questionRepository) GetQuestionByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	questionID uint,
@@ -32,12 +70,14 @@ func (r *QuestionRepository) GetQuestionByID(
 
 	if full {
 		query = query.
+			Preload("ContentFiles").
 			Preload("CourseLink.Steps").
 			InnerJoins("CreatedBy").
 			Preload("CheckedBy").
 			Preload("CheckedBy.User").
 			Preload("Answers").
-			Preload("Answers.Answer")
+			Preload("Answers.Answer").
+			Preload("Answers.Answer.ContentFiles")
 	}
 
 	var question *models.Question
@@ -63,7 +103,7 @@ func (r *QuestionRepository) GetQuestionByID(
 	return question, nil
 }
 
-func (r *QuestionRepository) GetMaxVersion(
+func (r *questionRepository) GetMaxVersion(
 	dbRef *gorm.DB,
 	questionGroupID uint,
 ) (uint, *common.ErrorResponse) {
@@ -80,7 +120,7 @@ func (r *QuestionRepository) GetMaxVersion(
 	return maxVersion, nil
 }
 
-func (r *QuestionRepository) SyncSteps(
+func (r *questionRepository) SyncSteps(
 	dbRef *gorm.DB,
 	question *models.Question,
 	categoryId *uint,
@@ -109,7 +149,7 @@ func (r *QuestionRepository) SyncSteps(
 	return question, nil
 }
 
-func (r *QuestionRepository) IsAnswerUsedByTest(
+func (r *questionRepository) IsAnswerUsedByTest(
 	dbRef *gorm.DB,
 	answerId uint,
 ) (bool, *common.ErrorResponse) {
@@ -126,7 +166,7 @@ func (r *QuestionRepository) IsAnswerUsedByTest(
 	return isUsed != 0, nil
 }
 
-func (r *QuestionRepository) ListQuestions(
+func (r *questionRepository) ListQuestions(
 	dbRef *gorm.DB,
 	courseID uint,
 	userID uint,
@@ -190,7 +230,7 @@ func (r *QuestionRepository) ListQuestions(
 	return questions, totalCount, nil
 }
 
-func (r *QuestionRepository) GetQuestionChecks(
+func (r *questionRepository) GetQuestionChecks(
 	dbRef *gorm.DB,
 	questionId uint,
 ) ([]*models.QuestionCheck, *common.ErrorResponse) {

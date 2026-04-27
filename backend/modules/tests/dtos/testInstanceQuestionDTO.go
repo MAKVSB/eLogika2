@@ -27,6 +27,7 @@ func (m TestInstanceQuestionDTO) From(
 	showTutor bool,
 	showTest bool,
 	showCorrectness bool,
+	showResults bool,
 ) TestInstanceQuestionDTO {
 	dto := TestInstanceQuestionDTO{
 		ID:             d.ID,
@@ -46,9 +47,12 @@ func (m TestInstanceQuestionDTO) From(
 		dto.Answers[a_i] = TestInstanceQuestionAnswerDTO{}.From(a, showTest, showCorrectness)
 	}
 
+	if showResults {
+		dto.TextAnswerPercentage = d.TextAnswerPercentage
+	}
+
 	if showTutor {
 		dto.Title = &d.TestQuestion.Question.Title
-		dto.TextAnswerPercentage = d.TextAnswerPercentage
 		dto.OpenAnswers = make([]TestInstanceOpenAnswerDTO, len(d.TestQuestion.OpenAnswers))
 		for a_i, a := range d.TestQuestion.OpenAnswers {
 			dto.OpenAnswers[a_i] = TestInstanceOpenAnswerDTO{}.From(a)

@@ -9,11 +9,11 @@ import (
 type QuestionGroup struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
 
-	OriginalName string     `` // Original name of the question
+	OriginalName string     `gorm:"notnull;size:100"` // Original name of the question
 	Questions    []Question ``
 }
 

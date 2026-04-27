@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -36,7 +37,7 @@ type CourseDuplicateResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/duplicate [post]
-func CourseDuplicate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func CourseDuplicate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -51,7 +52,7 @@ func CourseDuplicate(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 	// TODO validate from here
 
 	// Check role
-	if userData.Type != enums.UserTypeAdmin {
+	if userRole == enums.CourseUserRoleAdmin {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",

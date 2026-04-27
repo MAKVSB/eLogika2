@@ -8,15 +8,37 @@ import (
 	"gorm.io/gorm"
 )
 
-type AnnouncementService struct {
-	accouncementRepo *repositories.AnnouncementRepository
+type AnnouncementServiceI interface {
+	GetAnnouncementByID(
+		dbRef *gorm.DB,
+		courseID *uint,
+		accouncementID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Announcement, *common.ErrorResponse)
+	ListAnnouncements(
+		dbRef *gorm.DB,
+		courseID *uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Announcement, int64, *common.ErrorResponse)
 }
 
-func NewAnnouncementService(repo *repositories.AnnouncementRepository) *AnnouncementService {
-	return &AnnouncementService{accouncementRepo: repo}
+type announcementService struct {
+	accouncementRepo repositories.AnnouncementRepositoryI
 }
 
-func (r *AnnouncementService) GetAnnouncementByID(
+func NewAnnouncementService(accouncementRepo repositories.AnnouncementRepositoryI) AnnouncementServiceI {
+	return &announcementService{accouncementRepo}
+}
+
+func (r *announcementService) GetAnnouncementByID(
 	dbRef *gorm.DB,
 	courseID *uint,
 	accouncementID uint,
@@ -71,7 +93,7 @@ func (r *AnnouncementService) GetAnnouncementByID(
 	}
 }
 
-func (r *AnnouncementService) ListAnnouncements(
+func (r *announcementService) ListAnnouncements(
 	dbRef *gorm.DB,
 	courseID *uint,
 	userID uint,

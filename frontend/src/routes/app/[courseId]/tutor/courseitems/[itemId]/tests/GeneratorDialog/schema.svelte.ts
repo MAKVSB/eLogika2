@@ -113,5 +113,6 @@ export const tableConfig: TableConfig = $state({
 	searchParam,
 	paginationMode: DataTableActionMode.BACKEND,
 	sortingMode: DataTableActionMode.FRONTEND,
-	filterMode: DataTableActionMode.FRONTEND
+	filterMode: DataTableActionMode.FRONTEND,
+	columnHidingSave: 'listing_test_generator'
 });

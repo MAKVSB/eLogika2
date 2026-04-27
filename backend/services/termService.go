@@ -12,15 +12,97 @@ import (
 	"gorm.io/gorm"
 )
 
-type TermService struct {
-	termRepo *repositories.TermRepository
+type TermServiceI interface {
+	GetTermByID(
+		dbRef *gorm.DB,
+		courseID uint,
+		courseItemID uint,
+		termID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Term, *common.ErrorResponse)
+	ListTerms(
+		dbRef *gorm.DB,
+		courseID uint,
+		courseItemID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Term, int64, *common.ErrorResponse)
+	GetJoinedActiveTerms(
+		dbRef *gorm.DB,
+		userId uint,
+	) ([]*models.Term, *common.ErrorResponse)
+	ListJoinedStudents(
+		dbRef *gorm.DB,
+		termID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+		skipUsersWithInstance bool,
+		showHistory bool,
+		loadInstances bool,
+	) ([]*models.UserTerm, int64, *common.ErrorResponse)
+	CheckNoInstance(
+		dbRef *gorm.DB,
+		termId uint,
+	) *common.ErrorResponse
+	CheckWithoutStudents(
+		dbRef *gorm.DB,
+		termId uint,
+	) *common.ErrorResponse
+	GetJoinedStudents(
+		dbRef *gorm.DB,
+		termId uint,
+		userId uint,
+	) (*models.UserTerm, *common.ErrorResponse)
+	GetAvailableTerms(
+		dbRef *gorm.DB,
+		courseId uint,
+		courseItemIds []uint,
+		studentId uint,
+		studyForm enums.StudyFormEnum,
+	) ([]*models.Term, *common.ErrorResponse)
+	CanJoin(
+		dbRef *gorm.DB,
+		joinedRecord *models.UserTerm,
+		term *models.Term,
+		joinUserId uint,
+		shouldLock bool,
+	) (int, error, *common.ErrorResponse)
+	CanLeave(
+		dbRef *gorm.DB,
+		joinedRecord *models.UserTerm,
+		term *models.Term,
+		joinUserId uint,
+		userRole enums.CourseUserRoleEnum,
+	) (error, *common.ErrorResponse)
+	JoinStudent(
+		dbRef *gorm.DB,
+		term *models.Term,
+		joinUserId uint,
+		bypassChecks bool,
+		invokedById uint,
+		invokedByRole enums.CourseUserRoleEnum,
+	) (*models.UserTerm, *common.ErrorResponse)
 }
 
-func NewTermService(repo *repositories.TermRepository) *TermService {
-	return &TermService{termRepo: repo}
+type termService struct {
+	termRepo repositories.TermRepositoryI
 }
 
-func (r *TermService) GetTermByID(
+func NewTermService(termRepo repositories.TermRepositoryI) TermServiceI {
+	return &termService{termRepo}
+}
+
+func (r *termService) GetTermByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	courseItemID uint,
@@ -56,7 +138,7 @@ func (r *TermService) GetTermByID(
 	}
 }
 
-func (r *TermService) ListTerms(
+func (r *termService) ListTerms(
 	dbRef *gorm.DB,
 	courseID uint,
 	courseItemID uint,
@@ -92,14 +174,14 @@ func (r *TermService) ListTerms(
 	}
 }
 
-func (r *TermService) GetJoinedActiveTerms(
+func (r *termService) GetJoinedActiveTerms(
 	dbRef *gorm.DB,
 	userId uint,
 ) ([]*models.Term, *common.ErrorResponse) {
 	return r.termRepo.GetJoinedActiveTerms(dbRef, userId)
 }
 
-func (r *TermService) ListJoinedStudents(
+func (r *termService) ListJoinedStudents(
 	dbRef *gorm.DB,
 	termID uint,
 	userID uint,
@@ -129,7 +211,7 @@ func (r *TermService) ListJoinedStudents(
 	return joinedStudents, count, err
 }
 
-func (r *TermService) CheckNoInstance(
+func (r *termService) CheckNoInstance(
 	dbRef *gorm.DB,
 	termId uint,
 ) *common.ErrorResponse {
@@ -142,13 +224,12 @@ func (r *TermService) CheckNoInstance(
 		return &common.ErrorResponse{
 			Code:    500,
 			Message: "Term has test generated or activity submitted",
-			Details: err.Error(),
 		}
 	}
 	return nil
 }
 
-func (r *TermService) CheckWithoutStudents(
+func (r *termService) CheckWithoutStudents(
 	dbRef *gorm.DB,
 	termId uint,
 ) *common.ErrorResponse {
@@ -160,13 +241,12 @@ func (r *TermService) CheckWithoutStudents(
 		return &common.ErrorResponse{
 			Code:    500,
 			Message: "Term has students joined",
-			Details: err.Error(),
 		}
 	}
 	return nil
 }
 
-func (r *TermService) GetJoinedStudents(
+func (r *termService) GetJoinedStudents(
 	dbRef *gorm.DB,
 	termId uint,
 	userId uint,
@@ -174,7 +254,7 @@ func (r *TermService) GetJoinedStudents(
 	return r.termRepo.GetJoinedStudents(dbRef, termId, userId)
 }
 
-func (r *TermService) GetAvailableTerms(
+func (r *termService) GetAvailableTerms(
 	dbRef *gorm.DB,
 	courseId uint,
 	courseItemIds []uint,
@@ -185,7 +265,7 @@ func (r *TermService) GetAvailableTerms(
 }
 
 // Special return case (free spaces, can join?, error message, [true if its fatal error, false if error is just informative])
-func (r *TermService) CanJoin(
+func (r *termService) CanJoin(
 	dbRef *gorm.DB,
 	joinedRecord *models.UserTerm,
 	term *models.Term,
@@ -270,19 +350,11 @@ func (r *TermService) CanJoin(
 	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
 	_, errVal, err := courseItemSrv.GetAttemptsLeft(dbRef, term.CourseID, term.CourseItemID, joinUserId, nil)
 
-	if err != nil {
-		return 0, err, nil
-	}
-
-	if errVal != nil {
-		return 0, err, nil
-	}
-
-	return freeSpaces, nil, nil
+	return freeSpaces, errVal, err
 }
 
 // Special return case (can leave?, error message, [true if its fatal error, false if error is just informative])
-func (r *TermService) CanLeave(
+func (r *termService) CanLeave(
 	dbRef *gorm.DB,
 	joinedRecord *models.UserTerm,
 	term *models.Term,
@@ -321,7 +393,7 @@ func (r *TermService) CanLeave(
 	return nil, nil
 }
 
-func (r *TermService) JoinStudent(
+func (r *termService) JoinStudent(
 	dbRef *gorm.DB,
 	term *models.Term,
 	joinUserId uint,

@@ -3,15 +3,12 @@ package handlers
 import (
 	"time"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/modules/activities/dtos"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -32,7 +29,7 @@ type ActivityInstanceGetResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/activities/{instanceId} [get]
-func ActivityInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ActivityInstanceGet(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -46,23 +43,14 @@ func ActivityInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 	}
 
 	// TODO validate from here
-
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	courseItemServ := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	activityService := services.NewActivityService(repositories.NewActivityRepository())
-
-	activityInstance, err := activityService.GetActivityInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true)
+	activityInstance, err := app.ActivitySrv.GetActivityInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true)
 	if err != nil {
 		return err
 	}
 
 	editable := true
 
-	courseItem, err := courseItemServ.GetCourseItemByID(initializers.DB, params.CourseID, activityInstance.CourseItemID, userData.ID, userRole, nil, false, nil)
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, activityInstance.CourseItemID, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
@@ -93,8 +81,13 @@ func ActivityInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 		}
 	}
 
+	filesToken, err := utils.GetFilesToken(c, userData.ID, activityInstance.ContentFiles)
+	if err != nil {
+		return err
+	}
+
 	c.JSON(200, ActivityInstanceGetResponse{
-		InstanceData: dtos.ActivityInstanceDTO{}.From(activityInstance, editable),
+		InstanceData: dtos.ActivityInstanceDTO{}.From(activityInstance, filesToken, editable),
 	})
 	return nil
 }

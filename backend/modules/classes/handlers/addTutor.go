@@ -1,13 +1,12 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/classes/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -35,7 +34,7 @@ type AddTutorResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/classes/{classId}/tutors [post]
-func AddTutor(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func AddTutor(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -58,17 +57,14 @@ func AddTutor(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Co
 		}
 	}
 
-	classRepo := repositories.NewClassRepository()
-	classSrv := services.NewClassService(classRepo)
-
 	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		return classSrv.AddTutor(tx, params.CourseID, params.ClassID, reqData.UserID)
+		return app.ClassSrv.AddTutor(tx, params.CourseID, params.ClassID, reqData.UserID)
 	})
 	if err != nil {
 		return err
 	}
 
-	classTutors, _, err := classRepo.ListClassTutors(initializers.DB, params.CourseID, params.ClassID, userData.ID, nil, true, nil)
+	classTutors, _, err := app.ClassRepo.ListClassTutors(initializers.DB, params.CourseID, params.ClassID, userData.ID, nil, true, nil)
 	if err != nil {
 		return err
 	}

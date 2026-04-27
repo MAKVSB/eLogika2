@@ -3,45 +3,46 @@
 	import { onMount } from 'svelte';
 	import GlobalState from '$lib/shared.svelte';
 	import { toast } from 'svelte-sonner';
-	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { IdentityProviderEnum, type AuthRequest, type AuthResponse } from '$lib/api_types';
+	import { m } from '$lib/paraglide/messages';
+	import { redirectAfterLogin, redirectToLogin } from '$lib/utils';
 
-	onMount(() => {
-		const params = new URLSearchParams(window.location.search);
-		const provider = params.get('provider');
+	let waiting = $state(true);
 
-		if (provider == 'VSBCAS') {
-			const ticket = params.get('ticket');
+	onMount(async () => {
+		try {
+			const params = new URLSearchParams(window.location.search);
+			const provider = params.get('provider') ?? undefined;
+			const ticket = params.get('ticket') ?? undefined;
 
-			if (ticket != '') {
-				API.request(`/api/v2/auth/login/sso/callback`, {
+			if (provider == 'VSBCAS' && ticket != '') {
+				const res = await API.request<AuthRequest, AuthResponse>(`/api/v2/auth/login`, {
 					method: 'POST',
 					body: {
-						provider,
-						ticket
+						provider: IdentityProviderEnum.VSB,
+						token: ticket
 					},
 					credentials: 'include'
-				})
-					.then((res) => {
-						GlobalState.accessToken = res.accessToken;
-					})
-					.catch(() => {
-						const errMsg = 'Failed to validate token, please try again';
-						toast.error(errMsg);
-						console.error(errMsg);
-						setTimeout(() => {
-							goto(base + '/login');
-						}, 2000);
-					});
+				});
+				if (res.accessToken) {
+					GlobalState.accessToken = res.accessToken;
+					toast.success(m.toast_success_login());
+					redirectAfterLogin();
+				} else {
+					redirectToLogin();
+				}
 			} else {
-				const errMsg = 'Auth token not found, redirecting to login page';
-				toast.error(errMsg);
-				console.error(errMsg);
-				setTimeout(() => {
-					goto(base + '/login');
-				}, 2000);
-				
+				redirectToLogin();
 			}
+		} catch (e) {
+			redirectToLogin();
 		}
 	});
 </script>
+
+{#if waiting}
+	{m.login_sso_waiting()}
+{:else}
+	{m.login_sso_failed()}
+	{m.login_sso_redirect()}
+{/if}

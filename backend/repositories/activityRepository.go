@@ -6,13 +6,32 @@ import (
 	"gorm.io/gorm"
 )
 
-type ActivityRepository struct{}
-
-func NewActivityRepository() *ActivityRepository {
-	return &ActivityRepository{}
+type ActivityRepositoryI interface {
+	GetActivityInstanceByID(
+		dbRef *gorm.DB,
+		activityInstanceID uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+	) (*models.ActivityInstance, *common.ErrorResponse)
+	ListActivityInstances(
+		dbRef *gorm.DB,
+		courseItemID uint,
+		termID *uint,
+		userID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.ActivityInstance, int64, *common.ErrorResponse)
 }
 
-func (r *ActivityRepository) GetActivityInstanceByID(
+type activityRepository struct{}
+
+func NewActivityRepository() ActivityRepositoryI {
+	return &activityRepository{}
+}
+
+func (r *activityRepository) GetActivityInstanceByID(
 	dbRef *gorm.DB,
 	activityInstanceID uint,
 	userID uint,
@@ -30,7 +49,8 @@ func (r *ActivityRepository) GetActivityInstanceByID(
 			InnerJoins("CourseItem").
 			InnerJoins("CourseItem.ActivityDetail").
 			InnerJoins("Result").
-			InnerJoins("Term")
+			InnerJoins("Term").
+			Preload("ContentFiles")
 	}
 
 	var activityInstance *models.ActivityInstance
@@ -46,7 +66,7 @@ func (r *ActivityRepository) GetActivityInstanceByID(
 	return activityInstance, nil
 }
 
-func (r *ActivityRepository) ListActivityInstances(
+func (r *activityRepository) ListActivityInstances(
 	dbRef *gorm.DB,
 	courseItemID uint,
 	termID *uint,

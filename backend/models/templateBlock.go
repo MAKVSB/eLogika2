@@ -10,23 +10,23 @@ import (
 type TemplateBlock struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
 
-	Title                 string                       ``
-	ShowName              bool                         ``
-	DifficultyFrom        uint                         ``
-	DifficultyTo          uint                         ``
-	Weight                uint                         ``
-	QuestionFormat        enums.QuestionFormatEnum     ``
-	QuestionCount         uint                         ``
-	AnswerCount           uint                         ``
-	AnswerDistribution    enums.AnswerDistributionEnum ``
-	WrongAnswerPercentage uint                         ``
-	AllowEmptyAnswers     bool                         ``
-	MixInsideBlock        bool                         ``
-	TemplateID            uint                         ``
+	Title                 string                       `gorm:"notnull;size:100"`
+	ShowName              bool                         `gorm:"notnull"`
+	DifficultyFrom        uint                         `gorm:"notnull"`
+	DifficultyTo          uint                         `gorm:"notnull"`
+	Weight                uint                         `gorm:"notnull"`
+	QuestionFormat        enums.QuestionFormatEnum     `gorm:"notnull;size:5"`
+	QuestionCount         uint                         `gorm:"notnull"`
+	AnswerCount           uint                         `gorm:"notnull"`
+	AnswerDistribution    enums.AnswerDistributionEnum `gorm:"notnull;size:40"`
+	WrongAnswerPercentage uint                         `gorm:"notnull"`
+	AllowEmptyAnswers     bool                         `gorm:"notnull"`
+	MixInsideBlock        bool                         `gorm:"notnull"`
+	TemplateID            uint                         `gorm:"notnull"`
 
 	Segments []*TemplateBlockSegment `gorm:"foreignKey:TemplateBlockID"`
 }

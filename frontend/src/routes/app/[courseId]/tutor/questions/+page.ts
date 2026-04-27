@@ -24,13 +24,31 @@ export async function load({ fetch, params, url }) {
 
 	const chapterData = API.request<null, ChapterListResponse>(
 		`/api/v2/courses/${params.courseId}/chapters`,
-		{},
+		{
+			searchParams: {
+				search: DataTableSearchParams.fromDataTable({
+					pagination: {
+						pageIndex: 0,
+						pageSize: 1000
+					}
+				}).toURL()
+			}
+		},
 		fetch
 	);
 
 	const categoryData = API.request<null, CategoryListResponse>(
 		`/api/v2/courses/${params.courseId}/categories`,
-		{},
+		{
+			searchParams: {
+				search: DataTableSearchParams.fromDataTable({
+					pagination: {
+						pageIndex: 0,
+						pageSize: 1000
+					}
+				}).toURL()
+			}
+		},
 		fetch
 	);
 

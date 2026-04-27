@@ -4,9 +4,9 @@ type TestQuestionAnswer struct {
 	CommonModel
 	ID uint `gorm:"primarykey"`
 
-	TestQuestionID uint ``
-	AnswerID       uint ``
-	Order          uint ``
+	TestQuestionID uint `gorm:"notnull"`
+	AnswerID       uint `gorm:"notnull"`
+	Order          uint `gorm:"notnull"`
 
 	Answer *Answer ``
 }

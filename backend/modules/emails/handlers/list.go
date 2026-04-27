@@ -1,14 +1,12 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/emails/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -34,7 +32,7 @@ type EmailListRequest struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/emails/{courseId} [get]
-func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func List(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _, searchParams := utils.GetRequestDataWithSearch[
 		struct {
@@ -51,21 +49,6 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 	}
 
 	// TODO validate from here
-
-	// Check role validity
-	if params.CourseID == nil {
-		if userData.Type != enums.UserTypeAdmin {
-			return &common.ErrorResponse{
-				Code:    403,
-				Message: "Not enough permissions",
-			}
-		}
-	} else {
-		if err := auth.GetClaimCourseRole(userData, *params.CourseID, userRole); err != nil {
-			return err
-		}
-	}
-
 	if userRole == enums.CourseUserRoleStudent {
 		return &common.ErrorResponse{
 			Code:    403,
@@ -73,8 +56,7 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 		}
 	}
 
-	emailSrv := services.NewMailService(repositories.NewEmailRepository())
-	emails, emailsCount, err := emailSrv.ListSentEmails(initializers.DB, params.CourseID, userData.ID, userRole, nil, false, searchParams)
+	emails, emailsCount, err := app.MailSrv.ListSentEmails(initializers.DB, params.CourseID, userData.ID, userRole, nil, false, searchParams)
 	if err != nil {
 		return err
 	}

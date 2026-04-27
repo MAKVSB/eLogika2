@@ -5,18 +5,20 @@ import (
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/repositories"
+	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"gorm.io/gorm"
 )
 
-type TestService struct {
-	testRepo *repositories.TestRepository
+type testService struct {
+	testRepo      repositories.TestRepositoryI
+	courseItemSrv services_course_item.CourseItemServiceI
 }
 
-func NewTestService(repo *repositories.TestRepository) *TestService {
-	return &TestService{testRepo: repo}
+func NewTestService(testRepo repositories.TestRepositoryI, courseItemSrv services_course_item.CourseItemServiceI) TestServiceI {
+	return &testService{testRepo, courseItemSrv}
 }
 
-func (ts *TestService) GetStudentOnlineInstances(
+func (ts *testService) GetStudentOnlineInstances(
 	dbRef *gorm.DB,
 	studentId uint,
 ) ([]*models.TestInstance, *common.ErrorResponse) {
@@ -38,7 +40,7 @@ func (ts *TestService) GetStudentOnlineInstances(
 	return instances, nil
 }
 
-func (ts *TestService) CheckAnotherInstanceNotRunning(
+func (ts *testService) CheckAnotherInstanceNotRunning(
 	dbRef *gorm.DB,
 	courseItemId uint,
 	studentId uint,
@@ -61,7 +63,7 @@ func (ts *TestService) CheckAnotherInstanceNotRunning(
 	return instances == 0, nil
 }
 
-func (ts *TestService) ListPractiseTests(
+func (ts *testService) ListPractiseTests(
 	dbRef *gorm.DB,
 	courseId uint,
 	studentId uint,

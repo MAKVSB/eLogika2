@@ -5,7 +5,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func (ts *TestService) CheckNoInstanceActive(
+func (ts *testService) CheckNoInstanceActive(
 	dbRef *gorm.DB,
 	courseItemId uint,
 	userId uint,
@@ -13,7 +13,7 @@ func (ts *TestService) CheckNoInstanceActive(
 	return ts.CheckNoInstanceActive(dbRef, courseItemId, userId)
 }
 
-func (ts *TestService) CheckNoInstanceReady(
+func (ts *testService) CheckNoInstanceReady(
 	dbRef *gorm.DB,
 	courseItemId uint,
 	userId uint,

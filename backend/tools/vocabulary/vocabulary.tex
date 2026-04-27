@@ -1,0 +1,949 @@
+
+2026/04/10 00:04:46 [35m/home/zakk/School/test/omg/backend/tools/vocabulary/main.go:454
+[0m[31m[error] [0mfailed to initialize database, got error mssql: login error: Login failed for user ''.
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[czech]{babel}
+\usepackage[margin=2cm]{geometry}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{caption}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\begin{document}
+\section*{Příloha: Datový slovník systému eLogika 2.0}
+% --- START GENERATED CONTENT ---
+% --- Tabulka pro relaci ActivityInstance ---
+\begin{table}[ht]
+\centering
+\caption{Relace ActivityInstance (Tabulka: activity\_instances)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+participant\_id & uint & 64 & Cizí & Ne & Id studenta \\ \hline
+term\_id & uint & 64 & Cizí & Ne & ID termínu \\ \hline
+course\_item\_id & uint & 64 & Cizí & Ne & ID studijní povinnosti \\ \hline
+content & varbinary(max) & - & - & Ano & Vypracování aktivity \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Announcement ---
+\begin{table}[ht]
+\centering
+\caption{Relace Announcement (Tabulka: announcements)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+created\_by\_id & uint & 64 & Cizí & Ne & Autor, který záznam vytvořil. \\ \hline
+created\_by\_role & string & max & - & Ne & Role se kterou uživatel položku vytvořil \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+updated\_by\_id & uint & 64 & Cizí & Ne & Autor poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+title & string & 100 & - & Ne & Nadpis upozornění \\ \hline
+content & varbinary(max) & - & - & Ano & Obsah upozornění \\ \hline
+course\_id & uint & 64 & Cizí & Ne & ID kurzu \\ \hline
+color & string & 20 & - & Ne & Barva upozornění \\ \hline
+active & bool & - & - & Ano & Aktivní? \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Answer ---
+\begin{table}[ht]
+\centering
+\caption{Relace Answer (Tabulka: answers)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+content & varbinary(max) & - & - & Ano & Znění odpovědi \\ \hline
+explanation & varbinary(max) & - & - & Ano & Vysvětlení odpovědi \\ \hline
+time\_to\_solve & int & 64 & - & Ne & Čas na ověření odpovědi \\ \hline
+correct & bool & - & - & Ne & Správnost odpovědi \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci AutoBonusAssignment ---
+\begin{table}[ht]
+\centering
+\caption{Relace AutoBonusAssignment (Tabulka: auto\_bonus\_assignments)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+course\_id & uint & 64 & Cizí & Ne & ID kurzu \\ \hline
+points & float & 64 & - & Ne & Počet bodů k rozdělení \\ \hline
+student\_id & uint & 64 & Cizí & Ne & ID studenta \\ \hline
+assigned\_at & time & - & - & Ne & Čas poslední úpravy \\ \hline
+assigned\_by\_id & uint & 64 & Cizí & Ne & Autor poslední úpravy \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Category ---
+\begin{table}[ht]
+\centering
+\caption{Relace Category (Tabulka: categories)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+course\_id & uint & 64 & - & Ne & ID kurzu \\ \hline
+chapter\_id & uint & 64 & Cizí & Ne & ID kapitoly \\ \hline
+name & string & 100 & - & Ne & Název kategorie \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Chapter ---
+\begin{table}[ht]
+\centering
+\caption{Relace Chapter (Tabulka: chapters)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+course\_id & uint & 64 & - & Ne & ID kurzu \\ \hline
+name & string & 100 & - & Ne & Název kapitoly \\ \hline
+parent\_id & uint & 64 & Cizí & Ano & ID nadřazené kapitoly \\ \hline
+content & varbinary(max) & - & - & Ano & Obsah kapitoly \\ \hline
+visible & bool & - & - & Ne & Viditelné studentům? \\ \hline
+order & uint & 64 & - & Ne & Pořadí kapitoly \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Class ---
+\begin{table}[ht]
+\centering
+\caption{Relace Class (Tabulka: classes)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+course\_id & uint & 64 & Cizí & Ne & ID kurzu \\ \hline
+name & string & 30 & - & Ne & Název třídy. \\ \hline
+room & string & 30 & - & Ne & Učebna přiřazená třídě. \\ \hline
+type & string & 2 & - & Ne & Typ výuky (např. C - cvičení, P - přednáška). \\ \hline
+study\_form & string & 10 & - & Ne & Studijní forma třídy \\ \hline
+time\_from & string & 10 & - & Ne & Čas začátku výuky. \\ \hline
+time\_to & string & 10 & - & Ne & Čas konce výuky. \\ \hline
+day & string & 10 & - & Ne & Den v týdnu, kdy výuka probíhá. \\ \hline
+week\_parity & string & 7 & - & Ne & Parita týdne (sudý, lichý, každý). \\ \hline
+student\_limit & uint & 64 & - & Ne & Limit studentů ve třídě. \\ \hline
+import\_options & string & max & - & Ano & Metadata pro import třídy a studentů. \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci ClassStudent ---
+\begin{table}[ht]
+\centering
+\caption{Relace ClassStudent (Tabulka: class\_students)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+user\_id & uint & 64 & Cizí & Ne & ID uživatele \\ \hline
+class\_id & uint & 64 & Cizí & Ne & ID třídy. \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci ClassTutor ---
+\begin{table}[ht]
+\centering
+\caption{Relace ClassTutor (Tabulka: class\_tutors)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+user\_id & uint & 64 & Cizí & Ne & ID uživatele \\ \hline
+class\_id & uint & 64 & Cizí & Ne & ID třídy. \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Course ---
+\begin{table}[ht]
+\centering
+\caption{Relace Course (Tabulka: courses)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+name & string & max & - & Ne & Název kurzu \\ \hline
+content & varbinary(max) & - & - & Ano & Obsah kurzu \\ \hline
+shortname & string & 10 & - & Ne & Zkratka kurzu \\ \hline
+public & bool & - & - & Ne & Je kurz veřejný (studenti se mohou přihlásit) \\ \hline
+year & uint & 64 & - & Ne & Rok začátku akademického roku \\ \hline
+semester & string & 20 & - & Ne & Semestr v rámci akademického roku ("WINDER","SUMMER") \\ \hline
+chapter\_id & uint & 64 & - & Ano & Kořen stromu kapitol \\ \hline
+points\_min & float & 64 & - & Ne & Požadované body pro splnění požadavků kurzu \\ \hline
+points\_max & float & 64 & - & Ne & Maximální počet bodů \\ \hline
+import\_options & string & max & - & Ano & Metadata pro import dat z externích služeb \\ \hline
+auto\_bonus\_order & string & max & - & Ano & Seznam CourseItem položek do kterých se rozdělují bonusové body \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci CourseItem ---
+\begin{table}[ht]
+\centering
+\caption{Relace CourseItem (Tabulka: course\_items)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+created\_by\_id & uint & 64 & Cizí & Ne & Autor, který záznam vytvořil. \\ \hline
+created\_by\_role & string & max & - & Ne & Role se kterou uživatel položku vytvořil \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+name & string & 100 & - & Ne & Jméno studijní povinnost \\ \hline
+type & string & 10 & - & Ne & Typ studijní povinnosti \\ \hline
+points\_min & uint & 64 & - & Ne & Minimální počet bodů pro splnění studijní povinnosti \\ \hline
+points\_max & uint & 64 & - & Ne & Maximální počet bodů \\ \hline
+mandatory & bool & - & - & Ne & Je položka povinná? \\ \hline
+study\_form & string & 10 & - & Ne & Studijní forma pro kterou je studijní povinnost určena \\ \hline
+max\_attempts & uint & 64 & - & Ne & Maximální počet povolených pokusů \\ \hline
+allow\_negative & bool & - & - & Ne & Povolit negativní body ? (false -> body menší než 0 se počítají jako 0) \\ \hline
+managed\_by & string & 10 & - & Ne & Role, která entitu vytvořila \\ \hline
+evaluate\_by\_attempt & string & max & - & Ne & Který pokus se má počítat? ("LAST","BEST") \\ \hline
+include\_in\_results & bool & - & - & Ne & Započítávat do souhrných výsledků skupiny? \\ \hline
+activity\_detail\_id & uint & 64 & Cizí & Ano & Nastavení aktivity \\ \hline
+test\_detail\_id & uint & 64 & Cizí & Ano & Nastavení testu \\ \hline
+group\_detail\_id & uint & 64 & Cizí & Ano & Nastavení skupiny \\ \hline
+parent\_id & uint & 64 & Cizí & Ano & ID skupiny ve které je položka zařazena \\ \hline
+course\_id & uint & 64 & - & Ne & ID kurzu \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci CourseItemActivity ---
+\begin{table}[ht]
+\centering
+\caption{Relace CourseItemActivity (Tabulka: course\_item\_activities)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+description & varbinary(max) & - & - & Ano & Popis aktivity \\ \hline
+expected\_result & varbinary(max) & - & - & Ano & Ukázka akceptovatelného výsledku \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci CourseItemGroup ---
+\begin{table}[ht]
+\centering
+\caption{Relace CourseItemGroup (Tabulka: course\_item\_groups)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+choice & bool & - & - & Ne & Je nějaká povinnost výběru \\ \hline
+choose\_min & uint & 64 & - & Ne & Minimální počet volitelných požadavků, které musí student splnit \\ \hline
+choose\_max & uint & 64 & - & Ne & Maximální počet, který si student může vybrat \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci CourseItemResult ---
+\begin{table}[ht]
+\centering
+\caption{Relace CourseItemResult (Tabulka: course\_item\_results)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+student\_id & uint & 64 & Cizí & Ne & ID studenta. \\ \hline
+course\_item\_id & uint & 64 & Cizí & Ne & ID studijní povinnosti \\ \hline
+term\_id & uint & 64 & Cizí & Ne & ID termínu \\ \hline
+updated\_by\_id & uint & 64 & Cizí & Ano & Autor poslední úpravy. \\ \hline
+test\_instance\_id & uint & 64 & Cizí & Ano & ID testu, kterému body patří \\ \hline
+activity\_instance\_id & uint & 64 & Cizí & Ano & ID aktivity, které body patří. \\ \hline
+points\_total & float & 64 & - & Ne & Dosažený počet bodů včetně obou druhů bonusových. \\ \hline
+points & float & 64 & - & Ne & Počet získaných bodů za aktivitu/test. \\ \hline
+bonus\_points & float & 64 & - & Ne & Ručně přidělené bonusové body. \\ \hline
+bonus\_points\_reason & string & max & - & Ne & Oduvodnění ručně přidělených bonusových bodů. \\ \hline
+auto\_bonus\_points & float & 64 & - & Ne & Automaticky přidělené bonusové body. \\ \hline
+final & bool & - & - & Ne & Příznak, zda je výsledek považován za konečný. \\ \hline
+selected & bool & - & - & Ne & Příznak, zda je výsledek vybrán jako nejlepší/poslední. \\ \hline
+target\_time & time & - & - & Ne & Čas uznání výsledku. \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci CourseItemTest ---
+\begin{table}[ht]
+\centering
+\caption{Relace CourseItemTest (Tabulka: course\_item\_tests)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+test\_type & string & max & - & Ne & Typ otázek do testu ("EXAM", "PRACTISE") \\ \hline
+test\_template\_id & uint & 64 & Cizí & Ne & ID šablony pro generování testů \\ \hline
+time\_limit & uint & 64 & - & Ne & Časový limit pro test \\ \hline
+show\_test & bool & - & - & Ne & Zobrazit test po dokončení ? \\ \hline
+show\_correctness & bool & - & - & Ne & Zobrazit správné odpovědi ? \\ \hline
+allow\_offline & bool & - & - & Ne & Povolit vypracování bez internetu a pozdější odevzdání \\ \hline
+is\_paper & bool & - & - & Ne & Jedná se o tištěný test ? \\ \hline
+ip\_ranges & string & max & - & Ne & Rozmezí povolených IP adres \\ \hline
+rr\_web & bool & - & - & Ne & Nahrávat pokus o vypracování funkcí RRWeb? \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci CourseQuestion ---
+\begin{table}[ht]
+\centering
+\caption{Relace CourseQuestion (Tabulka: course\_questions)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+course\_id & uint & 64 & Cizí & Ne & ID kurzu, ke kterému otázka patří \\ \hline
+question\_id & uint & 64 & Cizí & Ne & ID otázky \\ \hline
+chapter\_id & uint & 64 & Cizí & Ne & ID kapitoly do které patří v rámci kurzu \\ \hline
+category\_id & uint & 64 & Cizí & Ano & ID kategorie do které patří v rámci kurzu \\ \hline
+difficulty & int & 64 & - & Ne & Algoritmicky vypočítaná obtížnost otázky \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci CourseUser ---
+\begin{table}[ht]
+\centering
+\caption{Relace CourseUser (Tabulka: course\_users)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+course\_id & uint & 64 & Cizí & Ne & ID kurzu, kterého je uživatel součástí \\ \hline
+user\_id & uint & 64 & Cizí & Ne & ID uživatele \\ \hline
+roles & nvarchar(max) & - & - & Ano & Seznam rolí uživatele v rámci kurzu \\ \hline
+study\_form & string & 10 & - & Ne & Studijní forma ("FULLTIME", "COMBINED"), null pokud nemá roli student \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci EmailMessage ---
+\begin{table}[ht]
+\centering
+\caption{Relace EmailMessage (Tabulka: email\_messages)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+sender\_id & uint & 64 & Cizí & Ano & ID odesílatele \\ \hline
+course\_id & uint & 64 & - & Ano & ID kurzu \\ \hline
+reply\_to & string & 50 & - & Ne & Email pro odpověď \\ \hline
+subject & string & 50 & - & Ne & Předmět \\ \hline
+body & string & max & - & Ne & Obsah \\ \hline
+scheduled\_for & time & - & - & Ne & Čas plánovaného odeslání \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci EmailRecipient ---
+\begin{table}[ht]
+\centering
+\caption{Relace EmailRecipient (Tabulka: email\_recipients)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ano & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ano & Čas poslední úpravy. \\ \hline
+message\_id & uint & 64 & Cizí & Ne & ID emailové zprávy \\ \hline
+recipient\_id & uint & 64 & Cizí & Ne & ID příjemce \\ \hline
+email\_address & string & 50 & - & Ne & Emailová adresa příjmence \\ \hline
+status & string & 12 & - & Ne & Stav odeslíná \\ \hline
+last\_send\_attempt & time & - & - & Ano & čas posledního pokusu o odeslání \\ \hline
+retry\_count & int & 64 & - & Ne & Počet pokusů o odeslání \\ \hline
+event\_log & string & max & - & Ano & Historie chyb \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci File ---
+\begin{table}[ht]
+\centering
+\caption{Relace File (Tabulka: files)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+user\_id & uint & 64 & - & Ne & ID uživatele, který soubor nahrál \\ \hline
+original\_name & string & max & - & Ne & Název nahraného souboru \\ \hline
+stored\_name & string & 40 & - & Ne & Vygenerovaný název souboru na úložišti \\ \hline
+mime\_type & string & 255 & - & Ne & Typ souboru \\ \hline
+size\_bytes & int & 64 & - & Ne & Velikost souboru \\ \hline
+uploaded\_at & time & - & - & Ne & Čas nahrání \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci LogAccess ---
+\begin{table}[ht]
+\centering
+\caption{Relace LogAccess (Tabulka: log\_accesses)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+uuid & char(36) & - & - & Ano & UUID požadavku \\ \hline
+url & varchar(2048) & - & - & Ano & Navštívená url \\ \hline
+method & varchar(10) & - & - & Ano & Metoda požadavku \\ \hline
+time & time & - & - & Ano & Čas požadavku \\ \hline
+ip\_address & varchar(50) & - & - & Ano & IP adresa klienta \\ \hline
+user\_id & uint & 64 & - & Ano & ID uživatele \\ \hline
+token\_id & string & max & - & Ano & Využitý token \\ \hline
+request\_body & bytes & - & - & Ano & Tělo požadavku \\ \hline
+http\_status & int & 64 & - & Ano & Status odpovědi \\ \hline
+response & string & max & - & Ano & Odpověď \\ \hline
+duration & float & 64 & - & Ano & Délka zpracování požadavku \\ \hline
+source\_url & string & max & - & Ano & Url zavolání požadavku \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci LogError ---
+\begin{table}[ht]
+\centering
+\caption{Relace LogError (Tabulka: log\_errors)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+request\_uuid & char(36) & - & - & Ano & UUID požadavku \\ \hline
+time & time & - & - & Ano & Čas chyby \\ \hline
+request\_body & bytes & - & - & Ano & Tělo požadavku \\ \hline
+trace & string & max & - & Ano & Tracelog chyby \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Notification ---
+\begin{table}[ht]
+\centering
+\caption{Relace Notification (Tabulka: notifications)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+updated\_at & time & - & - & Ano & Čas poslední úpravy. \\ \hline
+user\_id & uint & 64 & - & Ne & ID uživatele \\ \hline
+type & string & 50 & - & Ne & Typ notifikace \\ \hline
+data & nvarchar(max) & - & - & Ano & Data notifikace v JSON formátu \\ \hline
+created\_at & time & - & - & Ano & Čas vytvoření. \\ \hline
+read\_at & time & - & - & Ano & Čas přečtení \\ \hline
+state & string & max & - & Ano & Stav distribuce notifikace \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci PushToken ---
+\begin{table}[ht]
+\centering
+\caption{Relace PushToken (Tabulka: push\_tokens)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ano & Čas vytvoření. \\ \hline
+user\_id & uint & 64 & Cizí & Ne & ID uživatele \\ \hline
+token & string & 150 & - & Ne &  \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Question ---
+\begin{table}[ht]
+\centering
+\caption{Relace Question (Tabulka: questions)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+created\_by\_id & uint & 64 & Cizí & Ne & Autor, který záznam vytvořil. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+updated\_by\_id & uint & 64 & Cizí & Ne & Autor poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+question\_group\_id & uint & 64 & Cizí & Ne & Identifikátor kopií napříč kurzy \\ \hline
+title & string & 100 & - & Ne & Název otázky \\ \hline
+content & varbinary(max) & - & - & Ano & Znění otázky \\ \hline
+time\_to\_read & int & 64 & - & Ne & Čas na přečtení a pochopení otázky \\ \hline
+time\_to\_process & int & 64 & - & Ne & Čas na vypracování otevřené otázky \\ \hline
+question\_type & string & 10 & - & Ne & Typ otázky ("EXAM", "PRACTISE") \\ \hline
+question\_format & string & max & - & Ne & Formát otázky ("ABCD", "OPEN") \\ \hline
+include\_answer\_space & bool & - & - & Ne & Rezervovat místo pro textovou odpověď, nebo výpočet? \\ \hline
+managed\_by & string & 10 & - & Ne & Role, která entitu vytvořila \\ \hline
+active & bool & - & - & Ne & Je otázka aktivní? \\ \hline
+answer\_count & uint & 64 & - & Ne & Počet dostupných odpovědí (optimizační hodnota) \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci QuestionAnswer ---
+\begin{table}[ht]
+\centering
+\caption{Relace QuestionAnswer (Tabulka: question\_answers)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+question\_id & uint & 64 & Cizí & Ne & ID otázky \\ \hline
+answer\_id & uint & 64 & Cizí & Ne & ID odpovědi \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci QuestionCheck ---
+\begin{table}[ht]
+\centering
+\caption{Relace QuestionCheck (Tabulka: question\_checks)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+created\_at & time & - & - & Ne & Čas kontroly \\ \hline
+question\_id & uint & 64 & Primární & Ano & ID kontrolované otázky \\ \hline
+user\_id & uint & 64 & Primární & Ano & ID uživatele, který otázku zkontroloval \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci QuestionGroup ---
+\begin{table}[ht]
+\centering
+\caption{Relace QuestionGroup (Tabulka: question\_groups)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+original\_name & string & 100 & - & Ne &  \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci RecognizerFile ---
+\begin{table}[ht]
+\centering
+\caption{Relace RecognizerFile (Tabulka: recognizer\_files)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+file\_id & uint & 64 & Cizí & Ne & ID souboru \\ \hline
+test\_instance\_id & uint & 64 & Cizí & Ne & ID instance testu \\ \hline
+unique\_ident & string & max & - & Ne & Unikátní identifikátor použitého QR kódu \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Step ---
+\begin{table}[ht]
+\centering
+\caption{Relace Step (Tabulka: steps)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+category\_id & uint & 64 & Cizí & Ne & Id kategorie do které krok patří \\ \hline
+name & string & 100 & - & Ne & Název kroku \\ \hline
+difficulty & uint & 64 & - & Ne & Relativní složitost kroku \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci SupportTicket ---
+\begin{table}[ht]
+\centering
+\caption{Relace SupportTicket (Tabulka: support\_tickets)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+created\_by\_id & uint & 64 & Cizí & Ne & Autor, který záznam vytvořil. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+updated\_by\_id & uint & 64 & Cizí & Ne & Autor poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+deleted\_by\_id & uint & 64 & Cizí & Ano & Smazáno uživatelem \\ \hline
+name & string & 100 & - & Ne & Nadpis problému \\ \hline
+content & varbinary(max) & - & - & Ano & Popis problému \\ \hline
+url & string & max & - & Ne & URL adresa chyby \\ \hline
+solved & bool & - & - & Ne & Vyřešeno \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci SupportTicketComment ---
+\begin{table}[ht]
+\centering
+\caption{Relace SupportTicketComment (Tabulka: support\_ticket\_comments)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+created\_by\_id & uint & 64 & Cizí & Ne & Autor, který záznam vytvořil. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+support\_ticket\_id & uint & 64 & Cizí & Ne & ID hlášení chyby \\ \hline
+content & varbinary(max) & - & - & Ano & Obsah komentáře \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Template ---
+\begin{table}[ht]
+\centering
+\caption{Relace Template (Tabulka: templates)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+course\_id & uint & 64 & Cizí & Ne & ID kurzu \\ \hline
+title & string & 100 & - & Ne & Název šablony \\ \hline
+description & string & 500 & - & Ne & Popis šablony \\ \hline
+mix\_blocks & bool & - & - & Ne & Míchat pořadí bloků? \\ \hline
+mix\_everything & bool & - & - & Ne & Míchat otázky i mezi bloky? \\ \hline
+created\_by\_id & uint & 64 & Cizí & Ne & Autor, který záznam vytvořil. \\ \hline
+managed\_by & string & 10 & - & Ne & Role, která entitu vytvořila \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci TemplateBlock ---
+\begin{table}[ht]
+\centering
+\caption{Relace TemplateBlock (Tabulka: template\_blocks)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+title & string & 100 & - & Ne & Nadpis bloku \\ \hline
+show\_name & bool & - & - & Ne & Zobrazit název bloku v tištěném testu? \\ \hline
+difficulty\_from & uint & 64 & - & Ne & Obtížnost otázek (od) \\ \hline
+difficulty\_to & uint & 64 & - & Ne & Obtížnost otázek (do) \\ \hline
+weight & uint & 64 & - & Ne & Váha bloku \\ \hline
+question\_format & string & 5 & - & Ne & Formát otázky ("ABCD", "OPEN") \\ \hline
+question\_count & uint & 64 & - & Ne & Počet otázek v bloku \\ \hline
+answer\_count & uint & 64 & - & Ne & Počet odpovědí pro každou otázku v bloku \\ \hline
+answer\_distribution & string & 40 & - & Ne & Režim distribuce odpovědí \\ \hline
+wrong\_answer\_percentage & uint & 64 & - & Ne & Penalizace za špatnou odpověď \\ \hline
+allow\_empty\_answers & bool & - & - & Ne & Povolit studentům neodpovědět? \\ \hline
+mix\_inside\_block & bool & - & - & Ne & Míchat otázky uvnitř bloku? \\ \hline
+template\_id & uint & 64 & Cizí & Ne & ID šablony testu \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci TemplateBlockSegment ---
+\begin{table}[ht]
+\centering
+\caption{Relace TemplateBlockSegment (Tabulka: template\_block\_segments)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+template\_block\_id & uint & 64 & Cizí & Ne & Blok šablony, do které segment patří \\ \hline
+chapter\_id & uint & 64 & Cizí & Ano & ID kapitoly podle které se filtrují otázky \\ \hline
+category\_id & uint & 64 & Cizí & Ano & ID kategorie podle které se filtrují otázky \\ \hline
+question\_count & uint & 64 & - & Ne & Počet otázek \\ \hline
+steps\_mode & string & max & - & Ano & Mód filtrování podle kroků \\ \hline
+filter\_by & string & 5 & - & Ne & Mód filtrování (krok, otázka, vše) \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Term ---
+\begin{table}[ht]
+\centering
+\caption{Relace Term (Tabulka: terms)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+created\_by\_id & uint & 64 & - & Ne & Autor, který záznam vytvořil. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+course\_id & uint & 64 & Cizí & Ne & ID kurzu \\ \hline
+course\_item\_id & uint & 64 & Cizí & Ne & ID studijního požadavku \\ \hline
+name & string & 100 & - & Ne & Název termínu. \\ \hline
+active\_from & time & - & - & Ne & Začátek platnosti termínu. \\ \hline
+active\_to & time & - & - & Ne & Konec platnosti termínu. \\ \hline
+requires\_sign & bool & - & - & Ne & Příznak, zda je nutné se na termín přihlásit. \\ \hline
+sign\_in\_from & time & - & - & Ne & Začátek období přihlašování. \\ \hline
+sign\_in\_to & time & - & - & Ne & Konec období přihlašování. \\ \hline
+sign\_out\_from & time & - & - & Ne & Začátek období odhlašování. \\ \hline
+sign\_out\_to & time & - & - & Ne & Konec období odhlašování. \\ \hline
+offline\_to & time & - & - & Ne & Posunutý termínp ro odevzdání offline vypracování. \\ \hline
+classroom & string & 50 & - & Ne & Místnosti, kde test probíhá. \\ \hline
+students\_max & uint & 64 & - & Ne & Maximální kapacita studentů. \\ \hline
+per\_class & bool & - & - & Ne & Příznak, zda je kapacita vázána na každou třídu zvlášť. \\ \hline
+tries & uint & 64 & - & Ne & Povolený počet pokusů pro daný termín. \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Test ---
+\begin{table}[ht]
+\centering
+\caption{Relace Test (Tabulka: tests)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+course\_id & uint & 64 & Cizí & Ne & ID kurzu \\ \hline
+course\_item\_id & uint & 64 & Cizí & Ne & ID studijní povinnosti \\ \hline
+term\_id & uint & 64 & Cizí & Ne & ID termínu \\ \hline
+created\_by\_id & uint & 64 & Cizí & Ne & Autor, který záznam vytvořil. \\ \hline
+name & string & 100 & - & Ne & Jméno testu \\ \hline
+group & string & 30 & - & Ne & Označení skupiny testu (např. varianta A). \\ \hline
+blocks & string & max & - & Ano & Kopie definice bloků otázek v testu. \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci TestInstance ---
+\begin{table}[ht]
+\centering
+\caption{Relace TestInstance (Tabulka: test\_instances)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+state & string & 10 & - & Ne & Stav testu \\ \hline
+form & string & 8 & - & Ne & Forma vypracování testu (např. online/prezenčně). \\ \hline
+started\_at & time & - & - & Ano & Čas zahájení pokusu. \\ \hline
+ends\_at & time & - & - & Ano & Čas automatického ukončení \\ \hline
+ended\_at & time & - & - & Ano & Skutečný čas odevzdání. \\ \hline
+test\_id & uint & 64 & Cizí & Ne & ID testu \\ \hline
+participant\_id & uint & 64 & Cizí & Ne & Id studenta \\ \hline
+term\_id & uint & 64 & Cizí & Ne & ID termínu \\ \hline
+course\_item\_id & uint & 64 & Cizí & Ne & ID studijní povinnosti \\ \hline
+session\_tokens & string & max & - & Ano & Historie relačních tokenů prohlížeče. \\ \hline
+last\_session\_token & string & max & - & Ano & Poslední session token online testu \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci TestInstanceEvent ---
+\begin{table}[ht]
+\centering
+\caption{Relace TestInstanceEvent (Tabulka: test\_instance\_events)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+test\_instance\_id & uint & 64 & Cizí & Ne & ID instance testu \\ \hline
+user\_id & uint & 64 & Cizí & Ne & ID uživatele \\ \hline
+occured\_at & time & - & - & Ne & Čas odehrání eventu \\ \hline
+received\_at & time & - & - & Ne & Čas přijetí na serveru \\ \hline
+event\_source & string & 7 & - & Ne & Zdroj eventu \\ \hline
+event\_type & string & 20 & - & Ne & Typ eventu \\ \hline
+event\_data & bytes & - & - & Ne & Dodatečná data eventu v JSON formátu \\ \hline
+page\_id & string & max & - & Ne & Session token prohlížeče \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci TestInstanceQuestion ---
+\begin{table}[ht]
+\centering
+\caption{Relace TestInstanceQuestion (Tabulka: test\_instance\_questions)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+test\_instance\_id & uint & 64 & Cizí & Ne & ID instance testu \\ \hline
+test\_question\_id & uint & 64 & Cizí & Ne & ID otázky v testu \\ \hline
+text\_answer & varbinary(max) & - & - & Ano & Textová odpověď zadaná studentem (pro otevřené otázky). \\ \hline
+text\_answer\_reviewed\_by\_id & uint & 64 & - & Ano & ID vyučujícího, který zkontroloval otevřenou odpověď \\ \hline
+text\_answer\_percentage & float & 64 & - & Ne & Procentuální správnost odpovědi \\ \hline
+earned\_ipoints & int & 64 & - & Ne & Počet získaných bodů za danou otázku. \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci TestInstanceQuestionAnswer ---
+\begin{table}[ht]
+\centering
+\caption{Relace TestInstanceQuestionAnswer (Tabulka: test\_instance\_question\_answers)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+test\_instance\_question\_id & uint & 64 & Cizí & Ne &  \\ \hline
+test\_question\_answer\_id & uint & 64 & Cizí & Ne &  \\ \hline
+selected & bool & - & - & Ne & Zda student označil odpověd jakosprávnou \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci TestInstanceRRWEB ---
+\begin{table}[ht]
+\centering
+\caption{Relace TestInstanceRRWEB (Tabulka: test\_instance\_rrwebs)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+test\_instance\_id & uint & 64 & - & Ano & ID instance testu \\ \hline
+user\_id & uint & 64 & - & Ano & ID uživatele \\ \hline
+data & bytes & - & - & Ano & Komprimovaná data událostí \\ \hline
+page\_token & string & max & - & Ano & Session token prohlížeče \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci TestQuestion ---
+\begin{table}[ht]
+\centering
+\caption{Relace TestQuestion (Tabulka: test\_questions)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+test\_id & uint & 64 & Cizí & Ne & ID testu \\ \hline
+block\_id & uint & 64 & - & Ne & ID bloku \\ \hline
+question\_id & uint & 64 & Cizí & Ne & ID otázky \\ \hline
+order & uint & 64 & - & Ne & Pořadí otázky. \\ \hline
+question\_format & string & max & - & Ano & Formát otázky ("ABCD", "OPEN") \\ \hline
+question\_ipoints & int & 64 & - & Ne & Maximální počet bodů za otázku. \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci TestQuestionAnswer ---
+\begin{table}[ht]
+\centering
+\caption{Relace TestQuestionAnswer (Tabulka: test\_question\_answers)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+test\_question\_id & uint & 64 & Cizí & Ne & ID testové otázky \\ \hline
+answer\_id & uint & 64 & Cizí & Ne & Id odpovědi \\ \hline
+order & uint & 64 & - & Ne & Pořadí odpovědi \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci AuthToken ---
+\begin{table}[ht]
+\centering
+\caption{Relace AuthToken (Tabulka: tokens)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+token\_id & string & 36 & Primární & Ano & UUID tokenu \\ \hline
+user\_id & uint & 64 & Cizí & Ne & ID uživatele \\ \hline
+issued\_at & time & - & - & Ne & Čas vystavené \\ \hline
+revoked\_at & time & - & - & Ano & Čas odvolání \\ \hline
+revoked\_for & string & 6 & - & Ne & Typ odvolání ("USER", "TOKEN") \\ \hline
+expires\_at & time & - & - & Ne & Čas expirace \\ \hline
+token\_type & string & 8 & - & Ne & Typ tokenu ("ACCESS", "REFRESH", "API") \\ \hline
+name & string & 50 & - & Ne & Název API tokenu \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci User ---
+\begin{table}[ht]
+\centering
+\caption{Relace User (Tabulka: users)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+updated\_at & time & - & - & Ne & Čas poslední úpravy. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+version & uint & 64 & - & Ne & Identifikátor verze proti souběhům \\ \hline
+degree\_before & string & 20 & - & Ne & Titul před jménem \\ \hline
+first\_name & string & 50 & - & Ne & Jméno \\ \hline
+family\_name & string & 50 & - & Ne & Příjmení \\ \hline
+degree\_after & string & 20 & - & Ne & Titul za jménem \\ \hline
+username & string & max & - & Ne & Uživatelské jméno (v případě VŠB jde o login) \\ \hline
+password & string & 100 & - & Ne & Hash hesla \\ \hline
+email & string & 100 & - & Ne & nikátní e-mailová adresa uživatele. \\ \hline
+notification & string & max & - & Ano & JSON objekt s nastavením notifikací \\ \hline
+type & string & max & - & Ano & Typ uživatele ("NORMAL", "ADMIN") \\ \hline
+identity\_provider & string & 4 & - & Ne & Poskytovatel uživatelských dat a přihlášení \\ \hline
+identity\_provider\_id & string & 40 & - & Ne & Primární index u poskytovatele dat \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci UserTerm ---
+\begin{table}[ht]
+\centering
+\caption{Relace UserTerm (Tabulka: user\_terms)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+created\_at & time & - & - & Ne & Čas vytvoření. \\ \hline
+created\_by\_id & uint & 64 & Cizí & Ne & Autor, který záznam vytvořil. \\ \hline
+deleted\_at & time & - & - & Ano & Čas smazání položky \\ \hline
+deleted\_by\_id & uint & 64 & Cizí & Ano & ID uživatele, který odhlásil studenta z termínu. \\ \hline
+user\_id & uint & 64 & Cizí & Ne & ID uživatele \\ \hline
+term\_id & uint & 64 & Cizí & Ne & ID termínu \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- Tabulka pro relaci Migration ---
+\begin{table}[ht]
+\centering
+\caption{Relace Migration (Tabulka: migrations)}
+\begin{tabularx}{\textwidth}{|l|l|l|l|l|L|}
+\hline
+\textbf{Atribut} & \textbf{Dat. typ} & \textbf{Délka} & \textbf{Klíč} & \textbf{NULL} & \textbf{Popis} \\ \hline
+id & uint & 64 & Primární & Ne & Primární klíč entity. \\ \hline
+migration\_name & string & max & - & Ne & Identifikátor migrace \\ \hline
+ran\_at & time & - & - & Ne & Čas spuštění \\ \hline
+\end{tabularx}
+\end{table}
+
+% --- END GENERATED CONTENT ---
+\end{document}

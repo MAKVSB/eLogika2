@@ -1,12 +1,12 @@
 package export
 
 import (
-	"elogika.vsb.cz/backend/modules/auth/wrappers"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/modules/export/handlers"
 	"github.com/gin-gonic/gin"
 )
 
-func RegisterRoutes(rg *gin.RouterGroup) {
-	rg.POST("courses/:courseId/export/grades", wrappers.WithUserDataRole(handlers.ExportGrades))
-	rg.POST("courses/:courseId/export/term", wrappers.WithUserDataRole(handlers.ExportTermGrades))
+func RegisterRoutes(app *app.App, rg *gin.RouterGroup) {
+	rg.POST("courses/:courseId/export/grades", app.WithUserDataRole(handlers.ExportGrades))
+	rg.POST("courses/:courseId/export/term", app.WithUserDataRole(handlers.ExportTermGrades))
 }

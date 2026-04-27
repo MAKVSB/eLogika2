@@ -16,10 +16,11 @@ type ActivityInstanceDTO struct {
 	PointsMin uint    `json:"pointsMin"`
 	PointsMax uint    `json:"pointsMax"`
 
-	Editable bool `json:"editable"`
+	Editable   bool   `json:"editable"`
+	FilesToken string `json:"filesToken"`
 }
 
-func (m ActivityInstanceDTO) From(d *models.ActivityInstance, editable bool) ActivityInstanceDTO {
+func (m ActivityInstanceDTO) From(d *models.ActivityInstance, filesToken string, editable bool) ActivityInstanceDTO {
 	dto := ActivityInstanceDTO{
 		ID:                       d.ID,
 		Content:                  d.Content,
@@ -30,6 +31,7 @@ func (m ActivityInstanceDTO) From(d *models.ActivityInstance, editable bool) Act
 		PointsMin:                d.CourseItem.PointsMin,
 		PointsMax:                d.CourseItem.PointsMax,
 		Editable:                 editable,
+		FilesToken:               filesToken,
 	}
 
 	return dto

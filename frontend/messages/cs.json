@@ -912,6 +912,7 @@
 		}
 	],
 	"menu_tutor_emails": "Emailové zprávy",
+	"menu_tutor_maintenance": "Údržba systému",
 	"class_btn_contant": "Kontaktovat",
 	"test_started_at": "Spuštěno v",
 	"email_send": "Napsat zprávu",
@@ -937,7 +938,7 @@
 	"activity_instance_submission": "Vypracování",
 	"testwriter_test_finished_limit": "Časový limit pro tento test byl {x} minut.",
 	"testwriter_test_finished_close": "Nyní můžete zavřít okno. Výsledky jsou dostupné v aplikaci eLogika",
-	"testwriter_test_ready_startbtn": "Započít test",
+	"testwriter_test_ready_startbtn": "Spustit test",
 	"testwriter_test_ready_timelimit": "Časový limit testu je {x} minut",
 	"testwriter_test_ready": "Test je připraven",
 	"testwriter_test_finished": "Test je dokončen",
@@ -961,5 +962,216 @@
 	"refresh_user_data": "Obnovit uživatelská data a oprávnění",
 	"template_preview_title": "Náhled šablony",
 	"template_preview_nodata": "Načtení dat generátoru testů se nezdařilo",
-	"template_preview": "Náhled"
+	"template_preview": "Náhled",
+	"testinstance_recognizer_report": "Nahlásit chybu rozpoznání",
+	"testinstance_editor_recognizer_notfound": "Skenovaný dokument se nepodařilo načíst",
+	"redirecting_please_wait": "Probíhá přesměrování, prosíme o strpení",
+	"notification_event_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=GRADE_CHANGED": "Body změněny",
+				"value=RECOGNIZER_REPORT": "Nahlášení chyby rozpoznání"
+			}
+		}
+	],
+	"notification_provider_email": "Email",
+	"notification_provider_push": "Push",
+	"notification_provider_discord": "Discord",
+	"user_settings_notifications": "Nastavení notifikací",
+	"notification_settings_event": "Události",
+	"login_sso_waiting": "Prosíme o strpení, synchronizujeme váš profil. Za okamžik budete automaticky přesměrováni do aplikace.",
+	"login_sso_failed": "Přihlášení se nezdařilo. Při ověřování vašeho účtu došlo k neočekávané chybě.",
+	"login_sso_redirect": "Budete přesměrováni zpět na přihlašovací stránku.",
+	"template_preview_available": "Dostupný počet otázek",
+	"template_preview_requested": "Požadovaný počet otázek",
+	"template_preview_segment": "Segment",
+	"template_preview_block": "Blok",
+	"toast_success_created": "Úspěšně vytvořeno",
+	"toast_success_saved": "Úspěšně uloženo",
+	"toast_success_testreevaluation": "Výsledky přepočítány",
+	"toast_success_login": "Přihlášení proběhlo úpěšně",
+	"toast_success_import": "Import dokončen",
+	"toast_success_bonus": "Bonusové body přepočítány",
+	"toast_success_recipientadd": "Příjemce úspěšně přidán",
+	"toast_success_export": "Export dokončen",
+	"toast_success_term_signin": "Student přihlášen na termín",
+	"toast_success_term_signout": "Student odhlášen z termínu",
+	"toast_success_savedandreevaluated": "Test uložen, body přepočítány",
+	"toast_success_studentadded": "Student přidán",
+	"management_questions": [
+		{
+			"declarations": [],
+			"selectors": [
+				"single"
+			],
+			"match": {
+				"single=true": "Správa otázky",
+				"single=*": "Správa otázek"
+			}
+		}
+	],
+	"management_template": [
+		{
+			"declarations": [],
+			"selectors": [
+				"single"
+			],
+			"match": {
+				"single=true": "Správa šablony",
+				"single=*": "Správa šablon"
+			}
+		}
+	],
+	"management_course": [
+		{
+			"declarations": [],
+			"selectors": [
+				"single"
+			],
+			"match": {
+				"single=true": "Správa kurzu",
+				"single=*": "Správa kurzů"
+			}
+		}
+	],
+	"management_term": [
+		{
+			"declarations": [],
+			"selectors": [
+				"single"
+			],
+			"match": {
+				"single=true": "Správa termínu",
+				"single=*": "Správa termínů"
+			}
+		}
+	],
+	"management_class": [
+		{
+			"declarations": [],
+			"selectors": [
+				"single"
+			],
+			"match": {
+				"single=true": "Správa třídy",
+				"single=*": "Správa tříd"
+			}
+		}
+	],
+	"management_chapter": [
+		{
+			"declarations": [],
+			"selectors": [
+				"single"
+			],
+			"match": {
+				"single=true": "Správa kapitoly",
+				"single=*": "Správa kapitol"
+			}
+		}
+	],
+	"management_category": [
+		{
+			"declarations": [],
+			"selectors": [
+				"single"
+			],
+			"match": {
+				"single=true": "Správa kategorie",
+				"single=*": "Správa kategorií"
+			}
+		}
+	],
+	"management_courseitem": [
+		{
+			"declarations": [],
+			"selectors": [
+				"single"
+			],
+			"match": {
+				"single=true": "Správa studijního požadavku",
+				"single=*": "Správa studijních požadavků"
+			}
+		}
+	],
+	"management_emailmessage": [
+		{
+			"declarations": [],
+			"selectors": [
+				"single"
+			],
+			"match": {
+				"single=true": "Správa emailu",
+				"single=*": "Správa emailů"
+			}
+		}
+	],
+	"course_add": "Přidat kurz",
+	"management_user": [
+		{
+			"declarations": [],
+			"selectors": [
+				"single"
+			],
+			"match": {
+				"single=true": "Správa uživatele",
+				"single=*": "Správa uživatelů"
+			}
+		}
+	],
+	"management_test": [
+		{
+			"declarations": [],
+			"selectors": [
+				"single"
+			],
+			"match": {
+				"single=true": "Správa generovaného testu",
+				"single=*": "Správa generovaných testů"
+			}
+		}
+	],
+	"management_testinstance": [
+		{
+			"declarations": [],
+			"selectors": [
+				"single"
+			],
+			"match": {
+				"single=true": "Řešitel",
+				"single=*": "Řešitelé"
+			}
+		}
+	],
+	"management_category_new": "Nová kategorie",
+	"management_chapter_new": "Nová pod-kapitola",
+	"management_class_new": "Nová třída",
+	"management_course_new": "Nový kurz",
+	"management_courseitem_new": "Nová studijní povinnost",
+	"management_term_new": "Nový termín",
+	"management_questions_new": "Nová otázka",
+	"management_template_new": "Nová šablona",
+	"user_add": "Přidat uživatele",
+	"management_user_new": "Nový uživatel",
+	"title_test_review": "Revize testu",
+	"testwriter_telemetry_upload_wait": "Probíhá nahrávání telemetrických dat. Zůstaňte na této stránce.",
+	"testwriter_test_ready_warning": "Student bere na vědomí, že veškerá aktivita v rámci testového prostředí (včetně pohybu kurzoru a interakcí s klávesnicí) může být pro účely zajištění integrity zkoušky monitorována a zaznamenávána.",
+	"testwriter_test_ready_consent": "Spuštěním testu potvrzujete, že jste s tímto nahráváním srozuměn(a) a udělujete k němu svůj souhlas.",
+	"explanation": "Vysvětlení",
+	"answer_timetosolve": "Čas na odpověď",
+	"toast_success_update": "Aktualizace spuštěna",
+	"maintenance_update_title": "Aktualizace systému",
+	"maintenance_update_desc": "Systém se pokusí stáhnout a nainstalovat nejnovější verzi z repozitáře GitHub. Během procesu bude aplikace po nezbytnou dobu <strong>nedostupná</strong>",
+	"maintenance_update_warning": "Kritické varování:",
+	"maintenance_update_warning_message": "Tato operace může vést k nestabilitě systému. Důrazně doporučujeme <strong>neprovádět aktualizaci během probíhající vyuky</strong>, aby nedošlo k jejímu ohrožení.",
+	"maintenance_update_button": "Aktualizovat systém",
+	"difficulty": "Obtížnost",
+	"terms_show_history": "Zobrazit historii přihlašování",
+	"menu_usermanual": "Uživatelský manuál"
 }

@@ -1,6 +1,10 @@
 package handlers
 
 import (
+	"strings"
+	"time"
+
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -9,18 +13,19 @@ import (
 	"elogika.vsb.cz/backend/modules/users/dtos"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Request to insert new user
 type UserInsertRequest struct {
-	DegreeBefore string                   `json:"degreeBefore"`                    // Degree before name
-	FirstName    string                   `json:"firstName" binding:"required"`    // First name
-	FamilyName   string                   `json:"familyName" binding:"required"`   // (Family) Last name
-	DegreeAfter  string                   `json:"degreeAfter"`                     // Degree after name
-	Username     string                   `json:"username" binding:"required"`     // Username
-	Email        string                   `json:"email" binding:"required"`        // Email of the user
-	Notification dtos.UserNotificationDTO `json:"notification" binding:"required"` // Notification setting
-	Type         enums.UserTypeEnum       `json:"type" binding:"required"`         // System-wide user permissions
+	DegreeBefore string                      `json:"degreeBefore"`                    // Degree before name
+	FirstName    string                      `json:"firstName" binding:"required"`    // First name
+	FamilyName   string                      `json:"familyName" binding:"required"`   // (Family) Last name
+	DegreeAfter  string                      `json:"degreeAfter"`                     // Degree after name
+	Username     string                      `json:"username" binding:"required"`     // Username
+	Email        string                      `json:"email" binding:"required"`        // Email of the user
+	Notification models.NotificationSettings `json:"notification" binding:"required"` // Notification setting
+	Type         enums.UserTypeEnum          `json:"type" binding:"required"`         // System-wide user permissions
 }
 
 // @Description Newly created user
@@ -40,85 +45,103 @@ type UserInsertResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/users/ [post]
-func UserInsert(c *gin.Context, userData authdtos.LoggedUserDTO) {
+func UserInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *common.ErrorResponse {
 	// Load request data
 	err, _, reqData := utils.GetRequestData[
 		any,
 		UserInsertRequest,
 	](c)
 	if err != nil {
-		c.AbortWithStatusJSON(err.Code, err)
-		return
+		return err
 	}
 
 	// TODO validate from here
 
 	// check permissions
 	if userData.Type != enums.UserTypeAdmin {
-		c.JSON(403, common.ErrorResponse{
+		return &common.ErrorResponse{
+			Code:    403,
 			Message: "Not enough permissions",
-		})
-		return
+		}
 	}
 
-	// TODO Generate random password and send it to email
-
 	user := models.User{
-		ID:           0,
-		Version:      1,
-		DegreeBefore: reqData.DegreeBefore,
-		FirstName:    reqData.FirstName,
-		FamilyName:   reqData.FamilyName,
-		DegreeAfter:  reqData.DegreeAfter,
-		Username:     reqData.Username,
-		// Password:           "",
+		ID:               0,
+		Version:          1,
+		DegreeBefore:     reqData.DegreeBefore,
+		FirstName:        reqData.FirstName,
+		FamilyName:       reqData.FamilyName,
+		DegreeAfter:      reqData.DegreeAfter,
+		Username:         reqData.Username,
 		Email:            reqData.Email,
 		Type:             reqData.Type,
 		IdentityProvider: enums.IdentityProviderInternal,
-		Notification: models.UserNotification{
-			Discord: models.NotificationDiscord{
-				Level: models.NotificationLevel{
-					Results:  reqData.Notification.Discord.Level.Results,
-					Messages: reqData.Notification.Discord.Level.Messages,
-					Terms:    reqData.Notification.Discord.Level.Terms,
-				},
-				UserID: reqData.Notification.Discord.UserID,
-			},
-			Email: models.NotificationEmail{
-				Level: models.NotificationLevel{
-					Results:  reqData.Notification.Email.Level.Results,
-					Messages: reqData.Notification.Email.Level.Messages,
-					Terms:    reqData.Notification.Email.Level.Terms,
-				},
-			},
-			Push: models.NotificationPush{
-				Level: models.NotificationLevel{
-					Results:  reqData.Notification.Push.Level.Results,
-					Messages: reqData.Notification.Push.Level.Messages,
-					Terms:    reqData.Notification.Push.Level.Terms,
-				},
-			},
-		},
+		Notification:     reqData.Notification,
 	}
 
-	// TODO Generate random password and send it to email
+	newPassword := app.UserSrv.GeneratePassword(&user)
+	newPassHash, err2 := app.UserSrv.HashPassword(newPassword)
+	if err2 != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Details: "Failed to hash password",
+		}
+	}
+	user.Password = newPassHash
 
-	if err := initializers.DB.Save(&user).Error; err != nil {
-		c.AbortWithStatusJSON(500, common.ErrorResponse{
-			Message: "Failed to insert user",
+	return utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		email := &models.EmailMessage{
+			CreatedAt: time.Now(),
+			Subject:   "eLogika - Password has been changed",
+			Body: strings.Join([]string{
+				"Dear " + user.FullName() + ",",
+				"An account has been created for you by " + userData.FullName(),
+				"",
+				"Your temporary password is: " + newPassword,
+				"",
+				"You are required to change the password once you login.",
+				"",
+				"This is an automated notification. Please do not reply to this email.",
+				"",
+				"Best regards,",
+				"eLogika System",
+			}, "\n"),
+			ScheduledFor: time.Now(),
+			Recipients: []*models.EmailRecipient{
+				{
+					RecipientID:  user.ID,
+					EmailAddress: user.Email,
+					Status:       enums.EmailQueueStatusPending,
+				},
+			},
+		}
+
+		if err := tx.Save(&email).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to save user data",
+			}
+		}
+
+		if err := tx.Save(&user).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to insert user",
+			}
+		}
+
+		if err := tx.
+			First(&user, user.ID).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to fetch updated data",
+			}
+		}
+
+		c.JSON(200, UserInsertResponse{
+			Data: dtos.UserDTO{}.From(&user),
 		})
-		return
-	}
 
-	if err := initializers.DB.
-		First(&user, user.ID).Error; err != nil {
-		c.AbortWithStatusJSON(500, common.ErrorResponse{
-			Message: "Failed to fetch updated data",
-		})
-		return
-	}
-
-	c.JSON(200, UserInsertResponse{
-		Data: dtos.UserDTO{}.From(&user),
+		return nil
 	})
 }

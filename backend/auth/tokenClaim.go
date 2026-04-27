@@ -9,7 +9,7 @@ import (
 )
 
 func GetClaimCourseRole(userData dtos.LoggedUserDTO, courseId uint, role enums.CourseUserRoleEnum) *common.ErrorResponse {
-	if userData.Type == enums.UserTypeAdmin {
+	if role == enums.CourseUserRoleAdmin && userData.Type == enums.UserTypeAdmin {
 		return nil
 	}
 

@@ -15,6 +15,7 @@
 		icon: Component;
 		isActive?: boolean;
 		requiredRoles?: string[];
+		target?: string;
 	}
 
 	export interface SidebarCategory {
@@ -67,6 +68,7 @@
 										}
 										setOpenMobile(false);
 									}}
+									target={item.target}
 									{...props}
 								>
 									<item.icon />

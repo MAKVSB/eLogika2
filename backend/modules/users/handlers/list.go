@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -31,15 +32,14 @@ type UserListRequest struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/users [get]
-func List(c *gin.Context, userData authdtos.LoggedUserDTO) {
+func List(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *common.ErrorResponse {
 	// Load request data
 	err, _, _, searchParams := utils.GetRequestDataWithSearch[
 		any,
 		any,
 	](c, "search")
 	if err != nil {
-		c.AbortWithStatusJSON(err.Code, err)
-		return
+		return err
 	}
 
 	// TODO validate from here
@@ -48,10 +48,10 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO) {
 
 	// check permissions
 	if userData.Type != enums.UserTypeAdmin {
-		c.JSON(403, common.ErrorResponse{
+		return &common.ErrorResponse{
+			Code:    403,
 			Message: "Not enough permissions",
-		})
-		return
+		}
 	}
 
 	var users []models.User
@@ -61,19 +61,18 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO) {
 	// Apply filters, sorting, pagination
 	query, err = m.ApplyFilters(query, searchParams.ColumnFilters, m, map[string]interface{}{}, "")
 	if err != nil {
-		c.AbortWithStatusJSON(400, err)
-		return
+		return err
 	}
 	query = m.ApplySorting(query, searchParams.Sorting, "family_name ASC, first_name ASC")
 	totalCount := m.GetCount(query) // Gets count before pagination
 	query = m.ApplyPagination(query, searchParams.Pagination)
 
 	if err := query.Find(&users).Error; err != nil {
-		c.AbortWithStatusJSON(500, common.ErrorResponse{
+		return &common.ErrorResponse{
+			Code:    500,
 			Message: "Failed to fetch users",
 			Details: err.Error(),
-		})
-		return
+		}
 	}
 
 	// Convert to DTOs
@@ -86,4 +85,6 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO) {
 		Items:      dtoList,
 		ItemsCount: totalCount,
 	})
+
+	return nil
 }

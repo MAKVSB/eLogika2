@@ -18,7 +18,7 @@ type LoggedUserCourseDTO2 struct {
 	Announcements []CourseAnnouncementDTO    `json:"announcements"`
 }
 
-func (m LoggedUserCourseDTO2) From(d *models.CourseUser) LoggedUserCourseDTO2 {
+func (m LoggedUserCourseDTO2) From(d *models.CourseUser, filesToken string) LoggedUserCourseDTO2 {
 	dto := LoggedUserCourseDTO2{
 		ID:            d.Course.ID,
 		Name:          d.Course.Name,
@@ -35,7 +35,7 @@ func (m LoggedUserCourseDTO2) From(d *models.CourseUser) LoggedUserCourseDTO2 {
 	}
 
 	for a_i, ann := range d.Course.Announcements {
-		dto.Announcements[a_i] = CourseAnnouncementDTO{}.From(ann)
+		dto.Announcements[a_i] = CourseAnnouncementDTO{}.From(ann, filesToken)
 	}
 
 	return dto

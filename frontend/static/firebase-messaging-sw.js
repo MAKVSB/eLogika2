@@ -29,6 +29,8 @@ class CustomPushEvent extends Event {
  * the message handler from being called
  */
 self.addEventListener('push', (e) => {
+	console.log('recieved notification', e);
+
 	// Skip if event is our own custom event
 	if (e.custom) return;
 
@@ -63,8 +65,6 @@ self.addEventListener('push', (e) => {
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-	// console.log('[firebase-messaging-sw.js] Received background message ', payload);
-
 	const { title, body, icon, badge, ...restPayload } = payload.data;
 
 	const notificationOptions = {
@@ -73,7 +73,6 @@ messaging.onBackgroundMessage((payload) => {
 		badge: badge || '/icons/firebase-logo.png', // path to your "fallback" notification badge (Instead of the default bell)
 		data: restPayload
 	};
-
 	return self.registration.showNotification(title, notificationOptions);
 });
 
@@ -88,3 +87,40 @@ self.addEventListener('notificationclick', (event) => {
 	// close notification after click
 	event.notification.close();
 });
+
+self.addEventListener('notificationclick', function (event) {
+	event.notification.close();
+
+	const action = event.action;
+	const data = event.notification.data || {};
+	const url = data.url || '/';
+
+	// Handle button clicks
+	if (action === 'view') {
+		event.waitUntil(openOrFocus(url));
+		return;
+	}
+
+	if (action === 'close') {
+		return; // already closed
+	}
+
+	// Click on notification body
+	event.waitUntil(openOrFocus(url));
+});
+
+// Helper: open or focus existing tab
+async function openOrFocus(url) {
+	const clientList = await clients.matchAll({
+		type: 'window',
+		includeUncontrolled: true
+	});
+
+	for (const client of clientList) {
+		if (client.url.includes(url) && 'focus' in client) {
+			return client.focus();
+		}
+	}
+
+	return clients.openWindow(url);
+}

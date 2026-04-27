@@ -1,4 +1,4 @@
-import type { TestInstanceListResponse, TestListResponse } from '$lib/api_types.js';
+import type { TestInstanceListResponse } from '$lib/api_types.js';
 import { DataTableSearchParams } from '$lib/api_types_static';
 import { API } from '$lib/services/api.svelte.js';
 import { tableConfig } from './schema';

@@ -1,3 +1,7 @@
+import { goto } from '$app/navigation';
+import { base } from '$app/paths';
+import { page } from '$app/state';
+import { redirect, type Page } from '@sveltejs/kit';
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -70,4 +74,23 @@ export function intToLabel(n: number) {
 		n = Math.floor(n / 26) - 1;
 	}
 	return label;
+}
+
+const redirectStorageVar = 'auth_redirect';
+
+export function redirectToLogin() {
+	console.log('redirection to login from', page);
+	localStorage.setItem(redirectStorageVar, page.url.pathname + page.url.search);
+	throw goto(base + '/login');
+}
+
+export function redirectAfterLogin() {
+	const returnTo = localStorage.getItem(redirectStorageVar);
+	localStorage.removeItem(redirectStorageVar);
+	if (!returnTo || returnTo == '') {
+		goto(base + '/app');
+	} else {
+		localStorage.removeItem(redirectStorageVar);
+		goto(returnTo);
+	}
 }

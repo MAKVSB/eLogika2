@@ -117,5 +117,6 @@ export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_tickets'
 });

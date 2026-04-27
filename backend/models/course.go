@@ -15,21 +15,21 @@ type CourseImportOptions struct {
 type Course struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
-	Version   uint           ``
+	Version   uint           `gorm:"notnull"`
 
-	Name          string              ``
+	Name          string              `gorm:"notnull"`
 	Content       *TipTapContent      `gorm:"serializer:json;type:varbinary(max)"`
 	ContentFiles  []*File             `gorm:"many2many:course_content_files;"`
-	Shortname     string              ``
-	Public        bool                ``
-	Year          uint                ``
-	Semester      enums.SemesterEnum  ``
+	Shortname     string              `gorm:"notnull;size:10"`
+	Public        bool                `gorm:"notnull"`
+	Year          uint                `gorm:"notnull"`
+	Semester      enums.SemesterEnum  `gorm:"notnull;size:20"`
 	ChapterID     *uint               ``
-	PointsMin     float64             ``
-	PointsMax     float64             ``
+	PointsMin     float64             `gorm:"notnull"`
+	PointsMax     float64             `gorm:"notnull"`
 	ImportOptions CourseImportOptions `gorm:"serializer:json"`
 
 	Announcements  []*Announcement ``

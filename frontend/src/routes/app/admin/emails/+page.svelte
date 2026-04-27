@@ -22,7 +22,7 @@
 </script>
 
 <div class="flex flex-row justify-between">
-	<h1 class="mb-8 text-2xl">Email management</h1>
+	<h1 class="mb-8 text-2xl">{m.management_emailmessage({ single: 'false' })}</h1>
 	<div class="flex gap-2">
 		<Button href="{base}/app/admin/emails/0">{m.email_send()}</Button>
 	</div>

@@ -87,7 +87,7 @@
 						)
 							.then((res) => {
 								if (res.success) {
-									toast.success('Test re-evaluated successfuly');
+									toast.success(m.toast_success_testreevaluation());
 								}
 								invalidateAll();
 							})
@@ -156,7 +156,7 @@
 		)
 			.then((res) => {
 				if (res.success) {
-					toast.success('Test re-evaluated successfuly');
+					toast.success(m.toast_success_testreevaluation());
 				}
 				invalidateAll();
 			})
@@ -168,7 +168,7 @@
 
 <div class="flex flex-col gap-8">
 	<div class="flex flex-row justify-between">
-		<h1 class="text-2xl">Generated tests management (instances)</h1>
+		<h1 class="text-2xl">{m.management_testinstance({ single: 'false' })}</h1>
 		<Dialog.Root bind:open={dialogOpen}>
 			<Dialog.Trigger class={buttonVariants({ variant: 'default' })}>
 				{m.test_instance_create()}

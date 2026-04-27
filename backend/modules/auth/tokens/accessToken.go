@@ -8,9 +8,9 @@ import (
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/auth/dtos"
-	"elogika.vsb.cz/backend/modules/auth/enums"
-	"elogika.vsb.cz/backend/modules/auth/helpers"
 	"elogika.vsb.cz/backend/modules/common"
+	"elogika.vsb.cz/backend/modules/common/enums"
+	helpers "elogika.vsb.cz/backend/services/auth"
 	"github.com/golang-jwt/jwt"
 	"github.com/google/uuid"
 )
@@ -110,7 +110,7 @@ func (t *AccessToken) Parse(tokenStr string, allowExpired bool) *common.ErrorRes
 		}
 	}
 
-	userData, err := helpers.MapToStruct(userMap)
+	userData, err := MapToStruct(userMap)
 	if err != nil {
 		return &common.ErrorResponse{
 			Message: "User claims cannot be parsed",

@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -40,7 +40,7 @@ type TemplatePreviewResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/templates [post]
-func Preview(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func Preview(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -54,10 +54,6 @@ func Preview(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cou
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin, garant, or tutor
 	if userRole != enums.CourseUserRoleGarant && userRole != enums.CourseUserRoleTutor {
 		return &common.ErrorResponse{
@@ -117,7 +113,7 @@ func Preview(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Cou
 	}
 
 	generatorCache, err := helpers.LoadQuestionsByTemplate(template, &models.CourseItem{
-		CreatedById: userData.ID,
+		CreatedByID: userData.ID,
 		ManagedBy:   userRole,
 		TestDetail: &models.CourseItemTest{
 			TestType: enums.QuestionTypeExam,

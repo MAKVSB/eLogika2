@@ -2,7 +2,6 @@
 	import BellIcon from '@lucide/svelte/icons/bell';
 
 	import { Button } from '$lib/components/ui/button/index.js';
-	import { m } from '$lib/paraglide/messages';
 	import { getMessaging, getToken } from 'firebase/messaging';
 	import { onMount } from 'svelte';
 	import { API } from '$lib/services/api.svelte';

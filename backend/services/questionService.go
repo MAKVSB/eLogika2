@@ -10,15 +10,51 @@ import (
 	"gorm.io/gorm"
 )
 
-type QuestionService struct {
-	questionRepo *repositories.QuestionRepository
+type QuestionServiceI interface {
+	GetQuestionByID(
+		dbRef *gorm.DB,
+		courseID uint,
+		questionID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		version *uint,
+	) (*models.Question, *common.ErrorResponse)
+	ListQuestions(
+		dbRef *gorm.DB,
+		courseID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.Question, int64, *common.ErrorResponse)
+	SyncAnswers(
+		dbRef *gorm.DB,
+		userId uint,
+		question *models.Question,
+		answers []dtos.QuestionAnswerAdminDTO,
+	) *common.ErrorResponse
+	GetQuestionChecks(
+		dbRef *gorm.DB,
+		questionId uint,
+	) ([]*models.QuestionCheck, *common.ErrorResponse)
+	CalculateDifficulty(
+		dbRef *gorm.DB,
+		question *models.CourseQuestion,
+	) *common.ErrorResponse
 }
 
-func NewQuestionService(repo *repositories.QuestionRepository) *QuestionService {
-	return &QuestionService{questionRepo: repo}
+type questionService struct {
+	questionRepo repositories.QuestionRepositoryI
 }
 
-func (r *QuestionService) GetQuestionByID(
+func NewQuestionService(questionRepo repositories.QuestionRepositoryI) QuestionServiceI {
+	return &questionService{questionRepo}
+}
+
+func (r *questionService) GetQuestionByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	questionID uint,
@@ -55,7 +91,7 @@ func (r *QuestionService) GetQuestionByID(
 	}
 }
 
-func (r *QuestionService) ListQuestions(
+func (r *questionService) ListQuestions(
 	dbRef *gorm.DB,
 	courseID uint,
 	userID uint,
@@ -91,7 +127,7 @@ func (r *QuestionService) ListQuestions(
 	}
 }
 
-func (r *QuestionService) SyncAnswers(
+func (r *questionService) SyncAnswers(
 	dbRef *gorm.DB,
 	userId uint,
 	question *models.Question,
@@ -199,9 +235,63 @@ func (r *QuestionService) SyncAnswers(
 	return nil
 }
 
-func (r *QuestionService) GetQuestionChecks(
+func (r *questionService) GetQuestionChecks(
 	dbRef *gorm.DB,
 	questionId uint,
 ) ([]*models.QuestionCheck, *common.ErrorResponse) {
 	return r.questionRepo.GetQuestionChecks(dbRef, questionId)
+}
+
+func (r *questionService) CalculateDifficulty(
+	dbRef *gorm.DB,
+	question *models.CourseQuestion,
+) *common.ErrorResponse {
+	questionDifficultyPercentage := 100.0
+
+	if question.CategoryID != nil {
+		// If category is not loaded -> load
+		if question.Category == nil {
+			if err := dbRef.Find(&question.Category, question.CategoryID).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Falied to load category data",
+				}
+			}
+		}
+
+		// If steps are not loaded -> load
+		if question.Steps == nil {
+			if err := dbRef.Model(question).Association("Steps").Find(&question.Steps).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Falied to load question steps data",
+				}
+			}
+		}
+
+		if question.Category.MaxDifficulty != 0 {
+			difficulties := make(map[uint]uint)
+
+			for _, step := range question.Steps {
+				difficulties[step.Difficulty]++
+			}
+
+			questionDifficulty := uint(0)
+			for diff, diff_count := range difficulties {
+				questionDifficulty += diff + diff_count
+			}
+
+			questionDifficultyPercentage = float64(questionDifficulty*100) / float64(question.Category.MaxDifficulty)
+		}
+	}
+
+	question.Difficulty = questionDifficultyPercentage
+	if err := dbRef.Model(question).Update("difficulty", questionDifficultyPercentage).Error; err != nil {
+		return &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to calculate question difficulty",
+			Details: err.Error(),
+		}
+	}
+	return nil
 }

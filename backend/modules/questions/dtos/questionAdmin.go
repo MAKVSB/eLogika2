@@ -22,11 +22,12 @@ type QuestionAdminDTO struct {
 	CategoryID         *uint                    `json:"categoryId" ts_type:"number | null"`
 	Steps              []uint                   `json:"steps"`
 
-	Answers   []QuestionAnswerAdminDTO `json:"answers"`
-	CheckedBy []QuestionCheckedByDTO   `json:"checkedBy"`
+	Answers    []QuestionAnswerAdminDTO `json:"answers"`
+	CheckedBy  []QuestionCheckedByDTO   `json:"checkedBy"`
+	FilesToken string                   `json:"filesToken"`
 }
 
-func (m QuestionAdminDTO) From(d *models.Question) QuestionAdminDTO {
+func (m QuestionAdminDTO) From(d *models.Question, filesToken string) QuestionAdminDTO {
 	questionDTO := QuestionAdminDTO{
 		ID:      d.ID,
 		Version: d.Version,
@@ -44,8 +45,9 @@ func (m QuestionAdminDTO) From(d *models.Question) QuestionAdminDTO {
 		Active:             d.Active,
 		Steps:              make([]uint, len(d.CourseLink.Steps)),
 
-		CheckedBy: make([]QuestionCheckedByDTO, len(d.CheckedBy)),
-		Answers:   make([]QuestionAnswerAdminDTO, len(d.Answers)),
+		CheckedBy:  make([]QuestionCheckedByDTO, len(d.CheckedBy)),
+		Answers:    make([]QuestionAnswerAdminDTO, len(d.Answers)),
+		FilesToken: filesToken,
 	}
 
 	for i, step := range d.CourseLink.Steps {

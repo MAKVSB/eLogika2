@@ -101,5 +101,6 @@ export const tableConfig: TableConfig = $state({
 	paginationMode: DataTableActionMode.FRONTEND,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND,
-	columnHiding: true
+	columnHiding: true,
+	columnHidingSave: 'listing_bonus_points'
 });

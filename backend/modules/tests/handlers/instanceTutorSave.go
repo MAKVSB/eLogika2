@@ -4,15 +4,14 @@ import (
 	"encoding/json"
 	"time"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/tests/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	"elogika.vsb.cz/backend/modules/tests/helpers"
 	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
@@ -41,7 +40,7 @@ type TestInstanceTutorSaveResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/tests/{courseItemId}/instance/{instanceId}/tutorsave [put]
-func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func TestInstanceTutorSave(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -57,14 +56,8 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
 	// Check if tutor/garant can view/modify courseItem
-	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, false, nil)
 	if err != nil {
 		return err
 	}
@@ -74,77 +67,104 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 			Message: "Not enough permissions",
 		}
 	}
-
-	transaction := initializers.DB.Begin()
-
-	testService := services_test.NewTestService(repositories.NewTestRepository())
-	testInstance, err := testService.GetTestInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true, true, &courseItem.ID, nil)
-	if err != nil {
-		transaction.Rollback()
-		return err
-	}
-
-	timeNow := time.Now()
-
-	switch testInstance.Form {
-	case enums.TestInstanceFormOffline:
-		testInstance.StartedAt = &testInstance.Term.ActiveFrom
-		testInstance.EndsAt = &testInstance.Term.ActiveTo
-		testInstance.EndedAt = &testInstance.Term.ActiveTo
-		testInstance.State = enums.TestInstanceStateFinished
-	case enums.TestInstanceFormOnline:
-		if (testInstance.State == enums.TestInstanceStateExpired || testInstance.State == enums.TestInstanceStateReady) && timeNow.After(testInstance.Term.ActiveTo) {
-			testInstance.State = enums.TestInstanceStateFinished
-			testInstance.StartedAt = &timeNow
-			testInstance.EndsAt = &timeNow
-			testInstance.EndedAt = &timeNow
-		}
-	}
-
-	// Save bonus points
-	err = saveBonusPoints(transaction, testInstance, reqData, userData.ID)
-	if err != nil {
-		return err
-	}
-
-	for _, rd_q := range reqData.Questions {
-		// Saves current answer to DB and calculates partial points
-		err = testService.UpdateTestQuestion(transaction, testInstance, rd_q, userData.ID, true)
+	var testInstance *models.TestInstance
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		var err *common.ErrorResponse
+		testInstance, err = app.TestSrv.GetTestInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true, true, &courseItem.ID, nil)
 		if err != nil {
 			return err
 		}
-	}
+		timeNow := time.Now()
 
-	// Sums all partial points
-	err = testService.EvaluateInstance(transaction, testInstance.ID, nil, true)
-	if err != nil {
+		switch testInstance.Form {
+		case enums.TestInstanceFormOffline:
+			testInstance.StartedAt = &testInstance.Term.ActiveFrom
+			testInstance.EndsAt = &testInstance.Term.ActiveTo
+			testInstance.EndedAt = &testInstance.Term.ActiveTo
+			testInstance.State = enums.TestInstanceStateFinished
+		case enums.TestInstanceFormOnline:
+			if (testInstance.State == enums.TestInstanceStateExpired || testInstance.State == enums.TestInstanceStateReady) && timeNow.After(testInstance.Term.ActiveTo) {
+				testInstance.State = enums.TestInstanceStateFinished
+				testInstance.StartedAt = &timeNow
+				testInstance.EndsAt = &timeNow
+				testInstance.EndedAt = &timeNow
+			}
+		}
+
+		if err := tx.Save(&testInstance).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to save answers for question",
+				Details: err.Error(),
+			}
+		}
+
+		// Saves current answer to DB and calculates partial points
+		for _, rd_q := range reqData.Questions {
+			err = app.TestSrv.UpdateTestQuestion(tx, testInstance, rd_q, userData.ID, true)
+			if err != nil {
+				return err
+			}
+		}
+
+		// Save bonus points
+		err = saveBonusPoints(tx, testInstance, reqData, userData.ID)
+		if err != nil {
+			return err
+		}
+
+		// Sums all partial points
+		testInstance, resultBefore, err := app.TestSrv.EvaluateInstance(tx, testInstance.ID, &userData.ID, false)
+		if err != nil {
+			return err
+		}
+
+		err = app.CourseItemSrv.RepickAllResults(tx, params.CourseID, testInstance.ParticipantID)
+		if err != nil {
+			return err
+		}
+
+		// #region Notification
+		if resultBefore != testInstance.Result.Points+testInstance.Result.BonusPoints {
+			course, err := app.CourseSrv.GetCourseByID(initializers.DB, params.CourseID, userData.ID, userRole, nil, false, nil)
+			if err != nil {
+				return err
+			}
+
+			notification, err2 := models.CreateNotification(
+				testInstance.Term.CreatedByID,
+				enums.NotificationEventGradeChanged,
+				enums.NotificationEventGradeChangedData{
+					TutorName:      userData.FullName(),
+					CourseID:       params.CourseID,
+					CourseName:     course.Name,
+					CourseItemName: courseItem.Name,
+					TermName:       testInstance.Term.Name,
+					Result:         testInstance.Result.PointsTotal,
+				},
+			)
+			if err2 != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to send notification",
+				}
+			}
+			err2 = app.NotificationSrv.SendNotificationAsync(initializers.DB, notification)
+			if err2 != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to send notification",
+				}
+			}
+		}
+		// #endregion Notification
+
+		return nil
+	}); err != nil {
 		return err
 	}
 
-	if err := transaction.Save(&testInstance).Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to save answers for question",
-			Details: err.Error(),
-		}
-	}
-
-	err = courseItemService.RepickAllResults(transaction, params.CourseID, testInstance.ParticipantID)
-	if err != nil {
-		transaction.Rollback()
-		return err
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-			Details: err.Error(),
-		}
-	}
-	testInstance, err = testService.GetTestInstanceByID(initializers.DB, params.CourseID, params.InstanceID, userData.ID, userRole, nil, true, true, &courseItem.ID, nil)
+	filesToken, err := helpers.GetFilesTokenFromInstance(c, userData.ID, testInstance, true)
 	if err != nil {
 		return err
 	}
@@ -152,6 +172,7 @@ func TestInstanceTutorSave(c *gin.Context, userData authdtos.LoggedUserDTO, user
 	c.JSON(200, TestInstanceTutorSaveResponse{
 		InstanceData: dtos.TestInstanceDTO{}.From(
 			testInstance,
+			filesToken,
 			true,
 		),
 	})

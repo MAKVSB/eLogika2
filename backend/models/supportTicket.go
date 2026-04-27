@@ -9,23 +9,23 @@ import (
 type SupportTicket struct {
 	CommonModel
 	ID          uint           `gorm:"primarykey"`
-	CreatedAt   time.Time      ``
-	CreatedByID uint           ``
-	UpdatedAt   time.Time      `gorm:"autoUpdateTime"`
-	UpdatedByID *uint          ``
+	CreatedAt   time.Time      `gorm:"notnull"`
+	CreatedByID uint           `gorm:"notnull"`
+	UpdatedAt   time.Time      `gorm:"autoUpdateTime;notnull"`
+	UpdatedByID *uint          `gorm:"notnull"`
 	DeletedAt   gorm.DeletedAt ``
 	DeletedByID *uint          ``
 
-	CreatedBy User  ``
+	CreatedBy User  `gorm:"notnull"`
 	UpdatedBy *User ``
 	DeletedBy *User ``
 
 	// Real content
-	Name         string         ``
+	Name         string         `gorm:"notnull;size:100"`
 	Content      *TipTapContent `gorm:"serializer:json;type:varbinary(max)"` // The text of the answer
 	ContentFiles []*File        `gorm:"many2many:support_ticket_content_files;"`
-	URL          string         ``
+	URL          string         `gorm:"notnull"`
 
-	Solved   bool                    ``
+	Solved   bool                    `gorm:"notnull"`
 	Comments []*SupportTicketComment ``
 }

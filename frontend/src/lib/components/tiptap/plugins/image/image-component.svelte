@@ -9,7 +9,7 @@
 	import { toast } from 'svelte-sonner';
 	import { NodeViewWrapper } from 'svelte-tiptap';
 
-	let { node, updateAttributes, selected, deleteNode, editor }: NodeViewProps = $props();
+	let { node, updateAttributes, selected, deleteNode, editor, extension }: NodeViewProps = $props();
 
 	const updateSrc = (e: Event & { currentTarget?: EventTarget & HTMLInputElement }) => {
 		updateAttributes({ src: e.currentTarget.value });
@@ -22,7 +22,7 @@
 		try {
 			let url = node.attrs.src as string;
 			if (node.attrs.mode === 'storage') {
-				url = import.meta.env.VITE_API_URL + '/api/v2/files/' + node.attrs.src;
+				url = `${import.meta.env.VITE_API_URL}/api/v2/courses/0/files/${node.attrs.src}?token=${node.attrs.fileToken ?? extension.options.filesToken}`;
 			}
 
 			await API.request<any, Blob>(
@@ -56,7 +56,7 @@
 				>
 					<img
 						src={node.attrs.mode === 'storage'
-							? import.meta.env.VITE_API_URL + '/api/v2/files/' + node.attrs.src
+							? `${import.meta.env.VITE_API_URL}/api/v2/courses/0/files/${node.attrs.src}?token=${node.attrs.fileToken ?? extension.options.filesToken}`
 							: node.attrs.src}
 						alt={node.attrs.alt}
 						class="my-4 w-full"
@@ -99,7 +99,7 @@
 				<img
 					class="border-accent border"
 					src={node.attrs.mode === 'storage'
-						? import.meta.env.VITE_API_URL + '/api/v2/files/' + node.attrs.src
+						? `${import.meta.env.VITE_API_URL}/api/v2/courses/0/files/${node.attrs.src}?token=${node.attrs.fileToken ?? extension.options.filesToken}`
 						: node.attrs.src}
 					alt={node.attrs.alt}
 					style="width: {node.attrs.width}px"

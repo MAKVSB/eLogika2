@@ -4,27 +4,19 @@ import (
 	"database/sql"
 	"time"
 
-	"elogika.vsb.cz/backend/modules/auth/enums"
-)
-
-type JWTTokenType string
-
-const (
-	JWTTokenTypeAccess  JWTTokenType = "ACCESS"
-	JWTTokenTypeRefresh JWTTokenType = "REFRESH"
-	JWTTokenTypeApi     JWTTokenType = "API"
+	"elogika.vsb.cz/backend/modules/common/enums"
 )
 
 // long standing tokens. (RefreshToken, ApiToken)
 type AuthToken struct {
 	TokenID    string                 `gorm:"primaryKey;size:36"`
-	UserID     uint                   ``
-	IssuedAt   time.Time              ``
+	UserID     uint                   `gorm:"notnull"`
+	IssuedAt   time.Time              `gorm:"notnull"`
 	RevokedAt  sql.NullTime           ``
-	RevokedFor enums.RevokedForEnum   ``
-	ExpiresAt  time.Time              ``
-	TokenType  enums.JWTTokenTypeEnum ``
-	Name       string                 ``
+	RevokedFor enums.RevokedForEnum   `gorm:"notnull;size:6"`
+	ExpiresAt  time.Time              `gorm:"notnull"`
+	TokenType  enums.JWTTokenTypeEnum `gorm:"notnull;size:8"`
+	Name       string                 `gorm:"notnull;size:50"`
 }
 
 func (AuthToken) TableName() string {

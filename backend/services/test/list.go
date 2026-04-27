@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func (ts *TestService) ListTests(
+func (ts *testService) ListTests(
 	dbRef *gorm.DB,
 	courseID uint,
 	courseItemID uint,
@@ -33,7 +33,7 @@ func (ts *TestService) ListTests(
 	}
 }
 
-func (ts *TestService) ListTestInstances(
+func (ts *testService) ListTestInstances(
 	dbRef *gorm.DB,
 	courseItemID uint,
 	termID *uint,

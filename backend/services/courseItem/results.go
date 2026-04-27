@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func (cis CourseItemService) ViewResults(
+func (cis courseItemService) ViewResults(
 	dbRef *gorm.DB,
 	courseId uint,
 	studentId uint,

@@ -157,6 +157,7 @@
 		class="col-span-12 sm:col-span-6"
 		bind:value={fields.wrongAnswerPercentage}
 		error={errors.wrongAnswerPercentage}
+		disabled={fields.questionFormat == QuestionFormatEnum.OPEN}
 	></Form.TextInput>
 	<Form.Checkbox
 		title={m.template_block_allowemptyanswers()}
@@ -167,6 +168,7 @@
 		class="col-span-12 sm:col-span-6"
 		bind:value={fields.allowEmptyAnswers}
 		error={errors.allowEmptyAnswers}
+		disabled={fields.questionFormat == QuestionFormatEnum.OPEN}
 	></Form.Checkbox>
 
 	<Form.Checkbox

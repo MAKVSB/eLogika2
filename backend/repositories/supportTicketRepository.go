@@ -6,13 +6,28 @@ import (
 	"gorm.io/gorm"
 )
 
-type SupportTicketRepository struct{}
-
-func NewSupportTicketRepository() *SupportTicketRepository {
-	return &SupportTicketRepository{}
+type SupportTicketRepositoryI interface {
+	GetSupportTicketByID(
+		dbRef *gorm.DB,
+		supportTicketID uint,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+	) (*models.SupportTicket, *common.ErrorResponse)
+	ListSupportTickets(
+		dbRef *gorm.DB,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.SupportTicket, int64, *common.ErrorResponse)
 }
 
-func (r *SupportTicketRepository) GetSupportTicketByID(
+type supportTicketRepository struct{}
+
+func NewSupportTicketRepository() SupportTicketRepositoryI {
+	return &supportTicketRepository{}
+}
+
+func (r *supportTicketRepository) GetSupportTicketByID(
 	dbRef *gorm.DB,
 	supportTicketID uint,
 	filters *(func(*gorm.DB) *gorm.DB),
@@ -27,7 +42,8 @@ func (r *SupportTicketRepository) GetSupportTicketByID(
 	if full {
 		query = query.
 			Preload("Comments").
-			Preload("Comments.CreatedBy")
+			Preload("Comments.CreatedBy").
+			Preload("ContentFiles")
 	}
 
 	if filters != nil {
@@ -46,7 +62,7 @@ func (r *SupportTicketRepository) GetSupportTicketByID(
 	return supportTicket, nil
 }
 
-func (r *SupportTicketRepository) ListSupportTickets(
+func (r *supportTicketRepository) ListSupportTickets(
 	dbRef *gorm.DB,
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,

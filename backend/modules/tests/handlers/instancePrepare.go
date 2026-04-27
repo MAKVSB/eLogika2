@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -10,8 +10,6 @@ import (
 	"elogika.vsb.cz/backend/modules/tests/helpers"
 	"elogika.vsb.cz/backend/repositories"
 	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
-	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -38,7 +36,7 @@ type TestInstancePrepareResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/tests/prepare [post]
-func TestInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func TestInstancePrepare(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -52,20 +50,12 @@ func TestInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
 	if userRole != enums.CourseUserRoleStudent {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
 		}
 	}
-
-	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	testSrv := services_test.NewTestService(repositories.NewTestRepository())
 
 	var testInstance *models.TestInstance
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
@@ -89,12 +79,12 @@ func TestInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 			}
 		}
 
-		itemTree, err := courseItemSrv.LoadTree(tx, params.CourseID, term.CourseItemID, userData.ID, userRole, nil, nil)
+		itemTree, err := app.CourseItemSrv.LoadTree(tx, params.CourseID, term.CourseItemID, userData.ID, userRole, nil, nil)
 		if err != nil {
 			return err
 		}
 
-		courseItem := courseItemSrv.FindInTree(itemTree, reqData.CourseItemID)
+		courseItem := app.CourseItemSrv.FindInTree(itemTree, reqData.CourseItemID)
 		if courseItem == nil {
 			return &common.ErrorResponse{
 				Code:    404,
@@ -103,7 +93,7 @@ func TestInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 		}
 
 		//check attempts
-		_, errVal, err := courseItemSrv.GetAttemptsLeft(tx, term.CourseID, term.CourseItemID, userData.ID, term)
+		_, errVal, err := app.CourseItemSrv.GetAttemptsLeft(tx, term.CourseID, term.CourseItemID, userData.ID, term)
 		if err != nil {
 			return err
 		}
@@ -111,7 +101,7 @@ func TestInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 			return errVal
 		}
 
-		isAnotherNotRunning, err := testSrv.CheckAnotherInstanceNotRunning(tx, courseItem.ID, userData.ID)
+		isAnotherNotRunning, err := app.TestSrv.CheckAnotherInstanceNotRunning(tx, courseItem.ID, userData.ID)
 		if err != nil {
 			return err
 		}
@@ -123,7 +113,7 @@ func TestInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, userRo
 		}
 
 		// Generate test
-		generatedTestID, err := testSrv.GenerateTestSingle(
+		generatedTestID, err := app.TestSrv.GenerateTestSingle(
 			tx,
 			params.CourseID,
 			courseItem.TestDetail.TestTemplateID,

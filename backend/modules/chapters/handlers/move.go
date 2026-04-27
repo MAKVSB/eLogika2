@@ -1,14 +1,12 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/chapters/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -33,7 +31,7 @@ type ChapterMoveResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/chapters/{chapterId}/move/{direction} [patch]
-func ChapterMove(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ChapterMove(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -49,10 +47,6 @@ func ChapterMove(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	// If not admin, garant, or tutor
 	if userRole != enums.CourseUserRoleAdmin && userRole != enums.CourseUserRoleGarant && userRole != enums.CourseUserRoleTutor {
 		return &common.ErrorResponse{
@@ -61,16 +55,14 @@ func ChapterMove(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		}
 	}
 
-	chapterSrv := services.NewChapterService(repositories.NewChapterRepository())
-
 	var parentId *uint
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		movingChapter, err := chapterSrv.GetChapterByID(tx, params.CourseID, params.ChapterID, userRole, nil, true, nil)
+		movingChapter, err := app.ChapterSrv.GetChapterByID(tx, params.CourseID, params.ChapterID, userRole, nil, true, nil)
 		if err != nil {
 			return err
 		}
 		parentId = movingChapter.ParentID
-		swapWithChapter, err := chapterSrv.GetNextInOrder(tx, params.CourseID, *movingChapter.ParentID, params.Direction, movingChapter.Order)
+		swapWithChapter, err := app.ChapterSrv.GetNextInOrder(tx, params.CourseID, *movingChapter.ParentID, params.Direction, movingChapter.Order)
 		if err != nil {
 			return err
 		}
@@ -101,7 +93,7 @@ func ChapterMove(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		return err
 	}
 
-	resultChapters, err := chapterSrv.ListChildChapters(initializers.DB, parentId)
+	resultChapters, err := app.ChapterSrv.ListChildChapters(initializers.DB, parentId)
 	if err != nil {
 		return err
 	}

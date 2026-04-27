@@ -17,7 +17,7 @@
 	import TipTapImage from './plugins/image';
 	import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details';
 	import Typography from '@tiptap/extension-typography';
-	import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
+	import CodeBlockLowlight from './plugins/codeblocklowlight/index';
 	import TextAlign from '@tiptap/extension-text-align';
 	import { toast } from 'svelte-sonner';
 	import { cn, type WithElementRef, type WithoutChildren } from '$lib/utils.js';
@@ -31,7 +31,7 @@
 	import Menu from './menu/menu.svelte';
 	import { TipTapDefaultContent } from '$lib/constants';
 	import { API } from '$lib/services/api.svelte';
-	import type { FileUploadResponse } from '$lib/api_types';
+	import type { FileIntentEnum, FileUploadResponse } from '$lib/api_types';
 	import { m } from '$lib/paraglide/messages';
 
 	import MathReplacer from './plugins/MathReplacer';
@@ -50,7 +50,7 @@
 		readonly?: boolean | undefined | null;
 		required?: boolean | undefined | null;
 		rows?: number | undefined | null;
-		value?: any; // TODO
+		value?: any;
 		wrap?: 'hard' | 'soft' | undefined | null;
 
 		'on:change'?: ChangeEventHandler<HTMLTextAreaElement> | undefined | null;
@@ -62,6 +62,10 @@
 		enableFileUpload?: boolean;
 		enableFileLink?: boolean;
 		enabledExtensions?: string[];
+		courseId?: string;
+		fileUploadIntent?: FileIntentEnum;
+		fileUploadResourceId?: number | string;
+		filesToken: string;
 	}
 
 	let {
@@ -72,7 +76,11 @@
 		enableFileUpload = true,
 		enabledExtensions = ['all'],
 		enableFileLink = false,
+		courseId,
+		fileUploadIntent,
+		fileUploadResourceId,
 		onblur,
+		filesToken,
 		...restProps
 	}: WithoutChildren<WithElementRef<TipTapAttributes>> = $props();
 
@@ -86,8 +94,14 @@
 		const formData = new FormData();
 		formData.append('file', file);
 
+		let path = `/api/v2/courses/${courseId}/files`;
+
+		if (fileUploadIntent && fileUploadResourceId) {
+			path = `/api/v2/courses/${courseId ?? 0}/files?intent=${fileUploadIntent}&resourceid=${fileUploadResourceId}`;
+		}
+
 		try {
-			return await API.request<FormData, FileUploadResponse>('/api/v2/files', {
+			return await API.request<FormData, FileUploadResponse>(path, {
 				method: 'POST',
 				body: formData
 			});
@@ -128,9 +142,9 @@
 						}
 					},
 
-					blockquote: false, // TODO
-					codeBlock: false, // TODO
-					code: false // TODO
+					blockquote: false,
+					codeBlock: false,
+					code: false
 				}),
 				Subscript,
 				Superscript,
@@ -190,7 +204,8 @@
 												src: res.filename,
 												type: file.type,
 												originalFilename: res.originalName,
-												width: 1000
+												width: 1000,
+												fileToken: res.fileToken
 											}
 										})
 										.focus()
@@ -244,7 +259,9 @@
 					lowlight: lowlightInstance,
 					defaultLanguage: 'latex'
 				}),
-				TipTapImage
+				TipTapImage.configure({
+					filesToken: filesToken
+				})
 			],
 			content: value,
 			onTransaction({ editor }) {

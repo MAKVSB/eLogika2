@@ -106,5 +106,6 @@ export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_test_instances'
 });

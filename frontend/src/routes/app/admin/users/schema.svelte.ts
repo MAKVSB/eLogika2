@@ -98,5 +98,6 @@ export const columns: ColDef<UserListItemDTO>[] = $state([
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
-	searchParam
+	searchParam,
+	columnHidingSave: 'listing_admin_users'
 });

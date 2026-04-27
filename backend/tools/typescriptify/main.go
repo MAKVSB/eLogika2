@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"regexp"
 	"time"
 
 	"elogika.vsb.cz/backend/models"
@@ -11,6 +12,7 @@ import (
 	authHandlers "elogika.vsb.cz/backend/modules/auth/handlers"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/course_items/dtos"
+	auth_strategies "elogika.vsb.cz/backend/services/auth/strategies"
 
 	"elogika.vsb.cz/backend/modules/common/enums"
 
@@ -51,6 +53,7 @@ func main() {
 	converter.ManageType(time.Time{}, typescriptify.TypeOptions{TSType: "StringDate", TSTransform: "new Date(__VALUE__)"})
 
 	converter.ManageType(models.TipTapContent{}, typescriptify.TypeOptions{TSType: "JSONContent"})
+	converter.ManageType([]enums.NotificationEventEnum{}, typescriptify.TypeOptions{TSType: "NotificationEventEnum[]"})
 
 	converter.Add(questionHandlers.QuestionListResponse{}).
 		Add(questionHandlers.QuestionListRequest{}).
@@ -61,8 +64,6 @@ func main() {
 		Add(questionHandlers.QuestionToggleActiveResponse{}).
 		Add(questionHandlers.QuestionCheckResponse{}).
 		Add(questionHandlers.QuestionGetByIdResponse{}).
-		Add(authHandlers.LoginRequest{}).
-		Add(authHandlers.LoginResponse{}).
 		Add(authHandlers.LogoutResponse{}).
 		Add(authHandlers.RefreshResponse{}).
 		Add(authDtos.LoggedUserDTO{}).
@@ -229,7 +230,9 @@ func main() {
 		Add(emailHandlers.EmailUpdateResponse{}).
 		Add(emailHandlers.EmailGetRecipientsRequest{}).
 		Add(emailHandlers.EmailGetRecipientsResponse{}).
-		Add(emailHandlers.EmailRetryResponse{})
+		Add(emailHandlers.EmailRetryResponse{}).
+		Add(auth_strategies.AuthRequest{}).
+		Add(auth_strategies.AuthResponse{})
 
 	// TODO: maybe remove once handlers exists
 	converter.Add(dtos.CourseItemDTO{})
@@ -257,7 +260,10 @@ func main() {
 		AddEnum(enums.RoundingModeEnumAll).
 		AddEnum(enums.PrintOrderingEnumAll).
 		AddEnum(enums.TermLeaveMultiModeEnumAll).
-		AddEnum(enums.EmailQueueStatusEnumAll)
+		AddEnum(enums.EmailQueueStatusEnumAll).
+		AddEnum(enums.NotificationEventEnumAll).
+		AddEnum(enums.IdentityProviderEnumAll).
+		AddEnum(enums.FileIntentEnumAll)
 
 	err := converter.ConvertToFile(frontendPath + "/src/lib/api_types.ts")
 	if err != nil {
@@ -308,6 +314,8 @@ func main() {
 		"enums.PrintOrderingEnum",
 		"enums.TermLeaveMultiModeEnum",
 		"enums.EmailQueueStatusEnum",
+		"enums.NotificationEventEnum",
+		"enums.FileIntentEnum",
 	}
 	for _, enumName := range enums {
 		customTypeHandlers["elogika.vsb.cz/backend/modules/common/"+enumName] = func(c *zen.Converter, t reflect.Type, v string, indent int) string {
@@ -322,7 +330,7 @@ func main() {
 	c.AddType(questionHandlers.QuestionInsertRequest{})
 	c.AddType(questionHandlers.QuestionUpdateRequest{})
 
-	c.AddType(authHandlers.LoginRequest{})
+	c.AddType(auth_strategies.AuthRequest{})
 
 	c.AddType(chapterHandlers.ChapterInsertRequest{})
 	c.AddType(chapterHandlers.ChapterUpdateRequest{})
@@ -342,8 +350,6 @@ func main() {
 	c.AddType(userHandlers.TokenCreateRequest{})
 
 	c.AddType(categoryHandlers.CategoryListResponse{})
-
-	c.AddType(authHandlers.LoginRequest{})
 
 	c.AddType(templateHandlers.TemplateInsertRequest{})
 	c.AddType(templateHandlers.TemplateUpdateRequest{})
@@ -384,7 +390,10 @@ func main() {
 
 	print += c.Export()
 
-	err = os.WriteFile(frontendPath+"/src/lib/schemas.ts", []byte(print), 0644)
+	re := regexp.MustCompile(`\.array\((.*?)\)\.nullable\(\)`)
+	finalSchema := re.ReplaceAllString(print, ".array($1)")
+
+	err = os.WriteFile(frontendPath+"/src/lib/schemas.ts", []byte(finalSchema), 0644)
 	if err != nil {
 		fmt.Println("Error writing to file:", err)
 		return

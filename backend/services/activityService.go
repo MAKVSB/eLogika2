@@ -10,15 +10,46 @@ import (
 	"gorm.io/gorm"
 )
 
-type ActivityService struct {
-	activityRepo *repositories.ActivityRepository
+type ActivityServiceI interface {
+	GetActivityInstanceByID(
+		dbRef *gorm.DB,
+		courseID uint,
+		activityID uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+	) (*models.ActivityInstance, *common.ErrorResponse)
+	ListActivityInstances(
+		dbRef *gorm.DB,
+		courseItemID uint,
+		termID *uint,
+		userID uint,
+		userRole enums.CourseUserRoleEnum,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.ActivityInstance, int64, *common.ErrorResponse)
+	CheckAnotherInstanceNotRunning(
+		dbRef *gorm.DB,
+		courseItemId uint,
+		studentId uint,
+	) (bool, *common.ErrorResponse)
+	GetStudentOnlineInstances(
+		dbRef *gorm.DB,
+		studentId uint,
+	) ([]*models.ActivityInstance, *common.ErrorResponse)
 }
 
-func NewActivityService(repo *repositories.ActivityRepository) *ActivityService {
-	return &ActivityService{activityRepo: repo}
+type activityService struct {
+	activityRepo repositories.ActivityRepositoryI
 }
 
-func (r *ActivityService) GetActivityInstanceByID(
+func NewActivityService(activityRepo repositories.ActivityRepositoryI) ActivityServiceI {
+	return &activityService{activityRepo}
+}
+
+func (r *activityService) GetActivityInstanceByID(
 	dbRef *gorm.DB,
 	courseID uint,
 	activityID uint,
@@ -51,7 +82,6 @@ func (r *ActivityService) GetActivityInstanceByID(
 		}
 		return activityInstance, nil
 	case enums.CourseUserRoleStudent:
-
 		modifier := func(db *gorm.DB) *gorm.DB {
 			if filters != nil {
 				db = (*filters)(db)
@@ -67,7 +97,7 @@ func (r *ActivityService) GetActivityInstanceByID(
 	}
 }
 
-func (r *ActivityService) ListActivityInstances(
+func (r *activityService) ListActivityInstances(
 	dbRef *gorm.DB,
 	courseItemID uint,
 	termID *uint,
@@ -110,7 +140,7 @@ func (r *ActivityService) ListActivityInstances(
 	}
 }
 
-func (ts *ActivityService) CheckAnotherInstanceNotRunning(
+func (ts *activityService) CheckAnotherInstanceNotRunning(
 	dbRef *gorm.DB,
 	courseItemId uint,
 	studentId uint,
@@ -133,7 +163,7 @@ func (ts *ActivityService) CheckAnotherInstanceNotRunning(
 	return instances == 0, nil
 }
 
-func (ts *ActivityService) GetStudentOnlineInstances(
+func (ts *activityService) GetStudentOnlineInstances(
 	dbRef *gorm.DB,
 	studentId uint,
 ) ([]*models.ActivityInstance, *common.ErrorResponse) {

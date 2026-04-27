@@ -35,6 +35,7 @@ type AppConfig struct {
 	INBUS_CLIENT_ID           string
 	INBUS_CLIENT_SECRET       string
 	MAX_COURSEITEM_TREE_DEPTH int
+	UPDATER_PATH              string
 
 	SMTP_HOST   string
 	SMTP_PORT   int64
@@ -79,6 +80,7 @@ func LoadEnvVariables(filePaths *string) {
 		INBUS_CLIENT_ID:           getEnv("INBUS_CLIENT_ID", ""),
 		INBUS_CLIENT_SECRET:       getEnv("INBUS_CLIENT_SECRET", ""),
 		MAX_COURSEITEM_TREE_DEPTH: 5,
+		UPDATER_PATH:              getEnv("UPDATER_PATH", "../updater.exe"),
 
 		SMTP_HOST:   getEnv("SMTP_HOST", ""),
 		SMTP_PORT:   getEnvInt("SMTP_PORT", 587),

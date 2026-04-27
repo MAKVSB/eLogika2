@@ -1,13 +1,12 @@
 package handlers
 
 import (
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/support/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -32,7 +31,7 @@ type SupportTicketListRequest struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/support [get]
-func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func List(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, _, _, searchParams := utils.GetRequestDataWithSearch[
 		any,
@@ -45,8 +44,7 @@ func List(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.Course
 	// TODO validate from here
 
 	isAdmin := userRole == enums.CourseUserRoleAdmin && userData.Type == enums.UserTypeAdmin
-	supportTicketService := services.NewSupportTicketService(repositories.NewSupportTicketRepository())
-	tickets, ticketsCount, err := supportTicketService.ListSupportTickets(initializers.DB, userData.ID, isAdmin, nil, true, searchParams)
+	tickets, ticketsCount, err := app.SupportTicketSrv.ListSupportTickets(initializers.DB, userData.ID, isAdmin, nil, true, searchParams)
 	if err != nil {
 		return err
 	}

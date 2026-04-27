@@ -3,7 +3,7 @@ package handlers
 import (
 	"time"
 
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
@@ -11,7 +11,6 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/repositories"
 	"elogika.vsb.cz/backend/services"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -38,7 +37,7 @@ type TestInstancePrepareResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/activities/start [get]
-func ActivityInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ActivityInstancePrepare(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -52,19 +51,12 @@ func ActivityInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, us
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
 	if userRole != enums.CourseUserRoleStudent {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
 		}
 	}
-
-	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	activitySrv := services.NewActivityService(repositories.NewActivityRepository())
 
 	var activityInstance *models.ActivityInstance
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
@@ -88,12 +80,12 @@ func ActivityInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, us
 			}
 		}
 
-		itemTree, err := courseItemSrv.LoadTree(tx, params.CourseID, term.CourseItemID, userData.ID, userRole, nil, nil)
+		itemTree, err := app.CourseItemSrv.LoadTree(tx, params.CourseID, term.CourseItemID, userData.ID, userRole, nil, nil)
 		if err != nil {
 			return err
 		}
 
-		courseItem := courseItemSrv.FindInTree(itemTree, reqData.CourseItemID)
+		courseItem := app.CourseItemSrv.FindInTree(itemTree, reqData.CourseItemID)
 		if courseItem == nil {
 			return &common.ErrorResponse{
 				Code:    404,
@@ -102,7 +94,7 @@ func ActivityInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, us
 		}
 
 		//check attempts
-		_, errVal, err := courseItemSrv.GetAttemptsLeft(tx, term.CourseID, term.CourseItemID, userData.ID, term)
+		_, errVal, err := app.CourseItemSrv.GetAttemptsLeft(tx, term.CourseID, term.CourseItemID, userData.ID, term)
 		if err != nil {
 			return err
 		}
@@ -110,7 +102,7 @@ func ActivityInstancePrepare(c *gin.Context, userData authdtos.LoggedUserDTO, us
 			return errVal
 		}
 
-		isAnotherNotRunning, err := activitySrv.CheckAnotherInstanceNotRunning(tx, courseItem.ID, userData.ID)
+		isAnotherNotRunning, err := app.ActivitySrv.CheckAnotherInstanceNotRunning(tx, courseItem.ID, userData.ID)
 		if err != nil {
 			return err
 		}

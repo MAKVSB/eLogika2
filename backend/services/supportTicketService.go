@@ -7,15 +7,34 @@ import (
 	"gorm.io/gorm"
 )
 
-type SupportTicketService struct {
-	supportTicketRepo *repositories.SupportTicketRepository
+type SupportTicketServiceI interface {
+	GetSupportTicketByID(
+		dbRef *gorm.DB,
+		ticketID uint,
+		userID uint,
+		isAdmin bool,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+	) (*models.SupportTicket, *common.ErrorResponse)
+	ListSupportTickets(
+		dbRef *gorm.DB,
+		userID uint,
+		isAdmin bool,
+		filters *(func(*gorm.DB) *gorm.DB),
+		full bool,
+		searchParams *common.SearchRequest,
+	) ([]*models.SupportTicket, int64, *common.ErrorResponse)
 }
 
-func NewSupportTicketService(repo *repositories.SupportTicketRepository) *SupportTicketService {
-	return &SupportTicketService{supportTicketRepo: repo}
+type supportTicketService struct {
+	supportTicketRepo repositories.SupportTicketRepositoryI
 }
 
-func (r *SupportTicketService) GetSupportTicketByID(
+func NewSupportTicketService(supportTicketRepo repositories.SupportTicketRepositoryI) SupportTicketServiceI {
+	return &supportTicketService{supportTicketRepo}
+}
+
+func (r *supportTicketService) GetSupportTicketByID(
 	dbRef *gorm.DB,
 	ticketID uint,
 	userID uint,
@@ -36,7 +55,7 @@ func (r *SupportTicketService) GetSupportTicketByID(
 	}
 }
 
-func (r *SupportTicketService) ListSupportTickets(
+func (r *supportTicketService) ListSupportTickets(
 	dbRef *gorm.DB,
 	userID uint,
 	isAdmin bool,

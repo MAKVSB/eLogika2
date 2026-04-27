@@ -9,13 +9,13 @@ import (
 type RecognizerFile struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
 
-	FileID         uint          ``
+	FileID         uint          `gorm:"notnull"`
 	File           *File         ``
-	TestInstanceID uint          ``
-	UniqueIdent    string        ``
+	TestInstanceID uint          `gorm:"notnull"`
+	UniqueIdent    string        `gorm:"notnull"`
 	TestInstance   *TestInstance ``
 }

@@ -9,14 +9,15 @@ import (
 type Category struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
-	CreatedAt time.Time      ``
-	UpdatedAt time.Time      `gorm:"autoUpdateTime"`
+	CreatedAt time.Time      `gorm:"notnull"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime;notnull"`
 	DeletedAt gorm.DeletedAt ``
-	Version   uint           ``
+	Version   uint           `gorm:"notnull"`
 
-	CourseID  uint   ``
-	ChapterID uint   ``
-	Name      string ``
+	CourseID      uint   `gorm:"notnull"`
+	ChapterID     uint   `gorm:"notnull"`
+	Name          string `gorm:"notnull;size:100"`
+	MaxDifficulty uint   ``
 
 	Steps   []*Step  ``
 	Chapter *Chapter ``

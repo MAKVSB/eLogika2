@@ -17,7 +17,7 @@ type TestEvaluatorBlock struct {
 	Questions []*models.TestQuestion
 }
 
-func (ts TestService) AssignMaxPointsPerQuestion(test *models.Test, maxPoints uint) {
+func (ts testService) AssignMaxPointsPerQuestion(test *models.Test, maxPoints uint) {
 	// Divide questions to blocks
 	blockMap := make(map[uint]*TestEvaluatorBlock)
 	for _, testBlock := range test.Blocks {
@@ -52,7 +52,8 @@ func (ts TestService) AssignMaxPointsPerQuestion(test *models.Test, maxPoints ui
 
 // #region Instance
 
-func (ts TestService) EvaluateInstance(dbRef *gorm.DB, testInstanceId uint, tutorId *uint, forced bool) *common.ErrorResponse {
+// Returns data: new instance data, pointsOld, error
+func (ts testService) EvaluateInstance(dbRef *gorm.DB, testInstanceId uint, tutorId *uint, forced bool) (*models.TestInstance, float64, *common.ErrorResponse) {
 	var testInstance *models.TestInstance
 	if err := dbRef.Unscoped().
 		Preload("Questions", func(db *gorm.DB) *gorm.DB {
@@ -67,13 +68,16 @@ func (ts TestService) EvaluateInstance(dbRef *gorm.DB, testInstanceId uint, tuto
 		}).
 		InnerJoins("Result").
 		InnerJoins("Test").
+		InnerJoins("Term").
 		Find(&testInstance, testInstanceId).Error; err != nil {
-		return &common.ErrorResponse{
+		return nil, 0, &common.ErrorResponse{
 			Code:    404,
 			Message: "Failed to fetch courseItem",
 			Details: err.Error(),
 		}
 	}
+
+	oldPoints := testInstance.Result.Points + testInstance.Result.BonusPoints
 
 	// map blocks
 	blockMap := make(map[uint]*models.TestBlock)
@@ -91,7 +95,7 @@ func (ts TestService) EvaluateInstance(dbRef *gorm.DB, testInstanceId uint, tuto
 		if forced {
 			question.EarnedIPoints = ts.EvaluateInstanceQuestion(question, blockMap[question.TestQuestion.BlockID])
 			if err := dbRef.Save(&question).Error; err != nil {
-				return &common.ErrorResponse{
+				return nil, 0, &common.ErrorResponse{
 					Code:    500,
 					Message: "Failed to save answers for question",
 					Details: err.Error(),
@@ -105,6 +109,7 @@ func (ts TestService) EvaluateInstance(dbRef *gorm.DB, testInstanceId uint, tuto
 	testInstance.Result.Points = utils.Round(float64(iPointsSum)/IPointMultiplier, 2)
 	testInstance.Result.Final = final
 	testInstance.Result.UpdatedByID = tutorId
+	testInstance.Result.PointsTotal = testInstance.Result.Points + testInstance.Result.BonusPoints
 
 	if testInstance.StartedAt != nil {
 		testInstance.Result.TargetTime = *testInstance.StartedAt
@@ -114,17 +119,17 @@ func (ts TestService) EvaluateInstance(dbRef *gorm.DB, testInstanceId uint, tuto
 
 	if err := dbRef.
 		Save(&testInstance.Result).Error; err != nil {
-		return &common.ErrorResponse{
+		return nil, 0, &common.ErrorResponse{
 			Code:    404,
 			Message: "Failed to save result",
 			Details: err.Error(),
 		}
 	}
 
-	return nil
+	return testInstance, oldPoints, nil
 }
 
-func (ts TestService) EvaluateInstanceQuestion(iq *models.TestInstanceQuestion, block *models.TestBlock) int {
+func (ts testService) EvaluateInstanceQuestion(iq *models.TestInstanceQuestion, block *models.TestBlock) int {
 	var earnedIpoints int
 
 	questionIPoints := iq.TestQuestion.QuestionIPoints
@@ -146,7 +151,7 @@ func (ts TestService) EvaluateInstanceQuestion(iq *models.TestInstanceQuestion, 
 	return earnedIpoints
 }
 
-func (ts TestService) questionAnswersScore(answers []*models.TestInstanceQuestionAnswer, allowEmptyAnswers bool) (float64, float64, float64) {
+func (ts testService) questionAnswersScore(answers []*models.TestInstanceQuestionAnswer, allowEmptyAnswers bool) (float64, float64, float64) {
 	var numAnswers = float64(0)
 	var numChecked = float64(0)
 	var numCorrect = float64(0)

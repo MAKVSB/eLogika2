@@ -1,7 +1,8 @@
 package handlers
 
 import (
-	"encoding/json"
+	"io"
+	"strconv"
 
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
@@ -43,11 +44,11 @@ type TestInstanceRRWEBResponse struct {
 // @Router /api/v2/tests/{instanceId}/telemetry [put]
 func TestInstanceRRWEB(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
-	err, params, reqData := utils.GetRequestData[
+	err, params, _ := utils.GetRequestData[
 		struct {
 			InstanceID uint `uri:"instanceId" binding:"required"`
 		},
-		TestInstanceRRWEBRequest,
+		any,
 	](c)
 	if err != nil {
 		return err
@@ -63,34 +64,32 @@ func TestInstanceRRWEB(c *gin.Context, userData authdtos.LoggedUserDTO, userRole
 	}
 
 	// Convert to gorm struct
-	var events []*models.TestInstanceRRWEB
-	if err2 := json.Unmarshal([]byte(reqData.Events), &events); err2 != nil {
-		return &common.ErrorResponse{
-			Code:    0,
-			Message: "Failed to decode eventstream",
-			Details: nil,
-		}
+	c.Request.ParseMultipartForm(10 << 20) // 10MB limit
+	pageToken := c.Request.FormValue("pageToken")
+	userId, _ := strconv.Atoi(c.Request.FormValue("userId"))
+
+	// 3. Get Binary Payload
+	file, _, _ := c.Request.FormFile("payload")
+	compressedBytes, _ := io.ReadAll(file)
+
+	event := models.TestInstanceRRWEB{
+		TestInstanceID: params.InstanceID,
+		UserID:         uint(userId),
+		Data:           compressedBytes,
+		PageToken:      pageToken,
 	}
 
-	for i := range events {
-		events[i].TestInstanceID = params.InstanceID
-		events[i].UserID = userData.ID
-		events[i].PageToken = reqData.PageToken
-	}
-
-	if len(events) > 0 {
-		if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-			if err := tx.Model(&models.TestInstanceRRWEB{}).Save(&events).Error; err != nil {
-				return &common.ErrorResponse{
-					Code:    500,
-					Message: "Failed to save events to database",
-					Details: err.Error(),
-				}
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		if err := tx.Create(&event).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to save events to database",
+				Details: err.Error(),
 			}
-			return nil
-		}); err != nil {
-			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 
 	c.JSON(200, TestInstanceRRWEBResponse{

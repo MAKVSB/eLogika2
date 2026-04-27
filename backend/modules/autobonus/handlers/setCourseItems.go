@@ -1,15 +1,11 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
-	services_autobonus "elogika.vsb.cz/backend/services/autobonus"
-	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -37,7 +33,7 @@ type AutoBonusSetCourseItemsResponse struct {
 // @Failure 422 {object} common.ErrorResponse "Data validation errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/autobonus/settings [put]
-func SetCourseItems(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func SetCourseItems(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
 		struct {
@@ -58,18 +54,9 @@ func SetCourseItems(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		}
 	}
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	courseService := services.NewCourseService(repositories.NewCourseRepository())
-	autobonusService := services_autobonus.NewAutobonusService(repositories.NewAutobonusRepository())
-
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 
-		course, err := courseService.GetCourseByID(tx, params.CourseID, userData.ID, userRole, nil, false, nil)
+		course, err := app.CourseSrv.GetCourseByID(tx, params.CourseID, userData.ID, userRole, nil, false, nil)
 		if err != nil {
 			return err
 		}
@@ -77,7 +64,7 @@ func SetCourseItems(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 		// Update autobonus order
 		course.AutoBonusOrder = make([]uint, len(reqData.CourseItemIDs))
 		for i, courseItemID := range reqData.CourseItemIDs {
-			courseItem, err := courseItemService.GetCourseItemByID(tx, params.CourseID, courseItemID, userData.ID, userRole, nil, false, nil)
+			courseItem, err := app.CourseItemSrv.GetCourseItemByID(tx, params.CourseID, courseItemID, userData.ID, userRole, nil, false, nil)
 			if err != nil {
 				return err
 			}
@@ -92,7 +79,7 @@ func SetCourseItems(c *gin.Context, userData authdtos.LoggedUserDTO, userRole en
 			}
 		}
 
-		err = autobonusService.SplitBonusPointsAllStudents(tx, params.CourseID)
+		err = app.AutobonusSrv.SplitBonusPointsAllStudents(tx, params.CourseID)
 		if err != nil {
 			return err
 		}

@@ -54,6 +54,18 @@ func AccessLogMiddleware() gin.HandlerFunc {
 		}
 		logEntry.Duration = float64(time.Since(start).Milliseconds())
 
+		if c.Writer.Status() == 500 {
+			errorData := models.LogError{
+				RequestUUID: &logEntry.UUID,
+				Time:        logEntry.Time,
+				RequestBody: logEntry.RequestBody,
+			}
+
+			if err := initializers.DB.Create(&errorData).Error; err != nil {
+				panic("failed to log entry")
+			}
+		}
+
 		go func() {
 			if logEntry.Method == "OPTIONS" {
 				return
@@ -63,7 +75,7 @@ func AccessLogMiddleware() gin.HandlerFunc {
 				logEntry.RequestBody = &[]byte{}
 			}
 
-			if err := initializers.DB.Create(logEntry).Error; err != nil {
+			if err := initializers.DB.Create(&logEntry).Error; err != nil {
 				panic("failed to log entry")
 			}
 		}()

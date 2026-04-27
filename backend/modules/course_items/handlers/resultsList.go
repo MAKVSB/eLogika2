@@ -1,15 +1,13 @@
 package handlers
 
 import (
-	"elogika.vsb.cz/backend/auth"
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/course_items/dtos"
-	"elogika.vsb.cz/backend/repositories"
-	"elogika.vsb.cz/backend/services"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
@@ -31,7 +29,7 @@ type CourseItemListResultsResponse struct {
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
 // @Router /api/v2/courses/{courseId}/items/{courseItemId}/results [get]
-func ListResults(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
+func ListResults(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, _ := utils.GetRequestData[
 		struct {
@@ -46,13 +44,7 @@ func ListResults(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 
 	// TODO validate from here
 
-	// Check role validity
-	if err := auth.GetClaimCourseRole(userData, params.CourseID, userRole); err != nil {
-		return err
-	}
-
-	courseItemService := services_course_item.CourseItemService{}
-	courseItem, err := courseItemService.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, true, nil)
+	courseItem, err := app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, params.CourseItemID, userData.ID, userRole, nil, true, nil)
 	if err != nil {
 		return err
 	}
@@ -63,8 +55,7 @@ func ListResults(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 		courseItemIDs = append(courseItemIDs, courseItemChildren.ID)
 	}
 
-	courseService := services.NewCourseService(repositories.NewCourseRepository())
-	users, err := courseService.GetTeachedStudents(initializers.DB, params.CourseID, userData.ID, userRole, nil)
+	users, err := app.CourseSrv.GetTeachedStudents(initializers.DB, params.CourseID, userData.ID, userRole, nil)
 	if err != nil {
 		return err
 	}
@@ -91,8 +82,7 @@ func ListResults(c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums
 	// Convert to DTOs
 	dtoList := make([]dtos.CourseItemResultsDTO, len(users))
 	for i, u := range users {
-		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		itemTree, err := courseItemService.ViewResults(initializers.DB, params.CourseID, u.ID, &params.CourseItemID, userData.ID, userRole)
+		itemTree, err := app.CourseItemSrv.ViewResults(initializers.DB, params.CourseID, u.ID, &params.CourseItemID, userData.ID, userRole)
 		if err != nil {
 			return err
 		}

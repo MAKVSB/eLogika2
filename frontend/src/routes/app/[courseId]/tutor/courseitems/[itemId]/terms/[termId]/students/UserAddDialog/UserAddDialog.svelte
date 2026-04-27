@@ -45,7 +45,7 @@
 								`courses/${page.params.courseId}/items/${page.params.itemId}/terms/${page.params.termId}/students`
 							);
 						});
-						toast.success('Success');
+						toast.success(m.toast_success_term_signin());
 					})
 					.catch(() => {});
 

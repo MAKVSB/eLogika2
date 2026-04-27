@@ -2,10 +2,10 @@ package services_course_item
 
 import "elogika.vsb.cz/backend/repositories"
 
-type CourseItemService struct {
-	courseItemRepo *repositories.CourseItemRepository
+type courseItemService struct {
+	courseItemRepo repositories.CourseItemRepositoryI
 }
 
-func NewCourseItemService(repo *repositories.CourseItemRepository) *CourseItemService {
-	return &CourseItemService{courseItemRepo: repo}
+func NewCourseItemService(courseItemRepo repositories.CourseItemRepositoryI) *courseItemService {
+	return &courseItemService{courseItemRepo}
 }

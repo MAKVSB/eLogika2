@@ -6,12 +6,12 @@ import { defineConfig } from 'vite';
 import fs from 'fs';
 
 export default defineConfig({
-	// server: {
-	// 	https: {
-	// 		key: fs.readFileSync('./../backend/localhost.key'),
-	// 		cert: fs.readFileSync('./../backend/localhost.crt')
-	// 	}
-	// },
+	server: {
+		https: {
+			key: fs.readFileSync('./../backend/localhost.key'),
+			cert: fs.readFileSync('./../backend/localhost.crt')
+		}
+	},
 	plugins: [
 		tailwindcss(),
 		sveltekit(),
