@@ -17,7 +17,7 @@ type CourseUser struct {
 	CourseID  uint                       `gorm:"notnull"`
 	UserID    uint                       `gorm:"notnull"`
 	Roles     []enums.CourseUserRoleEnum `gorm:"type:nvarchar(max);serializer:json"` // Role that this user has in course
-	StudyForm *enums.StudyFormEnum       `gorm:"notnull;size:10"`
+	StudyForm *enums.StudyFormEnum       `gorm:"size:10"`
 
 	Course *Course ``
 	User   *User   ``

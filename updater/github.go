@@ -26,7 +26,7 @@ type GitHubRelease struct {
 func getLatestRelease(config *Config) (*GitHubRelease, error) {
 	url := fmt.Sprintf("https://api.github.com/repos/%s/%s/releases/latest", config.GitHub.Owner, config.GitHub.Repo)
 
-	client := &http.Client{Timeout: 30 * time.Second}
+	client := &http.Client{Timeout: 5 * time.Minute}
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
@@ -75,7 +75,7 @@ func downloadFile(url, destPath string, apiKey string, assetID int64, owner stri
 		log.Printf("Using API endpoint for private repo: %s", downloadURL)
 	}
 
-	client := &http.Client{Timeout: 5 * time.Second}
+	client := &http.Client{Timeout: 5 * time.Minute}
 	req, err := http.NewRequest("GET", downloadURL, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create request: %w", err)
