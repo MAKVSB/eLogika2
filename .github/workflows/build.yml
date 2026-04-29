@@ -24,18 +24,18 @@ jobs:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
 
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9 # match your local version
+          run_install: false
+
       # Set up Node.js + pnpm
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
           node-version: "24" # or the version you use
           cache: "pnpm"
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 9 # match your local version
-          run_install: false
 
       - name: Install swag
         run: go install github.com/swaggo/swag/cmd/swag@latest
