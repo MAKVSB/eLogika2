@@ -52,7 +52,7 @@ func RemoveCourseUser(app *app.App, c *gin.Context, userData authdtos.LoggedUser
 	// TODO validate from here
 
 	// If not admin, garant, or tutor
-	if userRole != enums.CourseUserRoleAdmin {
+	if userRole != enums.CourseUserRoleAdmin && userRole != enums.CourseUserRoleGarant {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",

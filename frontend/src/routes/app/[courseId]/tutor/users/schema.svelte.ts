@@ -97,7 +97,9 @@ export const columns: ColDef<CourseUserDTO>[] = $state([
 				id: row.original.id,
 				meta: column.columnDef.meta,
 				roles: row.original.roles,
-				showButtons: GlobalState.activeRole == CourseUserRoleEnum.ADMIN
+				showButtons:
+					GlobalState.activeRole == CourseUserRoleEnum.ADMIN ||
+					GlobalState.activeRole == CourseUserRoleEnum.GARANT
 			});
 		},
 		id: 'roles',

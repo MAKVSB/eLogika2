@@ -111,7 +111,7 @@
 <div class="flex flex-row justify-between">
 	<h1 class="mb-8 text-2xl">{m.menu_tutor_users()}</h1>
 	<div>
-		{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN}
+		{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN || GlobalState.activeRole == CourseUserRoleEnum.GARANT}
 			<Dialog.Root bind:open={dialogOpen}>
 				<Dialog.Trigger class={buttonVariants()}>
 					{m.course_user_add()}
