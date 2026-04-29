@@ -74,8 +74,12 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: |
+          npm install -g @posthog/cli
+          posthog-cli login
           pnpm install --frozen-lockfile
           pnpm build
+          posthog-cli sourcemap inject --directory ./build
+          posthog-cli sourcemap upload --directory ./build --release-name eLogika2 --delete-after
 
       - name: Move and package artifacts
         run: |

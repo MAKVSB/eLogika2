@@ -57,7 +57,7 @@
 		<h1 class="text-2xl">{m.term_signed_students()}</h1>
 		<div class="flex gap-2"></div>
 	</div>
-	<div class="flex flex-row justify-between">
+	<div class="flex flex-col-reverse justify-between lg:flex-row">
 		<div class="flex flex-col gap-4">
 			<Form.Checkbox
 				title={m.terms_show_history()}

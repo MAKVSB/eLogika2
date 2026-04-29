@@ -9,6 +9,7 @@ import { API } from '$lib/services/api.svelte';
 import { localStore } from './localstore.svelte';
 import { goto } from '$app/navigation';
 import { base } from '$app/paths';
+import posthog from 'posthog-js';
 
 class GlobalState {
 	private _accessToken = localStore<string | null>('access_token', null);
@@ -24,12 +25,15 @@ class GlobalState {
 				user: LoggedUserDTO;
 			}>(val);
 
+			posthog.identify(userData.user.email);
+
 			if (userData.exp < Date.now() / 1000) {
 				API.refreshAccessToken();
 			} else {
 				this.loggedUser = userData.user;
 			}
 		} else {
+			posthog.identify('anonymous');
 			this.loggedUser = null;
 			console.log('Transfering 1');
 			goto(base + '/login');
