@@ -53,7 +53,7 @@
 				noCourse: true
 			},
 			{
-				name: m.menu_tutor(),
+				name: m.menu_course(),
 				type: MenuTreeType.CATEGORY,
 				items: [
 					{
@@ -64,7 +64,8 @@
 					{
 						title: m.menu_tutor_courseitems(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/courseitems`,
-						icon: GalleryVerticalEndIcon
+						icon: GalleryVerticalEndIcon,
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
 					},
 					{
 						title: m.menu_tutor_classes(),
@@ -79,24 +80,28 @@
 					{
 						title: m.menu_tutor_questions(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/questions/`,
-						icon: QuestionIcon
+						icon: QuestionIcon,
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
 					},
 					{
 						title: m.menu_tutor_chapters(),
 						url:
 							base +
 							`/app/${GlobalState.activeCourse?.id}/tutor/chapters/${GlobalState.activeCourse?.chapterId}`,
-						icon: AudioWaveformIcon //TODO
+						icon: AudioWaveformIcon, //TODO
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
 					},
 					{
 						title: m.menu_tutor_categories(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/categories/`,
-						icon: TagsIcon
+						icon: TagsIcon,
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
 					},
 					{
 						title: m.menu_tutor_templates(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/templates`,
-						icon: TemplateIcon
+						icon: TemplateIcon,
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
 					},
 					{
 						title: m.menu_tutor_bonus(),
@@ -107,12 +112,14 @@
 					{
 						title: m.menu_tutor_announcements(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/announcements`,
-						icon: GalleryVerticalEndIcon
+						icon: GalleryVerticalEndIcon,
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
 					},
 					{
 						title: m.menu_tutor_emails(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/emails`,
-						icon: MailOpenIcon
+						icon: MailOpenIcon,
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
 					}
 					// {
 					// 	title: m.menu_tutor_consultation(),
@@ -120,7 +127,11 @@
 					// 	icon: CalendarIcon
 					// }
 				],
-				requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
+				requiredRoles: [
+					CourseUserRoleEnum.GARANT,
+					CourseUserRoleEnum.TUTOR,
+					CourseUserRoleEnum.ADMIN
+				]
 			},
 			{
 				type: MenuTreeType.CATEGORY,

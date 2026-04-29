@@ -11,11 +11,9 @@
 	import {
 		type EmailGetRecipientsRequest,
 		type EmailGetRecipientsResponse,
-		type EmailRecipientDTO,
-		type EmailRetryResponse
+		type EmailRecipientDTO
 	} from '$lib/api_types';
 	import { API } from '$lib/services/api.svelte';
-	import { toast } from 'svelte-sonner';
 	import Recipient from './Recipient.svelte';
 
 	let {

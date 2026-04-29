@@ -121,7 +121,8 @@ export const columns: ColDef<CourseUserDTO>[] = $state([
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
+				login: row.original.username
 			});
 		},
 		enableHiding: false,

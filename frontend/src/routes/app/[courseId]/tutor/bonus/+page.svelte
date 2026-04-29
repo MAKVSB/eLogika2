@@ -250,7 +250,7 @@
 	<Pageloader></Pageloader>
 {:then}
 	<div class="flex flex-row justify-between">
-		<h1 class="mb-8 text-2xl">Bonus points automatic assignment:</h1>
+		<h1 class="mb-8 text-2xl">{m.autobonus_point_title()}:</h1>
 	</div>
 
 	<Form.Root
@@ -264,10 +264,11 @@
 			title={m.bonus_items_select()}
 			id="courseItemSelect"
 			name="courseItemSelect"
+			classInner="w-full"
 			{options}
 			bind:value={courseItemsForm.fields.courseItemIds as unknown[] as string[]}
 			error={courseItemsForm.errors.courseItemIds}
-			placeholder="Select course items in order of preference"
+			placeholder={m.bonus_items_select_placeholder()}
 			disabled={!canSelectItems}
 		></Form.MultiSelect>
 	</Form.Root>

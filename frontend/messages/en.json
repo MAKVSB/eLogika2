@@ -901,7 +901,7 @@
 	"email_modal_search": "Search",
 	"email_modal_add": "Add",
 	"email_modal_add_close": "Add and close",
-	"class_btn_contant": "Contact",
+	"class_btn_contant": "Write a message",
 	"email_recipients": "Recipients",
 	"email_status_enum": [
 		{
@@ -1014,7 +1014,7 @@
 	"management_chapter": "Chapter management",
 	"management_category": "Category management",
 	"management_courseitem": "Course item management",
-	"management_emailmessage": "Email management",
+	"management_emailmessage": "Email messages",
 	"course_add": "Add course",
 	"management_user": "User management",
 	"management_test": "Generated tests management",
@@ -1044,5 +1044,11 @@
 	"maintenance_update_button": "Update System",
 	"difficulty": "Difficulty",
 	"terms_show_history": "Show history",
-	"menu_usermanual": "User manual"
+	"menu_usermanual": "User manual",
+	"autobonus_point_title": "Bonus points automatic assignment",
+	"announcements": "Announcements",
+	"menu_course": "Course",
+	"question_select_chapter": "Select chapter",
+	"question_select_category": "Select category",
+	"bonus_items_select_placeholder": "Select course items in order of preference"
 }

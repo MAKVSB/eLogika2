@@ -23,14 +23,14 @@ type Notification struct {
 	State enums.NotificationQueueStatusEnum `gorm:"default:PENDING;index"`
 }
 
-func CreateNotification[T any](userID uint, eventType enums.NotificationEventEnum, data T) (*Notification, error) {
+func CreateNotification[T any](recipientID uint, eventType enums.NotificationEventEnum, data T) (*Notification, error) {
 	raw, err := json.Marshal(data)
 	if err != nil {
 		return nil, err
 	}
 
 	return &Notification{
-		UserID: userID,
+		UserID: recipientID,
 		Type:   eventType,
 		Data:   raw,
 		State:  enums.NotificationQueueStatusPending,

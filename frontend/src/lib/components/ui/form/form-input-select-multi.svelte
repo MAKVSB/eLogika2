@@ -6,6 +6,7 @@
 	import type { ErrorObject, SelectOption, SelectOptions } from './types';
 	import Loader from '../loader/loader.svelte';
 	import { Button } from '../button';
+	import { cn } from '$lib/utils.js';
 
 	let {
 		ref = $bindable(null),
@@ -19,6 +20,7 @@
 		options = $bindable([]),
 		error = $bindable(''),
 		class: className,
+		classInner,
 		onchange,
 		loading = false,
 		disabled = false,
@@ -26,6 +28,7 @@
 	}: {
 		title?: string;
 		name: string;
+		classInner: string;
 		id: string;
 		value: string[];
 		placeholder?: string;
@@ -90,7 +93,7 @@
 		<Label for={id}>{title} {required ? '*' : ''}</Label>
 	{/if}
 	<Select.Root type="multiple" bind:value {required} {disabled} {...restProps}>
-		<Select.Trigger {id} class="data-[size=default]:h-fit {wide ? "w-full" : ""}">
+		<Select.Trigger {id} class={cn("data-[size=default]:h-fit", wide ? "w-full" : "", classInner)}>
 			{#if loading}
 				<Loader class="mx-auto"></Loader>
 			{:else}

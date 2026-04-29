@@ -116,13 +116,13 @@
 	}
 </script>
 
-<div class="flex flex-col gap-4 p-2 my-4">
+<div class="my-4 flex flex-col gap-4 p-2">
 	<div class="grid grid-cols-12 gap-4">
 		<Form.SingleSelect
 			title={m.question_grouping_chapter()}
 			name="chapter"
 			id="chapter"
-			placeholder="Select chapter"
+			placeholder={m.question_select_chapter()}
 			class="col-span-12 sm:col-span-6"
 			bind:value={form.fields.chapterId}
 			options={chapters}
@@ -133,7 +133,7 @@
 			title={m.question_grouping_category()}
 			name="category"
 			id="category"
-			placeholder="Select category"
+			placeholder={m.question_select_category()}
 			class="col-span-12 sm:col-span-6"
 			nullable={true}
 			bind:value={form.fields.categoryId}
@@ -145,7 +145,7 @@
 
 		<h1 class="col-span-12 text-xl">{m.question_grouping_steps()}</h1>
 		{#if category?.steps}
-			<ul class="flex flex-col w-full col-span-12 gap-2">
+			<ul class="col-span-12 flex w-full flex-col gap-2">
 				{#each category.steps as step}
 					{#key changeCounter}
 						<li class="flex gap-4">

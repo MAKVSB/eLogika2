@@ -769,7 +769,7 @@
 	"export_rounding": "Zaokrouhlování",
 	"export_sum_points": "Sečíst položky",
 	"export_items_select": "Položky",
-	"announcement_add": "Přidat uporoznění",
+	"announcement_add": "Přidat upozornění",
 	"announcement_title": "Titulek",
 	"announcement_color": "Barva",
 	"course": "Kurz",
@@ -913,7 +913,7 @@
 	],
 	"menu_tutor_emails": "Emailové zprávy",
 	"menu_tutor_maintenance": "Údržba systému",
-	"class_btn_contant": "Kontaktovat",
+	"class_btn_contant": "Napsat zprávu",
 	"test_started_at": "Spuštěno v",
 	"email_send": "Napsat zprávu",
 	"email_subject": "Předmět",
@@ -1006,7 +1006,9 @@
 	"toast_success_studentadded": "Student přidán",
 	"management_questions": [
 		{
-			"declarations": [],
+			"declarations": [
+				"input single"
+			],
 			"selectors": [
 				"single"
 			],
@@ -1018,7 +1020,9 @@
 	],
 	"management_template": [
 		{
-			"declarations": [],
+			"declarations": [
+				"input single"
+			],
 			"selectors": [
 				"single"
 			],
@@ -1030,7 +1034,9 @@
 	],
 	"management_course": [
 		{
-			"declarations": [],
+			"declarations": [
+				"input single"
+			],
 			"selectors": [
 				"single"
 			],
@@ -1042,7 +1048,9 @@
 	],
 	"management_term": [
 		{
-			"declarations": [],
+			"declarations": [
+				"input single"
+			],
 			"selectors": [
 				"single"
 			],
@@ -1054,7 +1062,9 @@
 	],
 	"management_class": [
 		{
-			"declarations": [],
+			"declarations": [
+				"input single"
+			],
 			"selectors": [
 				"single"
 			],
@@ -1066,7 +1076,9 @@
 	],
 	"management_chapter": [
 		{
-			"declarations": [],
+			"declarations": [
+				"input single"
+			],
 			"selectors": [
 				"single"
 			],
@@ -1078,7 +1090,9 @@
 	],
 	"management_category": [
 		{
-			"declarations": [],
+			"declarations": [
+				"input single"
+			],
 			"selectors": [
 				"single"
 			],
@@ -1090,7 +1104,9 @@
 	],
 	"management_courseitem": [
 		{
-			"declarations": [],
+			"declarations": [
+				"input single"
+			],
 			"selectors": [
 				"single"
 			],
@@ -1102,20 +1118,24 @@
 	],
 	"management_emailmessage": [
 		{
-			"declarations": [],
+			"declarations": [
+				"input single"
+			],
 			"selectors": [
 				"single"
 			],
 			"match": {
 				"single=true": "Správa emailu",
-				"single=*": "Správa emailů"
+				"single=*": "Správa emailových zpráv"
 			}
 		}
 	],
 	"course_add": "Přidat kurz",
 	"management_user": [
 		{
-			"declarations": [],
+			"declarations": [
+				"input single"
+			],
 			"selectors": [
 				"single"
 			],
@@ -1127,7 +1147,9 @@
 	],
 	"management_test": [
 		{
-			"declarations": [],
+			"declarations": [
+				"input single"
+			],
 			"selectors": [
 				"single"
 			],
@@ -1139,7 +1161,9 @@
 	],
 	"management_testinstance": [
 		{
-			"declarations": [],
+			"declarations": [
+				"input single"
+			],
 			"selectors": [
 				"single"
 			],
@@ -1173,5 +1197,11 @@
 	"maintenance_update_button": "Aktualizovat systém",
 	"difficulty": "Obtížnost",
 	"terms_show_history": "Zobrazit historii přihlašování",
-	"menu_usermanual": "Uživatelský manuál"
+	"menu_usermanual": "Uživatelský manuál",
+	"autobonus_point_title": "Rozdělení bonusových bodů",
+	"announcements": "Upozornění",
+	"menu_course": "Kurz",
+	"question_select_chapter": "Vybrerte kapitolu",
+	"question_select_category": "Vyberte kategorii",
+	"bonus_items_select_placeholder": "Vyberte studijní požadavky v pořadí preference"
 }

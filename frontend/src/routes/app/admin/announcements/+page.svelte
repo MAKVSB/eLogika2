@@ -61,7 +61,7 @@
 
 <div class="flex flex-col gap-8">
 	<div class="flex flex-row justify-between">
-		<h1 class="text-2xl">Announcements</h1>
+		<h1 class="text-2xl">{m.announcements()}</h1>
 		<Button href="{base}/app/{page.params.courseId}/tutor/announcements/0">
 			{m.announcement_add()}
 		</Button>
