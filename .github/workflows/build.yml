@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: "24" # or the version you use
           cache: "pnpm"
-          cache-dependency-path: "frontend/package-lock.json"
+          cache-dependency-path: "frontend/package-lock.yaml"
 
       - name: Install swag
         run: go install github.com/swaggo/swag/cmd/swag@latest
