@@ -74,11 +74,17 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: |
-          npm install -g @posthog/cli
           pnpm install --frozen-lockfile
           pnpm build
-          posthog-cli sourcemap inject --directory ./build
-          posthog-cli sourcemap upload --directory ./build --release-name eLogika2 --delete-after
+
+      # Inject and upload source maps using the PostHog action
+      - name: Inject & upload source maps to PostHog
+        uses: PostHog/upload-source-maps@v2
+        with:
+          directory: frontend/build
+          project-id: ${{ secrets.POSTHOG_PROJECT_ID }}
+          api-key: ${{ secrets.POSTHOG_CLI_API_KEY }}
+          host: https://eu.posthog.com
 
       - name: Move and package artifacts
         run: |
