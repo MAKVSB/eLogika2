@@ -77,22 +77,6 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
 
-      - name: Debug Secret Visibility
-        run: |
-          if [ -z "${{ secrets.POSTHOG_CLI_API_KEY }}" ]; then
-            echo "❌ POSTHOG_CLI_API_KEY is EMPTY"
-          else
-            echo "✅ POSTHOG_CLI_API_KEY is set (Length: ${#SECRET_VAL})"
-          fi
-          
-          if [ -z "${{ secrets.POSTHOG_CLI_PROJECT_ID }}" ]; then
-            echo "❌ POSTHOG_CLI_PROJECT_ID is EMPTY"
-          else
-            echo "✅ POSTHOG_CLI_PROJECT_ID is set"
-          fi
-        env:
-          SECRET_VAL: ${{ secrets.POSTHOG_CLI_API_KEY }}
-
       # Inject and upload source maps using the PostHog action
       - name: Inject & upload source maps to PostHog
         uses: PostHog/upload-source-maps@v2.0.0
@@ -116,8 +100,8 @@ jobs:
         with:
           name: elogika2-back
           path: |
-            elogika2-migrator.exe
-            elogika2.exe
+            dist/elogika2-migrator.exe
+            dist/elogika2.exe
       - name: Upload frontend artifacts
         uses: actions/upload-artifact@v4
         with:
