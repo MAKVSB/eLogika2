@@ -73,9 +73,25 @@ jobs:
       # Frontend build
       - name: Build frontend
         working-directory: frontend
-        run: |
+        run: | 
           pnpm install --frozen-lockfile
           pnpm build
+
+      - name: Debug Secret Visibility
+        run: |
+          if [ -z "${{ secrets.POSTHOG_CLI_API_KEY }}" ]; then
+            echo "❌ POSTHOG_CLI_API_KEY is EMPTY"
+          else
+            echo "✅ POSTHOG_CLI_API_KEY is set (Length: ${#SECRET_VAL})"
+          fi
+          
+          if [ -z "${{ secrets.POSTHOG_CLI_PROJECT_ID }}" ]; then
+            echo "❌ POSTHOG_CLI_PROJECT_ID is EMPTY"
+          else
+            echo "✅ POSTHOG_CLI_PROJECT_ID is set"
+          fi
+        env:
+          SECRET_VAL: ${{ secrets.POSTHOG_CLI_API_KEY }}
 
       # Inject and upload source maps using the PostHog action
       - name: Inject & upload source maps to PostHog
