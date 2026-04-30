@@ -24,5 +24,5 @@
 	<h1 class="mb-8 text-2xl">{m.title_test_review()}</h1>
 </div>
 {#if !loading && instanceData}
-	<InstanceEditor {instanceData} editable={false} courseId={page.params.courseId}></InstanceEditor>
+	<InstanceEditor {instanceData} editable={false}></InstanceEditor>
 {/if}

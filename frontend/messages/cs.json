@@ -1209,5 +1209,6 @@
 	"question_version_select": "Vybrat verzi",
 	"current": "Aktuální",
 	"template_block_count_set": "Nastavit",
-	"question_warning_archive_version": "Upravujete achvivní verzi otázky."
+	"question_warning_archive_version": "Upravujete achvivní verzi otázky.",
+	"class_import_btn": "Importovat třídy"
 }

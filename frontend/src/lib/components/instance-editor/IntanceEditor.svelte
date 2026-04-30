@@ -26,12 +26,10 @@
 
 	let {
 		instanceData,
-		editable,
-		courseId
+		editable
 	}: {
 		instanceData: TestInstanceDTO;
 		editable: boolean;
-		courseId: string;
 	} = $props();
 
 	async function handleSubmitCutomValidation() {
@@ -228,7 +226,7 @@
 					{question}
 					{showCorrect}
 					{editable}
-					{courseId}
+					courseId={String(instanceData.courseId)}
 					filesToken={instanceData.filesToken}
 				></QuestionDetail>
 			{/each}

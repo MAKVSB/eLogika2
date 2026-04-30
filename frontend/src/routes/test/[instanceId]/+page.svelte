@@ -363,7 +363,8 @@
 											<div class="border p-4">
 												<TiptapRenderer
 													jsonContent={selectedQuestion.content!}
-													intent={FileIntentEnum.QUESTION}
+													courseId={instanceData.courseId}
+													filesToken={instanceData.filesToken}
 												></TiptapRenderer>
 											</div>
 										</div>
@@ -395,7 +396,8 @@
 																	{#if answer.content}
 																		<TiptapRenderer
 																			jsonContent={answer.content}
-																			intent={FileIntentEnum.QUESTION}
+																			courseId={instanceData.courseId}
+																			filesToken={instanceData.filesToken}
 																		></TiptapRenderer>
 																	{/if}
 																</Table.Cell>
@@ -414,8 +416,9 @@
 															});
 														}}
 														courseId="0"
-														fileUploadIntent={FileIntentEnum.QUESTIONANSWER}
-														fileUploadResourceId={instanceData.id}
+														filesToken=""
+														enableFileUpload={false}
+														enableFileLink={false}
 													></Tiptap>
 												{/key}
 											{/if}

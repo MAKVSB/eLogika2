@@ -8,7 +8,8 @@ import (
 )
 
 type TestInstanceDTO struct {
-	ID uint `json:"id"`
+	ID       uint `json:"id"`
+	CourseID uint `json:"courseId"`
 
 	State     enums.TestInstanceStateEnum `json:"state"`
 	StartedAt *time.Time                  `json:"startedAt,omitempty"`
@@ -72,6 +73,7 @@ func (m TestInstanceDTO) From(
 
 	dto := TestInstanceDTO{
 		ID:            d.ID,
+		CourseID:      d.Test.CourseID,
 		State:         d.State,
 		StartedAt:     d.StartedAt,
 		EndedAt:       d.EndedAt,
