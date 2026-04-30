@@ -122,7 +122,7 @@ func QuestionInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 		}
 
 		// sync answers
-		err = app.QuestionSrv.SyncAnswers(tx, userData.ID, question, reqData.Answers)
+		err = app.QuestionSrv.SyncAnswers(tx, userData.ID, question, reqData.Answers, true)
 		if err != nil {
 			return err
 		}
@@ -134,7 +134,7 @@ func QuestionInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 		return err
 	}
 
-	question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, newQuestionId, userData.ID, userRole, nil, true, nil)
+	question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, newQuestionId, userData.ID, userRole, nil, true, nil, false, false)
 	if err != nil {
 		return err
 	}

@@ -42,7 +42,7 @@ func QuestionGetByID(app *app.App, c *gin.Context, userData authdtos.LoggedUserD
 
 	// TODO validate from here
 
-	question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, nil)
+	question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, nil, true, true)
 	if err != nil {
 		return err
 	}

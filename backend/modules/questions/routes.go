@@ -18,4 +18,7 @@ func RegisterRoutes(app *app.App, rg *gin.RouterGroup) {
 	rg.POST("courses/:courseId/questions/:questionId/check", app.WithUserDataRole(handlers.Check))
 	rg.DELETE("courses/:courseId/questions/:questionId/check", app.WithUserDataRole(handlers.Uncheck))
 	rg.PATCH("courses/:courseId/questions/:questionId/toggleActive", app.WithUserDataRole(handlers.QuestionToggleActive))
+
+	// Version change
+	rg.PATCH("courses/:courseId/questions/:questionId/selectversion", app.WithUserDataRole(handlers.SelectVersion))
 }

@@ -79,7 +79,7 @@ func QuestionUpdate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 	}
 
 	// Fetch updated data
-	question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, newId, userData.ID, userRole, nil, true, nil)
+	question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, newId, userData.ID, userRole, nil, true, nil, true, false)
 	if err != nil {
 		return err
 	}
@@ -105,7 +105,7 @@ func asNewVersion(app *app.App, userData authdtos.LoggedUserDTO, reqData *Questi
 	var newQuestionId uint
 	err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 		// Get question
-		question, err := app.QuestionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, &reqData.Version)
+		question, err := app.QuestionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, &reqData.Version, true, false)
 		if err != nil {
 			return err
 		}
@@ -115,7 +115,7 @@ func asNewVersion(app *app.App, userData authdtos.LoggedUserDTO, reqData *Questi
 			return err
 		}
 
-		newQuestion := models.Question{
+		newQuestion := &models.Question{
 			ID:                 0,
 			Version:            maxVersion + 1,
 			Title:              reqData.Title,
@@ -183,15 +183,16 @@ func asNewVersion(app *app.App, userData authdtos.LoggedUserDTO, reqData *Questi
 				Details: err.Error(),
 			}
 		}
+		newQuestion.CourseLink = new_course_question
 
 		// Sync steps
-		question, err = app.QuestionRepo.SyncSteps(tx, question, reqData.CategoryID, reqData.Steps)
+		question, err = app.QuestionRepo.SyncSteps(tx, newQuestion, reqData.CategoryID, reqData.Steps)
 		if err != nil {
 			return err
 		}
 
 		// sync answers
-		err = app.QuestionSrv.SyncAnswers(tx, userData.ID, question, reqData.Answers)
+		err = app.QuestionSrv.SyncAnswers(tx, userData.ID, newQuestion, reqData.Answers, true)
 		if err != nil {
 			return err
 		}
@@ -208,7 +209,7 @@ func asNewVersion(app *app.App, userData authdtos.LoggedUserDTO, reqData *Questi
 func updateExisting(app *app.App, userData authdtos.LoggedUserDTO, reqData *QuestionUpdateRequest, params *QuestionUpdateParams, userRole enums.CourseUserRoleEnum) (uint, *common.ErrorResponse) {
 	return params.QuestionID, utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 		// Get question
-		question, err := app.QuestionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, &reqData.Version)
+		question, err := app.QuestionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, &reqData.Version, true, false)
 		if err != nil {
 			return err
 		}
@@ -261,7 +262,7 @@ func updateExisting(app *app.App, userData authdtos.LoggedUserDTO, reqData *Ques
 		}
 
 		// sync answers
-		err = app.QuestionSrv.SyncAnswers(tx, userData.ID, question, reqData.Answers)
+		err = app.QuestionSrv.SyncAnswers(tx, userData.ID, question, reqData.Answers, false)
 		if err != nil {
 			return err
 		}

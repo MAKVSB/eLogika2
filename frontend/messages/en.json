@@ -1050,5 +1050,11 @@
 	"menu_course": "Course",
 	"question_select_chapter": "Select chapter",
 	"question_select_category": "Select category",
-	"bonus_items_select_placeholder": "Select course items in order of preference"
+	"bonus_items_select_placeholder": "Select course items in order of preference",
+	"question_tab_versions": "Versions",
+	"question_modified_at": "Modified at",
+	"question_version_select": "Select version",
+	"current": "Current",
+	"template_block_count_set": "Set",
+	"question_warning_archive_version": "You are editing archive version of question."
 }

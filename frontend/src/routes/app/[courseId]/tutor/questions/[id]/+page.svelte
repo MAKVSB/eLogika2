@@ -24,9 +24,10 @@
 	import TabAnswer from './TabAnswer.svelte';
 	import TabSteps from './TabSteps.svelte';
 	import TabQuestion from './TabQuestion.svelte';
-	import { QuestionInsertRequestSchema } from '$lib/schemas';
+	import { QuestionUpdateRequestSchema } from '$lib/schemas';
 	import { displayUserName } from '$lib/utils';
 	import TabPreview from './TabPreview.svelte';
+	import TabVersions from './TabVersions/TabVersions.svelte';
 
 	let courseId = $derived<string>(page.params.courseId);
 	let { data } = $props();
@@ -47,7 +48,11 @@
 		}
 	});
 
-	const defaultFormData: QuestionInsertRequest = {
+	let versions: any[] = $state([]);
+	let isArchiveVersion: boolean = $state(false);
+	let checkedBy = $state<QuestionCheckedByDTO[]>([]);
+
+	const defaultFormData: QuestionUpdateRequest = {
 		title: '',
 		content: TipTapDefaultContent,
 		timeToRead: 30,
@@ -59,15 +64,24 @@
 		chapterId: 0,
 		categoryId: 0,
 		steps: [],
-		answers: []
+		answers: [],
+		version: 1,
+		asNewVersion: false
 	};
-	let form = $state(Form.createForm(QuestionInsertRequestSchema, defaultFormData));
+	let form = $state(Form.createForm(QuestionUpdateRequestSchema, defaultFormData));
 
 	function setResult(
 		res: QuestionGetByIdResponse | QuestionInsertResponse | QuestionUpdateResponse
 	) {
-		form.fields = res.data;
+		form.fields = {
+			...res.data,
+			asNewVersion: false
+		};
+		versions = res.data.versions;
+		isArchiveVersion = res.data.isArchiveVersion;
+		checkedBy = res.data.checkedBy;
 		isLoaded = true;
+
 		goto(String(res.data.id), {
 			replaceState: true
 		});
@@ -118,7 +132,7 @@
 				}
 			)
 				.then((res) => {
-					form.fields.checkedBy = res.checkedBy;
+					checkedBy = res.checkedBy;
 					toast.success(m.toast_success_saved());
 				})
 				.catch(() => {});
@@ -135,6 +149,7 @@
 		text={data.creating ? m.create() : m.question_btn_save_newversion()}
 		textSubmiting={data.creating ? m.create_progress() : m.save_progress()}
 		data-new-version
+		isSubmitting={form.isSubmitting}
 	></Form.Button>
 	{#if !data.creating}
 		<Form.Button
@@ -142,7 +157,7 @@
 			text={m.question_btn_save()}
 			textSubmiting={m.save_progress()}
 		></Form.Button>
-		{#if form.fields.checkedBy.find((user: QuestionCheckedByDTO) => user.id == GlobalState.loggedUser?.id)}
+		{#if checkedBy.find((user: QuestionCheckedByDTO) => user.id == GlobalState.loggedUser?.id)}
 			<Button variant="destructive" onclick={() => toggleCheck(false)}
 				>{m.question_check_action_uncheck()}</Button
 			>
@@ -166,6 +181,11 @@
 				</b>
 			</h1>
 		</div>
+		{#if isArchiveVersion}
+			<div class="dark:bg-red-90 w-full rounded-xl bg-red-500 p-4">
+				{m.question_warning_archive_version()}
+			</div>
+		{/if}
 		<Form.Root
 			bind:form
 			onsubmit={handleSubmit}
@@ -178,6 +198,7 @@
 					<Tabs.Trigger value="question">{m.question_tab_main()}</Tabs.Trigger>
 					<Tabs.Trigger value="answers">{m.question_tab_answers()}</Tabs.Trigger>
 					<Tabs.Trigger value="steps">{m.question_tab_steps()}</Tabs.Trigger>
+					<Tabs.Trigger value="versions">{m.question_tab_versions()}</Tabs.Trigger>
 					<Tabs.Trigger value="preview">{m.question_tab_preview()}</Tabs.Trigger>
 				</Tabs.List>
 				<Tabs.Content value="question">
@@ -190,6 +211,9 @@
 				<Tabs.Content value="steps">
 					<TabSteps bind:form {courseId}></TabSteps>
 				</Tabs.Content>
+				<Tabs.Content value="versions">
+					<TabVersions bind:versions bind:isArchiveVersion></TabVersions>
+				</Tabs.Content>
 				<Tabs.Content value="preview">
 					<TabPreview
 						question={form.fields}
@@ -201,6 +225,7 @@
 					<Tabs.Trigger direction="up" value="question">{m.question_tab_main()}</Tabs.Trigger>
 					<Tabs.Trigger direction="up" value="answers">{m.question_tab_answers()}</Tabs.Trigger>
 					<Tabs.Trigger direction="up" value="steps">{m.question_tab_steps()}</Tabs.Trigger>
+					<Tabs.Trigger direction="up" value="versions">{m.question_tab_versions()}</Tabs.Trigger>
 					<Tabs.Trigger direction="up" value="preview">{m.question_tab_preview()}</Tabs.Trigger>
 				</Tabs.List>
 			</Tabs.Root>
@@ -210,7 +235,7 @@
 			{#if staticResourceData?.data.id}
 				<div class="my-4 flex grow gap-4 rounded-md border p-4">
 					{m.question_check_checkedby()}:
-					{#each form.fields.checkedBy as user, index}
+					{#each checkedBy as user, index}
 						{printUserName(user, staticResourceData?.data.checkedBy.length - 1 == index)}
 					{/each}
 				</div>

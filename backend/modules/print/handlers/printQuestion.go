@@ -52,7 +52,7 @@ func PrintQuestion(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 				Preload("CourseLink.Category").
 				Preload("Answers")
 		}
-		question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, *params.QuestionID, userData.ID, userRole, &modifier, true, nil)
+		question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, *params.QuestionID, userData.ID, userRole, &modifier, true, nil, false, false)
 		if err != nil {
 			return err
 		}

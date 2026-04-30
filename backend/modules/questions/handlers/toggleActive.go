@@ -51,7 +51,7 @@ func QuestionToggleActive(app *app.App, c *gin.Context, userData authdtos.Logged
 	// TODO validate from here
 
 	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		question, err := app.QuestionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, false, nil)
+		question, err := app.QuestionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, false, nil, false, false)
 		if err != nil {
 			return err
 		}
@@ -74,7 +74,7 @@ func QuestionToggleActive(app *app.App, c *gin.Context, userData authdtos.Logged
 		return err
 	}
 
-	question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, params.QuestionID, userData.ID, userRole, nil, false, nil)
+	question, err := app.QuestionSrv.GetQuestionByID(initializers.DB, params.CourseID, params.QuestionID, userData.ID, userRole, nil, false, nil, false, false)
 	if err != nil {
 		return err
 	}

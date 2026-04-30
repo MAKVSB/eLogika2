@@ -1203,5 +1203,11 @@
 	"menu_course": "Kurz",
 	"question_select_chapter": "Vybrerte kapitolu",
 	"question_select_category": "Vyberte kategorii",
-	"bonus_items_select_placeholder": "Vyberte studijní požadavky v pořadí preference"
+	"bonus_items_select_placeholder": "Vyberte studijní požadavky v pořadí preference",
+	"question_tab_versions": "Verze",
+	"question_modified_at": "Upraveno",
+	"question_version_select": "Vybrat verzi",
+	"current": "Aktuální",
+	"template_block_count_set": "Nastavit",
+	"question_warning_archive_version": "Upravujete achvivní verzi otázky."
 }

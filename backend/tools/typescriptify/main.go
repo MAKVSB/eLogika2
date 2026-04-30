@@ -65,6 +65,7 @@ func main() {
 		Add(questionHandlers.QuestionToggleActiveResponse{}).
 		Add(questionHandlers.QuestionCheckResponse{}).
 		Add(questionHandlers.QuestionGetByIdResponse{}).
+		Add(questionHandlers.QuestionSelectVersionResponse{}).
 		Add(authHandlers.LogoutResponse{}).
 		Add(authHandlers.RefreshResponse{}).
 		Add(authDtos.LoggedUserDTO{}).

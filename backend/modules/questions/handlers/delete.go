@@ -47,7 +47,7 @@ func QuestionDelete(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 
 	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 		// Get question
-		question, err := app.QuestionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, nil)
+		question, err := app.QuestionSrv.GetQuestionByID(tx, params.CourseID, params.QuestionID, userData.ID, userRole, nil, true, nil, false, false)
 		if err != nil {
 			return err
 		}

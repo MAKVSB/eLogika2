@@ -3,6 +3,7 @@ package repositories
 import (
 	"strconv"
 
+	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 	"gorm.io/gorm"
@@ -17,7 +18,13 @@ type QuestionRepositoryI interface {
 		filters *(func(*gorm.DB) *gorm.DB),
 		full bool,
 		version *uint,
+		canUnlinked bool,
 	) (*models.Question, *common.ErrorResponse)
+	GetQuestionVersions(
+		dbRef *gorm.DB,
+		courseID uint,
+		questionGroupID uint,
+	) ([]*models.QuestionVersion, *common.ErrorResponse)
 	GetMaxVersion(
 		dbRef *gorm.DB,
 		questionGroupID uint,
@@ -60,9 +67,14 @@ func (r *questionRepository) GetQuestionByID(
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
 	version *uint,
+	canUnlinked bool,
 ) (*models.Question, *common.ErrorResponse) {
-	query := dbRef.
-		InnerJoins("CourseLink", dbRef.Where("CourseLink.course_id = ?", courseID))
+	query := dbRef
+
+	if canUnlinked {
+		query = query.Unscoped()
+	}
+	query = query.InnerJoins("CourseLink", dbRef.Where("CourseLink.course_id = ?", courseID))
 
 	if filters != nil {
 		query = (*filters)(query)
@@ -100,7 +112,37 @@ func (r *questionRepository) GetQuestionByID(
 		}
 	}
 
+	if canUnlinked && question.DeletedAt.Valid {
+		return nil, &common.ErrorResponse{
+			Code:    404,
+			Message: "Item not found",
+		}
+	}
+
 	return question, nil
+}
+
+func (r *questionRepository) GetQuestionVersions(
+	dbRef *gorm.DB,
+	courseID uint,
+	questionGroupID uint,
+) ([]*models.QuestionVersion, *common.ErrorResponse) {
+	query := dbRef.Unscoped().
+		InnerJoins("CourseLink", initializers.DB.Where("CourseLink.course_id = ?", courseID)).
+		InnerJoins("CreatedBy").
+		Where("question_group_id = ?", questionGroupID)
+
+	var versions []*models.QuestionVersion
+	if err := query.
+		Find(&versions).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    404,
+			Message: "Failed to fetch question",
+			Details: err.Error(),
+		}
+	}
+
+	return versions, nil
 }
 
 func (r *questionRepository) GetMaxVersion(

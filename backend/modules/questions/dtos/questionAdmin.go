@@ -25,6 +25,10 @@ type QuestionAdminDTO struct {
 	Answers    []QuestionAnswerAdminDTO `json:"answers"`
 	CheckedBy  []QuestionCheckedByDTO   `json:"checkedBy"`
 	FilesToken string                   `json:"filesToken"`
+
+	// Modifying old versions
+	IsArchiveVersion bool                 `json:"isArchiveVersion"`
+	Versions         []QuestionVersionDTO `json:"versions"`
 }
 
 func (m QuestionAdminDTO) From(d *models.Question, filesToken string) QuestionAdminDTO {
@@ -48,6 +52,11 @@ func (m QuestionAdminDTO) From(d *models.Question, filesToken string) QuestionAd
 		CheckedBy:  make([]QuestionCheckedByDTO, len(d.CheckedBy)),
 		Answers:    make([]QuestionAnswerAdminDTO, len(d.Answers)),
 		FilesToken: filesToken,
+
+		Versions: make([]QuestionVersionDTO, len(d.Versions)),
+
+		// Modifying old versions
+		IsArchiveVersion: d.CourseLink.DeletedAt.Valid,
 	}
 
 	for i, step := range d.CourseLink.Steps {
@@ -60,6 +69,10 @@ func (m QuestionAdminDTO) From(d *models.Question, filesToken string) QuestionAd
 
 	for i, answer := range d.Answers {
 		questionDTO.Answers[i] = QuestionAnswerAdminDTO{}.From(answer.Answer)
+	}
+
+	for i, version := range d.Versions {
+		questionDTO.Versions[i] = QuestionVersionDTO{}.From(version)
 	}
 
 	return questionDTO
