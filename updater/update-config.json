@@ -1,6 +1,6 @@
 {
   "github": {
-    "owner": "MAKVSB",
+    "owner": "VSB-SPELL",
     "repo": "eLogika2",
     "apiKey": ""
   },
@@ -8,10 +8,11 @@
     "name": "eLogika2"
   },
   "paths": {
-    "currentSymlink": "D:\\elogika2025\\current",
-    "versionFile": "D:\\elogika2\\current\\version.txt",
-    "installPath": "D:\\elogika2\\versions",
-    "publicAssets": "D:\\elogika2025\\public_assets",
-    "assetsBack": "D:\\elogika2025\\assets_back"
+    "rootFolder": "D:/elogika/2025",
+    "versionFile": "D:/eLogika/2025/current/version.txt",
+    "installPath": "D:/eLogika/2025/versions",
+    "currentSymlink": "D:/elogika/2025/current",
+    "publicAssets": "D:/elogika/2025/assets_front",
+    "assetsBack": "D:/elogika/2025/assets_back"
   }
 }

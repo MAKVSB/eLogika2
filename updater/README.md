@@ -1,6 +1,6 @@
 # eLogika2 Updater
 
-An automatic updater for eLogika2 application with self-update capability.
+An automatic updater for eLogika2 application.
 
 ## Configuration
 
@@ -9,13 +9,20 @@ Edit `config.json` to configure the updater:
 ```json
 {
   "github": {
-    "owner": "MAKVSB",
+    "owner": "VSB-SPELL",
     "repo": "eLogika2",
     "apiKey": ""
   },
+  "service": {
+    "name": "eLogika2"
+  },
   "paths": {
-    "versionFile": "D:/elogika2/current/version.txt",
-    "installPath": "D:/elogika2/versions"
+    "rootFolder": "D:/elogika/2025",
+    "versionFile": "D:/eLogika/2025/current/version.txt",
+    "installPath": "D:/eLogika/2025/versions",
+    "currentSymlink": "D:/elogika/2025/current",
+    "publicAssets": "D:/elogika/2025/assets_front",
+    "assetsBack": "D:/elogika/2025/assets_back"
   }
 }
 ```
@@ -25,14 +32,7 @@ Edit `config.json` to configure the updater:
 ### Standard Build
 
 ```bash
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o updater.exe
-```
-
-### Build with Version Information (requires windres)
-
-```bash
-windres -i versioninfo.rc -o versioninfo.syso
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui" -o updater.exe
+GOOS=windows GOARCH=amd64 go build -o updater.exe
 ```
 
 ## Windows Defender Exclusions
