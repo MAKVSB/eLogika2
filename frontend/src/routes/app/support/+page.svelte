@@ -3,7 +3,6 @@
 	import { columns, tableConfig } from './schema.svelte';
 	import { API } from '$lib/services/api.svelte';
 	import type { SupportTicketListItemDTO } from '$lib/api_types';
-	import { page } from '$app/state';
 	import { m } from '$lib/paraglide/messages';
 	import { invalidateAll } from '$app/navigation';
 	import { PressedKeys } from 'runed';
@@ -38,7 +37,7 @@
 							}
 						}
 						API.request<any, Blob>(
-							`/api/v2/courses/${page.params.courseId}/questions/${id}`,
+							`/api/v2/support/${id}`,
 							{
 								method: 'DELETE'
 							},

@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { page } from '$app/state';
-	import type { QuestionCheckedByDTO } from '$lib/api_types';
+	import { CourseUserRoleEnum } from '$lib/api_types';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import GlobalState from '$lib/shared.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -25,7 +24,9 @@
 	<Button variant="outline" class="relative" href="{base}/app/support/{id}">
 		<span>{m.view()}</span>
 	</Button>
-	<Button variant="destructive" class="relative" onclick={() => handleActionClick('delete')}>
-		<span>{m.delete()}</span>
-	</Button>
+	{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN}
+		<Button variant="destructive" class="relative" onclick={() => handleActionClick('delete')}>
+			<span>{m.delete()}</span>
+		</Button>
+	{/if}
 </div>
