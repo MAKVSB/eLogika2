@@ -10,7 +10,8 @@
 		type SupportTicketInsertResponse,
 		type SupportTicketGetByIdResponse,
 		type SupportTicketUpdateResponse,
-		type SupportTicketUpdateRequest
+		type SupportTicketUpdateRequest,
+		FileIntentEnum
 	} from '$lib/api_types';
 	import { TipTapDefaultContent } from '$lib/constants';
 	import { m } from '$lib/paraglide/messages';
@@ -146,6 +147,7 @@
 					disabled={!data.creating && !staticResourceData?.data.editable}
 					enableFileUpload
 					enableFileLink
+					fileUploadIntent={FileIntentEnum.SUPPORT}
 					filesToken={staticResourceData?.data.filesToken ?? ''}
 				></Form.Tiptap>
 			</div>

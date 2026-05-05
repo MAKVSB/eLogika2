@@ -89,10 +89,6 @@
 	{#if isLoading}
 		<Pageloader></Pageloader>
 	{:else}
-		<div class="flex flex-row justify-between">
-			<h1 class="text-2xl">Tests to be completed:</h1>
-		</div>
-
 		<div class="flex flex-col gap-4">
 			<h2 class="text-xl">{m.tests_running()}</h2>
 			<Table.Root>

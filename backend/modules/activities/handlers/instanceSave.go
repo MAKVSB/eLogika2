@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"strconv"
 	"time"
 
 	"elogika.vsb.cz/backend/app"
@@ -17,8 +18,10 @@ import (
 )
 
 type ActivityInstanceSaveRequest struct {
-	Points  *float64              `json:"points"`
-	Content *models.TipTapContent `json:"content"`
+	Points            *float64              `json:"points"`
+	Content           *models.TipTapContent `json:"content"`
+	BonusPoints       *float64              `json:"bonusPoints"`
+	BonusPointsReason *string               `json:"bonusPointsReason"`
 }
 
 type ActivityInstanceSaveResponse struct {
@@ -125,16 +128,30 @@ func elevatedSave(app *app.App, dbRef *gorm.DB, activityInstance *models.Activit
 	if *reqData.Points > float64(courseItem.PointsMax) {
 		return &common.ErrorResponse{
 			Code:    409,
-			Message: "Points cannot be larger than maxPoints",
+			Message: "Points cannot be larger than " + strconv.Itoa(int(courseItem.PointsMax)),
 			FormErrors: common.ErrorObject{
-				"points": "Points cannot be larger than maxPoints",
+				"points": "Points cannot be larger than " + strconv.Itoa(int(courseItem.PointsMax)),
 			},
 		}
 	}
 
-	if reqData.Points != nil {
+	if reqData.Points != nil && reqData.BonusPoints != nil && reqData.BonusPointsReason != nil {
+		if *reqData.Points+*reqData.BonusPoints > float64(courseItem.PointsMax) {
+			utils.DebugPrintJSON(activityInstance.Result.Points + activityInstance.Result.BonusPoints)
+			utils.DebugPrintJSON(float64(courseItem.PointsMax))
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to result for activity",
+				Details: "Points cannot be larger than maximum",
+			}
+		}
+
 		activityInstance.Result.Points = *reqData.Points
+		activityInstance.Result.BonusPoints = *reqData.BonusPoints
+		activityInstance.Result.BonusPointsReason = *reqData.BonusPointsReason
+		activityInstance.Result.PointsTotal = activityInstance.Result.Points + activityInstance.Result.BonusPoints
 		activityInstance.Result.UpdatedByID = &userId
+		activityInstance.Result.Final = true
 		if err := dbRef.Save(&activityInstance.Result).Error; err != nil {
 			return &common.ErrorResponse{
 				Code:    500,

@@ -16,7 +16,7 @@ import (
 
 // @Description Request to insert new support ticket
 type SupportTicketInsertRequest struct {
-	Name    string                `json:"name" binding:"required"`
+	Name    string                `json:"name" binding:"required" validate:"min=1,max=100"`
 	Content *models.TipTapContent `json:"content" binding:"required" ts_type:"JSONContent"`
 	Solved  bool                  `json:"solved"`
 	URL     string                `json:"url"`

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"elogika.vsb.cz/backend/models"
+	"elogika.vsb.cz/backend/modules/common/enums"
 )
 
 type StudentCourseItemResultDTO struct {
@@ -47,6 +48,11 @@ func (m StudentCourseItemResultDTO) From(d *models.CourseItemResult) StudentCour
 
 	if d.CourseItem.Parent != nil {
 		dto.CourseItemGroupName = d.CourseItem.Parent.Name
+	}
+
+	if d.TestInstance != nil && d.TestInstance.State == enums.TestInstanceStateActive {
+		dto.Points = 0
+		dto.TestInstanceID = nil
 	}
 
 	if d.UpdatedBy != nil {

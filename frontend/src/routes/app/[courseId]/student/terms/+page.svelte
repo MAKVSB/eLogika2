@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
-	import { API, ApiError } from '$lib/services/api.svelte';
+	import { onDestroy } from 'svelte';
+	import { API } from '$lib/services/api.svelte';
 	import { page } from '$app/state';
-	import { toast } from 'svelte-sonner';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 
 	import * as Table from '$lib/components/ui/table/index.js';
@@ -24,7 +23,7 @@
 	});
 
 	let autoUpdate = $state(false);
-	let autoUpdateInterval: number | undefined = $state();
+	let autoUpdateInterval: NodeJS.Timeout | undefined = $state();
 
 	$effect(() => {
 		if (autoUpdate && !autoUpdateInterval) {
@@ -116,12 +115,12 @@
 	</Table.Row>
 {/snippet}
 
-<div class="flex flex-col gap-8">
+<div class="flex flex-col">
 	{#if isLoading}
 		<Pageloader></Pageloader>
 	{:else}
 		<div class="flex flex-row justify-between">
-			<h1 class="mb-8 text-2xl">Termíny:</h1>
+			<h1 class="text-2xl">Termíny:</h1>
 		</div>
 
 		<div class="flex flex-col gap-4">

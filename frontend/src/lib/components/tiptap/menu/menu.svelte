@@ -16,6 +16,8 @@
 	import RedoIcon from '@lucide/svelte/icons/redo';
 	import BoldIcon from '@lucide/svelte/icons/bold';
 	import ItalicIcon from '@lucide/svelte/icons/italic';
+	import CodeIcon from '@lucide/svelte/icons/code';
+	import CodePenIcon from '@lucide/svelte/icons/code-xml';
 	import UnderlineIcon from '@lucide/svelte/icons/underline';
 	import H1Icon from '@lucide/svelte/icons/heading-1';
 	import H2Icon from '@lucide/svelte/icons/heading-2';
@@ -334,6 +336,82 @@
 		},
 		{
 			type: TiptapMenuItemType.DROPDOWN,
+			active: isActive('math'),
+			tooltip: 'Add math',
+			show_title: true,
+			default: {
+				type: TiptapMenuItemType.DROPDOWN_ITEM,
+				icon: PiIcon,
+				title: 'Math'
+			},
+			items: [
+				{
+					type: TiptapMenuItemType.DROPDOWN_ITEM,
+					title: 'Insert inline math',
+					command: () => {
+						const latex = prompt('Enter block math expression:', '');
+
+						if (latex === null) {
+							return;
+						}
+
+						if (latex === '') {
+							$editor.chain().deleteInlineMath().focus().run();
+						}
+
+						$editor.chain().insertInlineMath({ latex }).focus().run();
+					},
+					disabled: !$editor.state.selection.empty
+				},
+				{
+					type: TiptapMenuItemType.DROPDOWN_ITEM,
+					title: 'Insert block math',
+					command: () => {
+						const latex = prompt('Enter block math expression:', '');
+
+						if (latex === null) {
+							return;
+						}
+
+						if (latex === '') {
+							$editor.chain().deleteBlockMath().focus().run();
+							return;
+						}
+
+						$editor.chain().insertBlockMath({ latex }).focus().run();
+					},
+					disabled: !$editor.state.selection.empty
+				}
+			]
+		},
+		{
+			type: TiptapMenuItemType.GROUP,
+			items: [
+				{
+					type: TiptapMenuItemType.TOGGLE,
+					title: 'Code block',
+					icon: CodeIcon,
+					command: () => {
+						$editor.chain().focus().toggleCodeBlock({ language: '' }).run();
+					},
+					tooltip: 'Add code block',
+					active: isActive('codeBlock') && !isActive('codeBlock', { language: 'latex' })
+				},
+				{
+					type: TiptapMenuItemType.TOGGLE,
+					title: 'Latex block',
+					icon: CodePenIcon,
+					command: () => {
+						$editor.chain().focus().toggleCodeBlock({ language: 'latex' }).run();
+					},
+					tooltip: 'Add latex block',
+					disabled: !enableFileLink,
+					active: isActive('codeBlock', { language: 'latex' })
+				}
+			]
+		},
+		{
+			type: TiptapMenuItemType.DROPDOWN,
 			active: isActive('table'),
 			tooltip: 'Add or edit table',
 			show_title: true,
@@ -442,56 +520,6 @@
 			]
 		},
 		{
-			type: TiptapMenuItemType.DROPDOWN,
-			active: isActive('table'),
-			tooltip: 'Add math',
-			show_title: true,
-			default: {
-				type: TiptapMenuItemType.DROPDOWN_ITEM,
-				icon: PiIcon,
-				title: 'Math'
-			},
-			items: [
-				{
-					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Insert inline math',
-					command: () => {
-						const latex = prompt('Enter block math expression:', '');
-
-						if (latex === null) {
-							return;
-						}
-
-						if (latex === '') {
-							$editor.chain().deleteInlineMath().focus().run();
-						}
-
-						$editor.chain().insertInlineMath({ latex }).focus().run();
-					},
-					disabled: !$editor.state.selection.empty
-				},
-				{
-					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Insert block math',
-					command: () => {
-						const latex = prompt('Enter block math expression:', '');
-
-						if (latex === null) {
-							return;
-						}
-
-						if (latex === '') {
-							$editor.chain().deleteBlockMath().focus().run();
-							return;
-						}
-
-						$editor.chain().insertBlockMath({ latex }).focus().run();
-					},
-					disabled: !$editor.state.selection.empty
-				}
-			]
-		},
-		{
 			type: TiptapMenuItemType.GROUP,
 			items: [
 				{
@@ -520,38 +548,11 @@
 					disabled: !enableFileLink
 				}
 			]
-		},
-		{
-			type: TiptapMenuItemType.GROUP,
-			items: [
-				// {
-				// 	type: TiptapMenuItemType.TOGGLE,
-				// 	title: 'Code block',
-				// 	icon: ImageIcon,
-				// 	command: () => {
-				// 		$editor.chain().focus().toggleCodeBlock().run();
-				// 	},
-				// 	tooltip: 'Add code',
-				// 	disabled: !enableFileLink,
-				// 	active: isActive('codeBlock') && !isActive('codeBlock', {language: "latex"})
-				// },
-				{
-					type: TiptapMenuItemType.TOGGLE,
-					title: 'Latex block',
-					icon: ImageIcon,
-					command: () => {
-						$editor.chain().focus().toggleCodeBlock({language: "latex"}).run();
-					},
-					tooltip: 'Add latex block',
-					disabled: !enableFileLink,
-					active: isActive('codeBlock', {language: "latex"})
-				}
-			]
 		}
 	]);
 </script>
 
-<div class={cn('flex overflow-x-scroll rounded-md rounded-b-none border p-3 overflow-auto')}>
+<div class={cn('flex overflow-auto overflow-x-scroll rounded-md rounded-b-none border p-3')}>
 	<div
 		class={cn('flex rounded-md rounded-b-none', disabled ? 'cursor-not-allowed opacity-50' : '')}
 	>

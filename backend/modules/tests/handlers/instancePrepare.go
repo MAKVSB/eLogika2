@@ -93,7 +93,7 @@ func TestInstancePrepare(app *app.App, c *gin.Context, userData authdtos.LoggedU
 		}
 
 		//check attempts
-		_, errVal, err := app.CourseItemSrv.GetAttemptsLeft(tx, term.CourseID, term.CourseItemID, userData.ID, term)
+		_, errVal, err := app.CourseItemSrv.GetAttemptsLeft(tx, term.CourseID, reqData.CourseItemID, userData.ID, term)
 		if err != nil {
 			return err
 		}

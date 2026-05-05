@@ -23,7 +23,9 @@
 
 	const defaultFormData: ActivityInstanceSaveRequest = {
 		content: TipTapDefaultContent,
-		points: 0
+		points: 0,
+		bonusPoints: 0,
+		bonusPointsReason: ''
 	};
 	let form = $state(Form.createForm(ActivityInstanceSaveRequestSchema, defaultFormData));
 
@@ -42,10 +44,7 @@
 			`/api/v2/courses/${page.params.courseId}/activities/instance/${page.params.instanceId}`,
 			{
 				method: 'PUT',
-				body: {
-					points: form.fields.points,
-					content: form.fields.content
-				}
+				body: form.fields
 			}
 		);
 
@@ -100,18 +99,70 @@
 					courseId={page.params.courseId}
 					filesToken={staticResourceData?.instanceData.filesToken ?? ''}
 				></Form.Tiptap>
-				<Form.TextInput
-					title={m.activity_instance_points({
-						min: staticResourceData.instanceData.pointsMin ?? 0,
-						max: staticResourceData.instanceData.pointsMax ?? 0
-					})}
-					name="points"
-					id="points"
-					class="col-span-4"
-					type="number"
-					bind:value={form.fields.points as number}
-					error={form.errors.points}
-				></Form.TextInput>
+				<div class="grid items-end gap-4 sm:grid-cols-4">
+					<Form.TextInput
+						title={m.activity_instance_points({
+							min: staticResourceData.instanceData.pointsMin ?? 0,
+							max: staticResourceData.instanceData.pointsMax ?? 0
+						})}
+						id="pointsTotal"
+						name="pointsTotal"
+						type="number"
+						step="0.01"
+						innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl {staticResourceData
+							.instanceData.pointsTotal >= staticResourceData.instanceData.pointsMin
+							? 'text-green-500'
+							: 'text-red-500'}"
+						value={(form.fields.bonusPoints ?? 0) + (form.fields.points ?? 0)}
+						disabled
+						error=""
+					></Form.TextInput>
+					<Form.TextInput
+						title={m.activity_instance_points({
+							min: staticResourceData.instanceData.pointsMin ?? 0,
+							max: staticResourceData.instanceData.pointsMax ?? 0
+						})}
+						id="testPoints"
+						name="testPoints"
+						type="number"
+						step="0.01"
+						innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl {staticResourceData
+							.instanceData.pointsTotal >= staticResourceData.instanceData.pointsMin
+							? 'text-green-500'
+							: 'text-red-500'}"
+						bind:value={form.fields.points}
+						error=""
+					></Form.TextInput>
+					<Form.TextInput
+						title={m.testinstance_bonuspoints()}
+						id="bonusPoints"
+						name="bonusPoints"
+						type="number"
+						step="0.01"
+						innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl"
+						bind:value={form.fields.bonusPoints}
+						error=""
+					></Form.TextInput>
+					<Form.TextInput
+						title={m.testinstance_autobonuspoints()}
+						id="autoBonusPoints"
+						name="autoBonusPoints"
+						type="number"
+						step="0.01"
+						innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl"
+						bind:value={staticResourceData.instanceData.autoBonusPoints}
+						disabled
+						error=""
+					></Form.TextInput>
+					<Form.TextArea
+						title={m.testinstance_bonuspoints_reason()}
+						id="bonusPointsReason"
+						name="bonusPointsReason"
+						class="sm:col-span-4"
+						bind:value={form.fields.bonusPointsReason!}
+						error=""
+					></Form.TextArea>
+				</div>
 			</div>
 		{/key}
 	</Form.Root>

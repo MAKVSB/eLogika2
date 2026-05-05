@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { API, ApiError } from '$lib/services/api.svelte';
+	import { API } from '$lib/services/api.svelte';
 	import * as Form from '$lib/components/ui/form';
 	import { toast } from 'svelte-sonner';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
@@ -9,7 +9,6 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import {
 		FileIntentEnum,
-		type ActivityInstanceDTO,
 		type ActivityInstanceGetResponse,
 		type ActivityInstanceSaveResponse
 	} from '$lib/api_types';
@@ -28,7 +27,9 @@
 
 	const defaultFormData: ActivityInstanceSaveRequest = {
 		content: TipTapDefaultContent,
-		points: 0
+		points: 0,
+		bonusPoints: 0,
+		bonusPointsReason: ''
 	};
 	let form = $state(Form.createForm(ActivityInstanceSaveRequestSchema, defaultFormData));
 

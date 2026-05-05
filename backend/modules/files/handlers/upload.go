@@ -213,6 +213,8 @@ func FileUpload(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, r
 			if testInstance.IsExpired(time.Now()) {
 				return &errRet
 			}
+		case enums.FileIntentSupport:
+
 		default:
 			return &errRet
 		}

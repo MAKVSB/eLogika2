@@ -1210,5 +1210,6 @@
 	"current": "Aktuální",
 	"template_block_count_set": "Nastavit",
 	"question_warning_archive_version": "Upravujete achvivní verzi otázky.",
-	"class_import_btn": "Importovat třídy"
+	"class_import_btn": "Importovat třídy",
+	"fileupload_disabled_test": "Nahrávání příloh k testu není podporováno"
 }

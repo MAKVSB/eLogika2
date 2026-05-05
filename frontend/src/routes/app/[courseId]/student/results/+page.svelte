@@ -136,7 +136,7 @@
 									</Tooltip.Root>
 								</Tooltip.Provider>
 							</Table.Cell>
-							<Table.Cell>{m.yes_no({ value: String(result.selected) })}</Table.Cell>
+							<Table.Cell>{m.yes_no({ value: result.selected ? 'true' : 'false' })}</Table.Cell>
 							<Table.Cell>
 								{#if result.activityInstanceId}
 									<Button
@@ -146,11 +146,15 @@
 									>
 										{m.view()}
 									</Button>
-								{:else}
+								{:else if result.testInstanceId}
 									<Button
 										variant="default"
 										href="{base}/app/{page.params.courseId}/student/tests/{result.testInstanceId}"
 									>
+										{m.view()}
+									</Button>
+								{:else}
+									<Button variant="default" disabled>
 										{m.view()}
 									</Button>
 								{/if}

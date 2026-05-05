@@ -23,7 +23,7 @@ func (m ActivityListItemDTO) From(d *models.ActivityInstance) ActivityListItemDT
 		UpdatedAt:   d.UpdatedAt,
 		Participant: ActivityParticipantDTO{}.From(d.Participant),
 		Term:        d.Term.Name,
-		Points:      d.Result.Points,
+		Points:      d.Result.PointsTotal,
 		Final:       d.Result.Final,
 	}
 

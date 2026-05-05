@@ -128,8 +128,8 @@ func (a *App) WithUserDataRole(handler HandlerWithUserDataRole) gin.HandlerFunc 
 		var courseIdParam WithUserDataRoleParams
 		err = c.ShouldBindUri(&courseIdParam)
 		if err != nil {
-			c.AbortWithStatusJSON(401, &common.ErrorResponse{
-				Code:    401,
+			c.AbortWithStatusJSON(403, &common.ErrorResponse{
+				Code:    403,
 				Message: "Cannot verify course role",
 			})
 			return
@@ -209,11 +209,7 @@ func (a *App) WithUserDataRoleWithoutCourse(handler HandlerWithUserDataRole) gin
 		var courseIdParam WithUserDataRoleParams
 		err = c.ShouldBindUri(&courseIdParam)
 		if err != nil {
-			c.AbortWithStatusJSON(401, &common.ErrorResponse{
-				Code:    401,
-				Message: "Cannot verify course role",
-			})
-			return
+			courseIdParam.CourseID = nil
 		}
 
 		if courseIdParam.CourseID == nil || *courseIdParam.CourseID == 0 {

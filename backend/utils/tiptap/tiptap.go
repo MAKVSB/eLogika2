@@ -22,10 +22,14 @@ func FindAndSaveRelations(dbRef *gorm.DB, userId uint, node *models.TipTapConten
 	ttp := TipTapParser{}
 	err := ttp.ParseContent(dbRef, userId, node)
 	if err != nil {
+		errMsg := err.Error()
+		if errMsg == "exit status 1" {
+			errMsg = "Failed to parse latex block to a printable file"
+		}
 		return &common.ErrorResponse{
 			Code:    500,
 			Message: "Failed to parse tiptap schema",
-			Details: err.Error(),
+			Details: errMsg,
 		}
 	}
 	err = ttp.SaveRelations(dbRef, obj, prop)

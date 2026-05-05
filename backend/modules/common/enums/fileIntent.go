@@ -12,6 +12,7 @@ const (
 	FileIntentAnnouncement   FileIntentEnum = "ANNOUNCEMENT"   // Announcement content
 	FileIntentAnswer         FileIntentEnum = "ANSWER"         // Answer content
 	FileIntentQuestionAnswer FileIntentEnum = "QUESTIONANSWER" // Student answer to open question (allowed student upload)
+	FileIntentSupport        FileIntentEnum = "SUPPORT"        // Support ticket (allowed student upload)
 )
 
 var FileIntentEnumAll = []FileIntentEnum{
@@ -24,6 +25,7 @@ var FileIntentEnumAll = []FileIntentEnum{
 	FileIntentAnnouncement,
 	FileIntentAnswer,
 	FileIntentQuestionAnswer,
+	FileIntentSupport,
 }
 
 func (w FileIntentEnum) TSName() string {
@@ -46,6 +48,8 @@ func (w FileIntentEnum) TSName() string {
 		return "ANSWER"
 	case FileIntentQuestionAnswer:
 		return "QUESTIONANSWER"
+	case FileIntentSupport:
+		return "SUPPORT" // Support ticket (allowed student upload)
 	default:
 		return "???"
 	}

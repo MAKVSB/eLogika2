@@ -2,8 +2,7 @@
 	import 'katex/dist/katex.min.css';
 
 	import { onDestroy, onMount } from 'svelte';
-	import { createLowlight, common as LLCommon } from 'lowlight';
-	import latexHighlight from 'highlight.js/lib/languages/latex';
+	import { createLowlight, all as LLall } from 'lowlight';
 	import { createEditor, Editor, EditorContent } from 'svelte-tiptap';
 
 	import StarterKit from '@tiptap/starter-kit';
@@ -19,7 +18,6 @@
 	import Typography from '@tiptap/extension-typography';
 	import CodeBlockLowlight from './plugins/codeblocklowlight/index';
 	import TextAlign from '@tiptap/extension-text-align';
-	import { toast } from 'svelte-sonner';
 	import { cn, type WithElementRef, type WithoutChildren } from '$lib/utils.js';
 	import type {
 		ChangeEventHandler,
@@ -36,6 +34,81 @@
 
 	import MathReplacer from './plugins/MathReplacer';
 	import CharsReplacer from './plugins/CharsReplacer';
+	import { toast } from 'svelte-sonner';
+
+	const defaultAllowedExtensions = [
+		// Images
+		'jpg',
+		'jpeg',
+		'png',
+		'gif',
+		'webp',
+		'svg',
+		'bmp',
+		'ico',
+		'tiff',
+		'tif',
+		// Documents
+		'pdf',
+		'doc',
+		'docx',
+		'xls',
+		'xlsx',
+		'ppt',
+		'pptx',
+		'odt',
+		'ods',
+		'odp',
+		'rtf',
+		// Text
+		'txt',
+		'csv',
+		'json',
+		'xml',
+		'html',
+		'htm',
+		'css',
+		'js',
+		// Archives
+		'zip',
+		'rar',
+		'7z',
+		'tar',
+		'gz',
+		'bz2',
+		'xz',
+		// Audio
+		'mp3',
+		'wav',
+		'ogg',
+		'flac',
+		'aac',
+		'm4a',
+		'wma',
+		// Video
+		'mp4',
+		'avi',
+		'mov',
+		'wmv',
+		'webm',
+		'mkv',
+		// Code / Data
+		'go',
+		'py',
+		'java',
+		'c',
+		'cpp',
+		'h',
+		'rs',
+		'ts',
+		'tsx',
+		'jsx',
+		'sql',
+		'md',
+		'yaml',
+		'yml',
+		'toml'
+	];
 
 	interface TipTapAttributes extends HTMLAttributes<HTMLTextAreaElement> {
 		autocomplete?: FullAutoFill | undefined | null;
@@ -74,7 +147,7 @@
 		class: className,
 		disabled = false,
 		enableFileUpload = true,
-		enabledExtensions = ['all'],
+		enabledExtensions = defaultAllowedExtensions,
 		enableFileLink = false,
 		courseId,
 		fileUploadIntent,
@@ -87,27 +160,26 @@
 	let editor = $state() as Readable<Editor>;
 	let isUpdatingFromOutside = false;
 
-	let lowlightInstance = createLowlight(LLCommon);
-	lowlightInstance.register('latex', latexHighlight);
+	let lowlightInstance = createLowlight(LLall);
 
 	async function uploadFile(file: File): Promise<FileUploadResponse> {
 		const formData = new FormData();
 		formData.append('file', file);
 
-		let path = `/api/v2/courses/${courseId}/files`;
+		let path = `/api/v2/courses/${courseId ?? 0}/files`;
 
-		if (fileUploadIntent && fileUploadResourceId) {
-			path = `/api/v2/courses/${courseId ?? 0}/files?intent=${fileUploadIntent}&resourceid=${fileUploadResourceId}`;
-		}
+		console.log('requesting path', path);
 
 		try {
 			return await API.request<FormData, FileUploadResponse>(path, {
 				method: 'POST',
+				searchParams: {
+					...(fileUploadIntent ? { intent: fileUploadIntent } : {}),
+					...(fileUploadResourceId ? { resourceid: String(fileUploadResourceId) } : {})
+				},
 				body: formData
 			});
 		} catch (err) {
-			console.error(err);
-			toast.error('Failed to upload file');
 			throw new Error(`Upload failed: ${err}`);
 		}
 	}
@@ -192,7 +264,11 @@
 					onDrop: (currentEditor: any, files: File[], pos: number) => {
 						files.forEach(async (file: File) => {
 							if (enableFileUpload) {
-								if (enabledExtensions.includes('all') || enabledExtensions.includes(file.type)) {
+								const nameParts = file.name.split('.');
+								if (
+									enabledExtensions.includes('all') ||
+									enabledExtensions.includes(nameParts[nameParts.length - 1])
+								) {
 									let res = await uploadFile(file);
 									currentEditor
 										.chain()
@@ -211,6 +287,8 @@
 										.focus()
 										.run();
 								}
+							} else {
+								toast.info(m.fileupload_disabled_test());
 							}
 						});
 					},
@@ -229,12 +307,15 @@
 												src: res.filename,
 												type: file.type,
 												originalFilename: res.originalName,
-												width: 1000
+												width: 1000,
+												fileToken: res.fileToken
 											}
 										})
 										.focus()
 										.run();
 								}
+							} else {
+								toast.info(m.fileupload_disabled_test());
 							}
 						});
 					}
@@ -257,7 +338,8 @@
 				}),
 				CodeBlockLowlight.configure({
 					lowlight: lowlightInstance,
-					defaultLanguage: 'latex'
+					defaultLanguage: '',
+					enableTabIndentation: true
 				}),
 				TipTapImage.configure({
 					filesToken: filesToken

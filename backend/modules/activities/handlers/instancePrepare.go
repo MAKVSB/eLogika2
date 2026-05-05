@@ -16,12 +16,12 @@ import (
 	"gorm.io/gorm"
 )
 
-type TestInstancePrepareRequest struct {
+type ActivityInstancePrepareRequest struct {
 	TermID       uint `json:"termId" uri:"termId" binding:"required"`             // TODO check that user has permission for this term
 	CourseItemID uint `json:"courseItemId" uri:"courseItemId" binding:"required"` // TODO check that user has permission for this term
 }
 
-type TestInstancePrepareResponse struct {
+type ActivityInstancePrepareResponse struct {
 	InstanceID uint `json:"instanceId"`
 }
 
@@ -32,7 +32,7 @@ type TestInstancePrepareResponse struct {
 // @Produce  json
 // @Param courseId path int true "ID of the corresponding course"
 // @Param body body TestGeneratorRequest true "Ability to filter results"
-// @Success 200 {object} TestInstancePrepareResponse "Successful operation"
+// @Success 200 {object} ActivityInstancePrepareResponse "Successful operation"
 // @Failure 400 {object} common.ErrorResponse "Invalid resource or patch"
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
@@ -43,7 +43,7 @@ func ActivityInstancePrepare(app *app.App, c *gin.Context, userData authdtos.Log
 		struct {
 			CourseID uint `uri:"courseId" binding:"required"`
 		},
-		TestInstancePrepareRequest,
+		ActivityInstancePrepareRequest,
 	](c)
 	if err != nil {
 		return err
@@ -94,7 +94,7 @@ func ActivityInstancePrepare(app *app.App, c *gin.Context, userData authdtos.Log
 		}
 
 		//check attempts
-		_, errVal, err := app.CourseItemSrv.GetAttemptsLeft(tx, term.CourseID, term.CourseItemID, userData.ID, term)
+		_, errVal, err := app.CourseItemSrv.GetAttemptsLeft(tx, term.CourseID, reqData.CourseItemID, userData.ID, term)
 		if err != nil {
 			return err
 		}
@@ -142,7 +142,7 @@ func ActivityInstancePrepare(app *app.App, c *gin.Context, userData authdtos.Log
 		return err
 	}
 
-	c.JSON(200, TestInstancePrepareResponse{
+	c.JSON(200, ActivityInstancePrepareResponse{
 		InstanceID: activityInstance.ID,
 	})
 
