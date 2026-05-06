@@ -1062,5 +1062,7 @@
 	"tiptap_file_extension_not_supported": "File format not supported ({value})",
 	"term_source": "Linked to",
 	"management_term_opacity": "Items with reduced contrast are inherited from the parent group.",
-	"activity_view_assignment": "View assignment"
+	"activity_view_assignment": "View assignment",
+	"activity_submit_progress": "Submitting  activity",
+	"create_and_next": "Create and next question"
 }

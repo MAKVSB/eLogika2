@@ -929,7 +929,7 @@
 	"activity_instance_assignment_missing": "Zadání není vloženo",
 	"attempts_left": "Zbývá pokusů",
 	"activities_submitted": "Odevzdané aktivity",
-	"activity_submit": "Odevzdat aktivitu",
+	"activity_submit": "Odevzdat",
 	"activity_modify": "Upravit",
 	"test_title_listing": "Test",
 	"activity_title_listing": "Aktivita",
@@ -1218,5 +1218,7 @@
 	"management_term_opacity": "Položky se sníženým kontrastem jsou zděděny z nadřazené skupiny.",
 	"menu_support_view": "Zobrazit tikety podpory",
 	"menu_support_create": "Vytvořit tiket podpory",
-	"activity_view_assignment": "Zobrazit zadání"
+	"activity_view_assignment": "Zobrazit zadání",
+	"activity_submit_progress": "Odevzdávání aktivity",
+	"create_and_next": "Vytvořit a přejít na novou"
 }

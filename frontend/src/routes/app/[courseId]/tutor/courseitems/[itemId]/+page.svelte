@@ -32,6 +32,7 @@
 
 	let courseId = $derived<string>(page.params.courseId);
 	let itemId = $derived<string>(page.params.itemId);
+	let toNewQuestion = $state(false);
 
 	function parseStudyFormEnum(str: string | null): StudyFormEnum {
 		if (str && str == StudyFormEnum.COMBINED) {
@@ -152,6 +153,10 @@
 	function setResult(
 		res: CourseItemGetByIdResponse | CourseItemInsertResponse | CourseItemUpdateResponse
 	) {
+		if (toNewQuestion) {
+			window.location.reload();
+		}
+
 		form.fields = res.data;
 		isEditable = res.data.isEditable;
 		isManagable = res.data.isManagable;
@@ -199,6 +204,20 @@
 	let isManagable = $state(false);
 </script>
 
+{#snippet additionalButtons()}
+	{#if isEditable && data.creating}
+		<Form.Button
+			text={m.create_and_next()}
+			textSubmiting={m.create_progress()}
+			data-new-version
+			isSubmitting={form.isSubmitting}
+			onclick={() => {
+				toNewQuestion = true;
+			}}
+		></Form.Button>
+	{/if}
+{/snippet}
+
 <div class="flex flex-col gap-8">
 	{#await data.courseItem}
 		<Pageloader></Pageloader>
@@ -208,6 +227,7 @@
 			onsubmit={handleSubmit}
 			isCreating={data.creating}
 			hideDefaultbutton={!isEditable}
+			{additionalButtons}
 		>
 			<div class="flex flex-col gap-4 p-2">
 				<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -338,11 +358,11 @@
 					{isManagable}
 				></CourseItems>
 			{/if}
-		{/if}
 
-		{#await data.courseItems then courseItemTree}
-			<CourseitemResultExport {courseItemTree} preselectItemID={page.params.itemId}
-			></CourseitemResultExport>
-		{/await}
+			{#await data.courseItems then courseItemTree}
+				<CourseitemResultExport {courseItemTree} preselectItemID={page.params.itemId}
+				></CourseitemResultExport>
+			{/await}
+		{/if}
 	{/await}
 </div>

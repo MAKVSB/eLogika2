@@ -82,6 +82,15 @@
 	}
 </script>
 
+{#snippet saveButtons()}
+	<Form.Button
+		class="w-30"
+		isSubmitting={form.isSubmitting}
+		text={page.params.instanceId == '0' ? m.activity_submit() : m.save()}
+		textSubmiting={page.params.instanceId == '0' ? m.activity_submit_progress() : m.save_progress()}
+	></Form.Button>
+{/snippet}
+
 {#await data.activityInstance}
 	<Pageloader></Pageloader>
 {:then staticResourceData}
@@ -93,7 +102,12 @@
 			</b>
 		</h1>
 	</div>
-	<Form.Root bind:form onsubmit={handleSubmit}>
+	<Form.Root
+		bind:form
+		onsubmit={handleSubmit}
+		additionalButtons={saveButtons}
+		hideDefaultbutton={true}
+	>
 		{#key form.fields}
 			<div class="flex flex-col gap-4 p-2">
 				<h3 class="text-2xl">{m.activity_instance_assignment()}</h3>

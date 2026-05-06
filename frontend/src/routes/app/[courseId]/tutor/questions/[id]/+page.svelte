@@ -33,6 +33,7 @@
 	let { data } = $props();
 
 	let isLoaded = $state(false);
+	let toNewQuestion = $state(false);
 
 	$effect(() => {
 		if (data.question) {
@@ -73,6 +74,10 @@
 	function setResult(
 		res: QuestionGetByIdResponse | QuestionInsertResponse | QuestionUpdateResponse
 	) {
+		if (toNewQuestion) {
+			window.location.reload();
+		}
+
 		form.fields = {
 			...res.data,
 			asNewVersion: false
@@ -151,7 +156,17 @@
 		data-new-version
 		isSubmitting={form.isSubmitting}
 	></Form.Button>
-	{#if !data.creating}
+	{#if data.creating}
+		<Form.Button
+			text={data.creating ? m.create_and_next() : m.question_btn_save_newversion()}
+			textSubmiting={data.creating ? m.create_progress() : m.save_progress()}
+			data-new-version
+			isSubmitting={form.isSubmitting}
+			onclick={() => {
+				toNewQuestion = true;
+			}}
+		></Form.Button>
+	{:else}
 		<Form.Button
 			isSubmitting={form.isSubmitting}
 			text={m.question_btn_save()}
