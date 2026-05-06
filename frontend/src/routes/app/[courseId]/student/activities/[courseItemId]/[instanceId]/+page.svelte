@@ -3,20 +3,22 @@
 	import { page } from '$app/state';
 	import { API } from '$lib/services/api.svelte';
 	import * as Form from '$lib/components/ui/form';
-	import { toast } from 'svelte-sonner';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 	import { TipTapDefaultContent } from '$lib/constants';
 	import { m } from '$lib/paraglide/messages.js';
 	import {
 		FileIntentEnum,
 		type ActivityInstanceGetResponse,
-		type ActivityInstanceSaveResponse
+		type ActivityInstanceSaveResponse,
+		type TestInstancePrepareRequest,
+		type TestInstancePrepareResponse
 	} from '$lib/api_types';
 	import {
 		ActivityInstanceSaveRequestSchema,
 		type ActivityInstanceSaveRequest
 	} from '$lib/schemas';
 	import TiptapRenderer from '$lib/components/tiptap-renderer/tiptap-renderer.svelte';
+	import { toast } from 'svelte-sonner';
 
 	let courseId = $derived<string | null>(page.params.courseId);
 	let { data } = $props();
@@ -35,23 +37,45 @@
 
 	function setResult(res: ActivityInstanceGetResponse | ActivityInstanceSaveResponse) {
 		form.fields = res.instanceData;
-		goto(String(res.instanceData.id), {
-			replaceState: true
-		});
+		if (res.instanceData.id != 0) {
+			goto(String(res.instanceData.id), {
+				replaceState: true
+			});
+		}
 	}
 
 	async function handleSubmit(): Promise<any> {
-		let request = API.request<ActivityInstanceSaveRequest, ActivityInstanceSaveResponse>(
-			`/api/v2/courses/${page.params.courseId}/activities/instance/${page.params.instanceId}`,
+		let instanceData = 0;
+
+		if (page.params.instanceId == '0') {
+			const newInstanceData = await API.request<
+				TestInstancePrepareRequest,
+				TestInstancePrepareResponse
+			>(`/api/v2/courses/${courseId}/activities/prepare`, {
+				method: 'PUT',
+				body: {
+					termId: Number(page.url.searchParams.get('termId')),
+					courseItemId: Number(page.params.courseItemId)
+				}
+			});
+			if (newInstanceData) {
+				instanceData = newInstanceData.instanceId;
+			} else {
+				return;
+			}
+		} else {
+			instanceData = Number(page.params.instanceId);
+		}
+
+		API.request<ActivityInstanceSaveRequest, ActivityInstanceSaveResponse>(
+			`/api/v2/courses/${page.params.courseId}/activities/instance/${instanceData}`,
 			{
 				method: 'PUT',
 				body: {
 					...form.fields
 				}
 			}
-		);
-
-		return request.then((res) => {
+		).then((res) => {
 			setResult(res);
 			toast.success(m.toast_success_saved());
 		});

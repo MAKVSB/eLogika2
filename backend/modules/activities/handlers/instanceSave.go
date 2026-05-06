@@ -135,10 +135,24 @@ func elevatedSave(app *app.App, dbRef *gorm.DB, activityInstance *models.Activit
 		}
 	}
 
+	if reqData.Content != nil {
+		err := tiptap.FindAndSaveRelations(dbRef, userId, reqData.Content, &activityInstance, "ContentFiles")
+		if err != nil {
+			return err
+		}
+		activityInstance.Content = reqData.Content
+
+		if err := dbRef.Save(&activityInstance).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to result for activity",
+				Details: err.Error(),
+			}
+		}
+	}
+
 	if reqData.Points != nil && reqData.BonusPoints != nil && reqData.BonusPointsReason != nil {
 		if *reqData.Points+*reqData.BonusPoints > float64(courseItem.PointsMax) {
-			utils.DebugPrintJSON(activityInstance.Result.Points + activityInstance.Result.BonusPoints)
-			utils.DebugPrintJSON(float64(courseItem.PointsMax))
 			return &common.ErrorResponse{
 				Code:    500,
 				Message: "Failed to result for activity",
@@ -198,7 +212,6 @@ func studentSave(dbRef *gorm.DB, activityInstance *models.ActivityInstance, reqD
 		activityInstance.Content = reqData.Content
 
 		if err := dbRef.Save(&activityInstance).Error; err != nil {
-
 			return &common.ErrorResponse{
 				Code:    500,
 				Message: "Failed to result for activity",

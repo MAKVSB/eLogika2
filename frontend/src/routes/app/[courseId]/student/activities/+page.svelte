@@ -34,26 +34,6 @@
 			})
 			.catch(() => {});
 	});
-
-	const startInstance = async (item: StudentTestDTO) => {
-		await API.request<TestInstancePrepareRequest, TestInstancePrepareResponse>(
-			`/api/v2/courses/${courseId}/activities/prepare`,
-			{
-				method: 'PUT',
-				body: {
-					termId: item.termId,
-					courseItemId: item.courseItemId
-				}
-			}
-		)
-			.then((res) => {
-				invalidate((url) => {
-					return url.href.endsWith('/activities/available');
-				});
-				goto('activities/' + res.instanceId);
-			})
-			.catch(() => {});
-	};
 </script>
 
 {#snippet TableHeader()}
@@ -101,7 +81,9 @@
 									})}
 								</Table.Cell>
 								<Table.Cell>
-									<Button href="{base}/app/{page.params.courseId}/student/activities/{item.id}"
+									<Button
+										href="{base}/app/{page.params
+											.courseId}/student/activities/{item.courseItemId}/{item.id}"
 										>{m.activity_modify()}</Button
 									>
 								</Table.Cell>
@@ -140,8 +122,12 @@
 									></DateRange>
 								</Table.Cell>
 								<Table.Cell>
-									<Button disabled={!item.canStart} onclick={() => startInstance(item)}>
-										{m.activity_submit()}
+									<Button
+										disabled={!item.canStart}
+										href="{base}/app/{page.params
+											.courseId}/student/activities/{item.courseItemId}/0?termId={item.termId}"
+									>
+										{m.activity_view_assignment()}
 									</Button>
 								</Table.Cell>
 							</Table.Row>

@@ -1217,5 +1217,6 @@
 	"term_source": "Přiřazeno k",
 	"management_term_opacity": "Položky se sníženým kontrastem jsou zděděny z nadřazené skupiny.",
 	"menu_support_view": "Zobrazit tikety podpory",
-	"menu_support_create": "Vytvořit tiket podpory"
+	"menu_support_create": "Vytvořit tiket podpory",
+	"activity_view_assignment": "Zobrazit zadání"
 }

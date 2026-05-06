@@ -95,7 +95,6 @@
 					class="col-span-4"
 					bind:value={form.fields.content}
 					error={form.errors.content}
-					disabled
 					courseId={page.params.courseId}
 					filesToken={staticResourceData?.instanceData.filesToken ?? ''}
 				></Form.Tiptap>
