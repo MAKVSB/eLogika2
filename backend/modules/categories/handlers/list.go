@@ -9,6 +9,7 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type CategoryListResponse struct {
@@ -55,7 +56,16 @@ func List(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		}
 	}
 
-	categories, categoryCount, err := app.CategoryRepo.ListCategories(initializers.DB, params.CourseID, nil, false, searchParams)
+	modifier := func(db *gorm.DB) *gorm.DB {
+		if params.ChapterId != 0 {
+			return db.
+				Where("chapter_id = ?", params.ChapterId)
+		} else {
+			return db
+		}
+	}
+
+	categories, categoryCount, err := app.CategoryRepo.ListCategories(initializers.DB, params.CourseID, &modifier, false, searchParams)
 	if err != nil {
 		return err
 	}
