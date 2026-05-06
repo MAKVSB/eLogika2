@@ -28,7 +28,7 @@
 	}: {
 		title?: string;
 		name: string;
-		classInner: string;
+		classInner?: string;
 		id: string;
 		value: string[];
 		placeholder?: string;
@@ -43,12 +43,12 @@
 	function findRecursive(options: SelectOptions, searchedValue: string): SelectOption | undefined {
 		for (const option of options) {
 			if (option.value == searchedValue) {
-				return option
+				return option;
 			}
 			if (option.childs) {
-				const res = findRecursive(option.childs, searchedValue)
+				const res = findRecursive(option.childs, searchedValue);
 				if (res) {
-					return res
+					return res;
 				}
 			}
 		}
@@ -67,13 +67,13 @@
 {#snippet renderOptions(options: SelectOptions, indent: number)}
 	{#each options as option}
 		<Select.Item
-			value={option.value}
+			value={option.value as string}
 			onclick={(e) => {
 				onchange?.(e);
 			}}
 			disabled={option.enabled == false}
 		>
-			{#each {length: indent} as _, i}
+			{#each { length: indent } as _, i}
 				&nbsp;&nbsp;&nbsp;&nbsp;
 			{/each}
 			{#if option.tooltip}
@@ -83,7 +83,7 @@
 			{/if}
 		</Select.Item>
 		{#if option.childs}
-			{@render renderOptions(option.childs, indent+1)}
+			{@render renderOptions(option.childs, indent + 1)}
 		{/if}
 	{/each}
 {/snippet}
@@ -93,22 +93,22 @@
 		<Label for={id}>{title} {required ? '*' : ''}</Label>
 	{/if}
 	<Select.Root type="multiple" bind:value {required} {disabled} {...restProps}>
-		<Select.Trigger {id} class={cn("data-[size=default]:h-fit", wide ? "w-full" : "", classInner)}>
+		<Select.Trigger {id} class={cn('data-[size=default]:h-fit', wide ? 'w-full' : '', classInner)}>
 			{#if loading}
 				<Loader class="mx-auto"></Loader>
 			{:else}
 				<div class="flex flex-wrap items-end gap-y-2">
 					{#each value as svalue, index}
-						<Button variant="default">	
+						<Button variant="default">
 							{triggerDisplay(svalue)}
 						</Button>
-						{#if (index+1) != value.length}
+						{#if index + 1 != value.length}
 							, &nbsp;
 						{/if}
 					{:else}
 						{placeholder}
 					{/each}
-			</div>
+				</div>
 			{/if}
 		</Select.Trigger>
 		<Select.Content>

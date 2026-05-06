@@ -1,10 +1,22 @@
-import type { CourseItemGetByIdResponse } from '$lib/api_types.js';
+import type { CourseItemGetByIdResponse, CourseItemListResponse } from '$lib/api_types.js';
 import { API } from '$lib/services/api.svelte.js';
 
 export async function load({ fetch, params }) {
+	const courseItems = API.request<null, CourseItemListResponse>(
+		`/api/v2/courses/${params.courseId}/items`,
+		{
+			searchParams: {
+				recursive: 'true',
+				parentId: 'NULL'
+			}
+		},
+		fetch
+	);
+
 	if (params.itemId === '0') {
 		return {
-			creating: true
+			creating: true,
+			courseItems: courseItems
 		};
 	}
 
@@ -16,6 +28,7 @@ export async function load({ fetch, params }) {
 
 	return {
 		creating: false,
-		courseItem: data
+		courseItem: data,
+		courseItems: courseItems
 	};
 }

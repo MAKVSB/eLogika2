@@ -12,6 +12,7 @@
 	import SignoutMulti from './SignoutMulti.svelte';
 	import AddUserDialog from './UserAddDialog/UserAddDialog.svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import CourseitemResultExport from '$lib/components/courseitem-result-export.svelte';
 
 	let rowItems: JoinedStudentDTO[] = $state([]);
 	let rowCount: number = $state(0);
@@ -103,4 +104,9 @@
 		</div>
 	</div>
 	<DataTable data={rowItems} {rowCount} {...tableConfig} />
+
+	{#await data.courseItems then courseItemTree}
+		<CourseitemResultExport {courseItemTree} preselectItemID={page.params.itemId}
+		></CourseitemResultExport>
+	{/await}
 </div>

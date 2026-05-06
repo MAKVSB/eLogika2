@@ -3,7 +3,6 @@
 	import { page } from '$app/state';
 	import {
 		StudyFormEnum,
-		type CourseItemDTO,
 		CourseItemTypeEnum,
 		QuestionTypeEnum,
 		type CourseItemInsertRequest,
@@ -26,10 +25,10 @@
 	import ActivityItem from './ActivityItem.svelte';
 	import GroupItem from './GroupItem.svelte';
 	import GlobalState from '$lib/shared.svelte';
-	import { deepMerge, enumToOptions } from '$lib/utils';
+	import { enumToOptions } from '$lib/utils';
 	import { m } from '$lib/paraglide/messages';
-	import { globalConfig } from 'zod/v4/core';
 	import { z } from 'zod/v4';
+	import CourseitemResultExport from '$lib/components/courseitem-result-export.svelte';
 
 	let courseId = $derived<string>(page.params.courseId);
 	let itemId = $derived<string>(page.params.itemId);
@@ -340,5 +339,10 @@
 				></CourseItems>
 			{/if}
 		{/if}
+
+		{#await data.courseItems then courseItemTree}
+			<CourseitemResultExport {courseItemTree} preselectItemID={page.params.itemId}
+			></CourseitemResultExport>
+		{/await}
 	{/await}
 </div>

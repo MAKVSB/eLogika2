@@ -1211,5 +1211,7 @@
 	"template_block_count_set": "Nastavit",
 	"question_warning_archive_version": "Upravujete achvivní verzi otázky.",
 	"class_import_btn": "Importovat třídy",
-	"fileupload_disabled_test": "Nahrávání příloh k testu není podporováno"
+	"fileupload_disabled_test": "Nahrávání příloh k testu není podporováno",
+	"tiptap_placeholder": "Začněte psát nebo sem přetáhněte soubor…",
+	"tiptap_file_extension_not_supported": "Nepovolený formát souboru ({value})"
 }

@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import { API } from '$lib/services/api.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import CourseitemResultExport from '$lib/components/courseitem-result-export.svelte';
 
 	let rowItems = $state<CourseItemResultsDTO[]>([]);
 	let rowCount = $state(0);
@@ -70,4 +71,9 @@
 	</div>
 
 	<DataTable data={rowItems} {rowCount} {...tableConfig}></DataTable>
+
+	{#await data.courseItems then courseItemTree}
+		<CourseitemResultExport {courseItemTree} preselectItemID={page.params.itemId}
+		></CourseitemResultExport>
+	{/await}
 </div>

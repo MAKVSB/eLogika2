@@ -49,7 +49,7 @@ export const TermsInsertRequestSchema = z.object({
 export type TermsInsertRequest = z.infer<typeof TermsInsertRequestSchema>;
 
 export const GradeExportRequestSchema = z.object({
-	courseItems: z.string().array().nullable(),
+	courseItems: z.string().array(),
 	sumUp: z.boolean(),
 	roundMode: z.string()
 });

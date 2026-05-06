@@ -8,6 +8,7 @@
 	import StarterKit from '@tiptap/starter-kit';
 	import Subscript from '@tiptap/extension-subscript';
 	import Superscript from '@tiptap/extension-superscript';
+	import Placeholder from '@tiptap/extension-placeholder';
 	import { TableKit } from '@tiptap/extension-table';
 	import Hightlight from '@tiptap/extension-highlight';
 	import CustomInlineMath from './plugins/InlineMath';
@@ -35,80 +36,7 @@
 	import MathReplacer from './plugins/MathReplacer';
 	import CharsReplacer from './plugins/CharsReplacer';
 	import { toast } from 'svelte-sonner';
-
-	const defaultAllowedExtensions = [
-		// Images
-		'jpg',
-		'jpeg',
-		'png',
-		'gif',
-		'webp',
-		'svg',
-		'bmp',
-		'ico',
-		'tiff',
-		'tif',
-		// Documents
-		'pdf',
-		'doc',
-		'docx',
-		'xls',
-		'xlsx',
-		'ppt',
-		'pptx',
-		'odt',
-		'ods',
-		'odp',
-		'rtf',
-		// Text
-		'txt',
-		'csv',
-		'json',
-		'xml',
-		'html',
-		'htm',
-		'css',
-		'js',
-		// Archives
-		'zip',
-		'rar',
-		'7z',
-		'tar',
-		'gz',
-		'bz2',
-		'xz',
-		// Audio
-		'mp3',
-		'wav',
-		'ogg',
-		'flac',
-		'aac',
-		'm4a',
-		'wma',
-		// Video
-		'mp4',
-		'avi',
-		'mov',
-		'wmv',
-		'webm',
-		'mkv',
-		// Code / Data
-		'go',
-		'py',
-		'java',
-		'c',
-		'cpp',
-		'h',
-		'rs',
-		'ts',
-		'tsx',
-		'jsx',
-		'sql',
-		'md',
-		'yaml',
-		'yml',
-		'toml'
-	];
+	import { defaultAllowedExtensions } from './extensions';
 
 	interface TipTapAttributes extends HTMLAttributes<HTMLTextAreaElement> {
 		autocomplete?: FullAutoFill | undefined | null;
@@ -221,6 +149,9 @@
 				Subscript,
 				Superscript,
 				Hightlight,
+				Placeholder.configure({
+					placeholder: m.tiptap_placeholder()
+				}),
 
 				TableKit.configure({
 					table: {
@@ -267,7 +198,7 @@
 								const nameParts = file.name.split('.');
 								if (
 									enabledExtensions.includes('all') ||
-									enabledExtensions.includes(nameParts[nameParts.length - 1])
+									enabledExtensions.includes(nameParts[nameParts.length - 1].toLowerCase())
 								) {
 									let res = await uploadFile(file);
 									currentEditor
@@ -286,6 +217,10 @@
 										})
 										.focus()
 										.run();
+								} else {
+									toast.error(
+										m.tiptap_file_extension_not_supported({ value: file.type.toLowerCase() })
+									);
 								}
 							} else {
 								toast.info(m.fileupload_disabled_test());
@@ -295,7 +230,10 @@
 					onPaste: (currentEditor: any, files: File[], htmlContent: string | undefined) => {
 						files.forEach(async (file) => {
 							if (enableFileUpload) {
-								if (enabledExtensions.includes('all') || enabledExtensions.includes(file.type)) {
+								if (
+									enabledExtensions.includes('all') ||
+									enabledExtensions.includes(file.type.toLowerCase())
+								) {
 									let res = await uploadFile(file);
 									currentEditor
 										.chain()
@@ -313,6 +251,10 @@
 										})
 										.focus()
 										.run();
+								} else {
+									toast.error(
+										m.tiptap_file_extension_not_supported({ value: file.type.toLowerCase() })
+									);
 								}
 							} else {
 								toast.info(m.fileupload_disabled_test());
@@ -378,3 +320,13 @@
 		<EditorContent editor={$editor} class="overflow-auto" />
 	</div>
 </div>
+
+<style>
+	:global(.tiptap p.is-editor-empty:first-child::before) {
+		color: #adb5bd;
+		content: attr(data-placeholder);
+		float: left;
+		height: 0;
+		pointer-events: none;
+	}
+</style>

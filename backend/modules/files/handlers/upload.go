@@ -97,6 +97,7 @@ var AllowedExtensions = map[string][]string{
 	".yaml": {"application/x-yaml", "text/plain"},
 	".yml":  {"application/x-yaml", "text/plain"},
 	".toml": {"application/toml", "text/plain"},
+	".pl":   {"application/prolog", "text/plain"},
 }
 
 // AllowedMimeTypes is a set of all allowed MIME types for quick lookup
@@ -146,7 +147,7 @@ func detectMimeType(file multipart.File) (string, error) {
 	}
 	// Detect content type
 	contentType := http.DetectContentType(buffer)
-	return contentType, nil
+	return strings.Split(contentType, ";")[0], nil
 }
 
 // @Description Request to upload a file

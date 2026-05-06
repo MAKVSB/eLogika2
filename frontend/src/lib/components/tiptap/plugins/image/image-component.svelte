@@ -22,19 +22,21 @@
 		try {
 			let url = node.attrs.src as string;
 			if (node.attrs.mode === 'storage') {
-				url = `${import.meta.env.VITE_API_URL}/api/v2/courses/0/files/${node.attrs.src}?token=${node.attrs.fileToken ?? extension.options.filesToken}`;
+				url = `${import.meta.env.VITE_API_URL}/api/v2/courses/0/files/${node.attrs.src}`;
 			}
 
 			await API.request<any, Blob>(
 				url,
 				{
-					method: 'GET'
+					method: 'GET',
+					searchParams: {
+						token: node.attrs.fileToken ?? extension.options.filesToken
+					}
 				},
 				null,
 				true
 			);
 		} catch (err) {
-			toast.error('Download failed');
 			console.error(err);
 		}
 	}
@@ -90,8 +92,10 @@
 					<Input value={node.attrs.label} oninput={updateLabel}></Input>
 				</div>
 			</div>
-			<Button variant="default" onclick={downloadFile}>{m.file_download()}</Button>
-			<Button variant="destructive" onclick={deleteNode}>{m.file_delete()}</Button>
+			<div class="flex flex-row gap-4">
+				<Button variant="default" onclick={downloadFile}>{m.file_download()}</Button>
+				<Button variant="destructive" onclick={deleteNode}>{m.file_delete()}</Button>
+			</div>
 		</div>
 	{:else if (node.attrs.type as string).startsWith('image/')}
 		{#if node.attrs.src}

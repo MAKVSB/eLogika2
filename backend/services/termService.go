@@ -163,10 +163,23 @@ func (r *termService) ListTerms(
 			}
 		}
 
+		terms, count, err := r.termRepo.ListTerms(dbRef, courseID, courseItemID, userID, nil, full, searchParams)
+		if err != nil {
+			return nil, 0, err
+		}
+
+		if courseItem.ParentID != nil {
+			parentTerms, parentTermsCount, err := r.ListTerms(dbRef, courseID, *courseItem.ParentID, userID, userRole, filters, full, searchParams)
+			if err != nil {
+				return nil, 0, err
+			}
+			terms = append(terms, parentTerms...)
+			count += parentTermsCount
+		}
+
 		// Return term
-		return r.termRepo.ListTerms(dbRef, courseID, courseItemID, userID, nil, full, searchParams)
+		return terms, count, nil
 	default:
-		// TODO student will probably also have access to this endpoint
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
