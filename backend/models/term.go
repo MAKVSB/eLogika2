@@ -38,6 +38,7 @@ type Term struct {
 	// Result calculation
 	Results []*CourseItemResult ``
 	Joined  *UserTerm           ``
+	Source  string              `gorm:"-"`
 }
 
 func (Term) TableName() string {

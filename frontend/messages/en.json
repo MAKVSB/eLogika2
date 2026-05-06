@@ -1059,5 +1059,7 @@
 	"question_warning_archive_version": "You are editing archive version of question.",
 	"fileupload_disabled_test": "File uploading is not supported for tests",
 	"tiptap_placeholder": "Type something, or drop a file...",
-	"tiptap_file_extension_not_supported": "File format not supported ({value})"
+	"tiptap_file_extension_not_supported": "File format not supported ({value})",
+	"term_source": "Linked to",
+	"management_term_opacity": "Položky se sníženým kontrastem jsou zděděny z nadřazené skupiny."
 }

@@ -24,6 +24,7 @@ type TermDTO struct {
 	StudentsMax    uint   `json:"studentsMax"`
 	StudentsJoined uint   `json:"studentsJoined"`
 	Tries          uint   `json:"tries"`
+	Source         string `json:"source"`
 }
 
 func (m TermDTO) From(d *models.Term) TermDTO {
@@ -46,6 +47,7 @@ func (m TermDTO) From(d *models.Term) TermDTO {
 		StudentsMax:    d.StudentsMax,
 		StudentsJoined: uint(len(d.Students)),
 		Tries:          d.Tries,
+		Source:         d.Source,
 	}
 
 	return dto

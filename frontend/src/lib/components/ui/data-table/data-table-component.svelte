@@ -543,7 +543,10 @@
 						</Table.Row>
 					{:else}
 						{#each table.getRowModel().rows as row (row.id)}
-							<Table.Row data-state={row.getIsSelected() && 'selected'}>
+							<Table.Row
+								data-state={row.getIsSelected() && 'selected'}
+								class={row.original.source && row.original.source != '' ? 'opacity-70' : ''}
+							>
 								{#each row.getVisibleCells() as cell}
 									<Table.Cell
 										class={(cell.column.columnDef as ColDef<TData>).wordWrap

@@ -173,6 +173,11 @@ func (r *termService) ListTerms(
 			if err != nil {
 				return nil, 0, err
 			}
+
+			for _, term := range parentTerms {
+				term.Source = courseItem.Name
+			}
+
 			terms = append(terms, parentTerms...)
 			count += parentTermsCount
 		}

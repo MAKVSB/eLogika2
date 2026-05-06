@@ -61,6 +61,14 @@ export const columns: ColDef<TermDTO>[] = [
 			})
 	},
 	{
+		accessorKey: 'source',
+		columnName: m.term_source(),
+		header: m.term_source(),
+		cell: ({ row }) => {
+			return row.original.source ? row.original.source + ' *' : '';
+		}
+	},
+	{
 		accessorKey: 'activeFrom',
 		columnName: m.term_active(),
 		header: m.term_active(),

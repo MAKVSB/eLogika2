@@ -71,4 +71,5 @@
 		</div>
 	</div>
 	<DataTable data={rowItems} {rowCount} {...tableConfig} />
+	<p>* {m.management_term_opacity()}</p>
 </div>
