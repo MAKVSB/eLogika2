@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"strconv"
 	"time"
 
 	"elogika.vsb.cz/backend/app"
@@ -113,6 +114,11 @@ func ActivityInstancePrepare(app *app.App, c *gin.Context, userData authdtos.Log
 			}
 		}
 
+		// Check optional minimum and maximum
+		if err := checkChooseGroupNumber(app, tx, params.CourseID, userData.ID, userRole, courseItem); err != nil {
+			return err
+		}
+
 		// Create instance
 		activityInstance = &models.ActivityInstance{
 			ParticipantID: userData.ID,
@@ -146,5 +152,39 @@ func ActivityInstancePrepare(app *app.App, c *gin.Context, userData authdtos.Log
 		InstanceID: activityInstance.ID,
 	})
 
+	return nil
+}
+
+func checkChooseGroupNumber(app *app.App, tx *gorm.DB, courseId uint, userId uint, userRole enums.CourseUserRoleEnum, courseItem *models.CourseItem) *common.ErrorResponse {
+	if !courseItem.Mandatory && courseItem.ParentID != nil {
+		modifier := func(db *gorm.DB) *gorm.DB {
+			return db.
+				Preload("GroupDetail").
+				Preload("Children.Results")
+		}
+
+		courseItemParent, err := app.CourseItemSrv.GetCourseItemByID(tx, courseId, *courseItem.ParentID, userId, userRole, &modifier, false, nil)
+		if err != nil {
+			return err
+		}
+
+		alreadySelected := 0
+
+		if courseItemParent.GroupDetail != nil && courseItemParent.GroupDetail.Choice {
+			for _, child := range courseItemParent.Children {
+				if child.Type == enums.CourseItemTypeActivity && !child.Mandatory && child.ID != courseItem.ID && len(child.Results) != 0 {
+					alreadySelected++
+				}
+			}
+		}
+
+		if alreadySelected+1 > int(courseItemParent.GroupDetail.ChooseMax) {
+			return &common.ErrorResponse{
+				Code:    505,
+				Message: "Not enough choices available",
+				Details: "You can choose only " + strconv.Itoa(int(courseItemParent.GroupDetail.ChooseMax)) + " non-mandatory activities in this group of activitiies",
+			}
+		}
+	}
 	return nil
 }

@@ -96,6 +96,8 @@
 					bind:value={form.fields.content}
 					error={form.errors.content}
 					courseId={page.params.courseId}
+					enableFileLink
+					enableFileUpload
 					filesToken={staticResourceData?.instanceData.filesToken ?? ''}
 				></Form.Tiptap>
 				<div class="grid items-end gap-4 sm:grid-cols-4">

@@ -125,7 +125,7 @@
 					<h3 class="text-2xl">{m.activity_instance_expectation()}</h3>
 					<TiptapRenderer
 						jsonContent={staticResourceData.instanceData.assignmentExpectedResult}
-						courseId={page.params.courseId}
+						courseId={page.params.courseId!}
 						filesToken={staticResourceData.instanceData.filesToken}
 					></TiptapRenderer>
 				{/if}
