@@ -1,7 +1,7 @@
 import z from 'zod/v4';
 import { en, cs } from 'zod/v4/locales';
 import { getLocale } from '$lib/paraglide/runtime';
-let locale = getLocale();
+const locale = getLocale();
 if (locale === 'cs') {
 	z.config(cs());
 } else {
@@ -48,12 +48,13 @@ export const TermsInsertRequestSchema = z.object({
 });
 export type TermsInsertRequest = z.infer<typeof TermsInsertRequestSchema>;
 
-export const GradeExportRequestSchema = z.object({
+export const TermGradeExportRequestSchema = z.object({
 	courseItems: z.string().array(),
 	sumUp: z.boolean(),
-	roundMode: z.string()
+	roundMode: z.string(),
+	termId: z.number()
 });
-export type GradeExportRequest = z.infer<typeof GradeExportRequestSchema>;
+export type TermGradeExportRequest = z.infer<typeof TermGradeExportRequestSchema>;
 
 export const AutoBonusSetCourseItemsRequestSchema = z.object({
 	courseItemIds: z.string().array().nullable()

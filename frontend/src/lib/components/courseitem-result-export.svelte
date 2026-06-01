@@ -5,11 +5,12 @@
 		StudyFormEnum,
 		type CourseItemDTO,
 		type CourseItemListResponse,
-		type TermGradeExportRequest
+		type TermGradeExportRequest,
+		type GradeExportRequest
 	} from '$lib/api_types';
 	import * as Form from '$lib/components/ui/form';
 	import { m } from '$lib/paraglide/messages';
-	import { GradeExportRequestSchema, type GradeExportRequest } from '$lib/schemas_static';
+	import { TermGradeExportRequestSchema } from '$lib/schemas_static';
 	import { API } from '$lib/services/api.svelte';
 	import { cn, enumToOptions } from '$lib/utils';
 	import { toast } from 'svelte-sonner';
@@ -70,14 +71,16 @@
 		courseItems: string[];
 		sumUp: boolean;
 		roundMode: RoundingMode;
+		termId: 0;
 	} = {
 		courseItems: [],
 		sumUp: false,
-		roundMode: RoundingMode.ROUND
+		roundMode: RoundingMode.ROUND,
+		termId: 0
 	};
-	let form = $state(Form.createForm(GradeExportRequestSchema, defaultFormData));
+	let form = $state(Form.createForm(TermGradeExportRequestSchema, defaultFormData));
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		if (termId) {
 			API.request<TermGradeExportRequest, Blob>(
 				`/api/v2/courses/${page.params.courseId}/export/grades`,
@@ -106,10 +109,10 @@
 					body: {
 						courseItems:
 							form.fields.courseItems?.map((el) => {
-								return el;
+								return Number(el);
 							}) ?? [],
 						sumUp: form.fields.sumUp,
-						roundMode: form.fields.roundMode
+						roundMode: form.fields.roundMode as RoundingMode
 					}
 				},
 				null,

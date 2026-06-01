@@ -65,7 +65,7 @@
 </script>
 
 {#snippet renderOptions(options: SelectOptions, indent: number)}
-	{#each options as option}
+	{#each options as option (option.value)}
 		<Select.Item
 			value={option.value as string}
 			onclick={(e) => {
@@ -73,7 +73,7 @@
 			}}
 			disabled={option.enabled == false}
 		>
-			{#each { length: indent } as _, i}
+			{#each { length: indent } as _, i (i)}
 				&nbsp;&nbsp;&nbsp;&nbsp;
 			{/each}
 			{#if option.tooltip}
@@ -93,12 +93,16 @@
 		<Label for={id}>{title} {required ? '*' : ''}</Label>
 	{/if}
 	<Select.Root type="multiple" bind:value {required} {disabled} {...restProps}>
-		<Select.Trigger {id} class={cn('data-[size=default]:h-fit', wide ? 'w-full' : '', classInner)}>
+		<Select.Trigger
+			{name}
+			{id}
+			class={cn('data-[size=default]:h-fit', wide ? 'w-full' : '', classInner)}
+		>
 			{#if loading}
 				<Loader class="mx-auto"></Loader>
 			{:else}
 				<div class="flex flex-wrap items-end gap-y-2">
-					{#each value as svalue, index}
+					{#each value as svalue, index (index)}
 						<Button variant="default">
 							{triggerDisplay(svalue)}
 						</Button>

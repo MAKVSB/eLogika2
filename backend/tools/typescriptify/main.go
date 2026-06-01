@@ -379,6 +379,8 @@ func main() {
 	c.AddType(emailHandlers.EmailInsertRequest{})
 	c.AddType(emailHandlers.EmailUpdateRequest{})
 
+	c.AddType(exportHandlers.TermGradeExportRequest{})
+
 	print := "import z from \"zod/v4\"; \n"
 	print += "import { en, cs } from \"zod/v4/locales\"; \n"
 	print += "import { getLocale } from '$lib/paraglide/runtime'; \n"
