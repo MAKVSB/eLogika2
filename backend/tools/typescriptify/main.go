@@ -158,6 +158,7 @@ func main() {
 		Add(testHandlers.TestInstanceGetTelemetryResponse{}).
 		Add(testHandlers.TestInstanceSaveRequest{}).
 		Add(testHandlers.TestInstanceFinishRequest{}).
+		Add(testHandlers.TestInstanceFinishResponse{}).
 		Add(testHandlers.TestGeneratorRequest{}).
 		Add(testHandlers.TestGeneratorResponse{}).
 		Add(testHandlers.TestInstanceCreateRequest{}).

@@ -102,7 +102,7 @@
 							<Table.Cell colspan={7}>{m.no_items_found()}</Table.Cell>
 						</Table.Row>
 					{:else}
-						{#each filtered as item}
+						{#each filtered as item (item.id)}
 							<Table.Row
 								class={item.state == TestInstanceStateEnum.ACTIVE
 									? 'bg-green-200 hover:bg-green-100 dark:bg-green-800'
@@ -163,7 +163,7 @@
 							<Table.Cell colspan={7}>{m.no_items_found()}</Table.Cell>
 						</Table.Row>
 					{:else}
-						{#each filtered as item}
+						{#each filtered as item (item.courseItemId + item.termId)}
 							<Table.Row class={item.canStart ? '' : 'opacity-50'}>
 								<Table.Cell>{item.courseItemName}</Table.Cell>
 								<Table.Cell>{item.termName}</Table.Cell>

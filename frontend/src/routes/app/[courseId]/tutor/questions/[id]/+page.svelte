@@ -250,7 +250,7 @@
 			{#if staticResourceData?.data.id}
 				<div class="my-4 flex grow gap-4 rounded-md border p-4">
 					{m.question_check_checkedby()}:
-					{#each checkedBy as user, index}
+					{#each checkedBy as user, index (user.id)}
 						{printUserName(user, staticResourceData?.data.checkedBy.length - 1 == index)}
 					{/each}
 				</div>

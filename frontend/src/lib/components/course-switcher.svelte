@@ -20,10 +20,6 @@
 		courses: LoggedUserCourseDTO2[];
 	} = $props();
 
-	function onlyUnique(value: any, index: number, array: number[]) {
-		return array.indexOf(value) === index;
-	}
-
 	const defaultYear =
 		new Date().getMonth() >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1;
 
@@ -36,7 +32,14 @@
 		}
 	);
 
-	let years = $derived(courses.map((c) => c.year).filter(onlyUnique));
+	let years = $derived(
+		courses
+			.map((c) => c.year)
+			.filter((value: number, index: number, array: number[]) => array.indexOf(value) === index)
+			.sort((a, b) => {
+				return a - b;
+			})
+	);
 
 	let coursesInYear = $derived(courses.filter((c) => c.year == selectedYear));
 
@@ -139,9 +142,7 @@
 				<DropdownMenu.Label class="text-muted-foreground text-xs">
 					{m.academic_years()}
 				</DropdownMenu.Label>
-				{#each years.sort((a, b) => {
-					return a - b;
-				}) as year}
+				{#each years as year (year)}
 					<DropdownMenu.Item
 						onSelect={() => {
 							yearChange(year);
@@ -185,7 +186,7 @@
 				sideOffset={4}
 			>
 				<DropdownMenu.Label class="text-muted-foreground text-xs">{m.courses()}</DropdownMenu.Label>
-				{#each coursesInYear as course}
+				{#each coursesInYear as course (course.id)}
 					<DropdownMenu.Item
 						onSelect={() => {
 							courseChange(course);
@@ -230,7 +231,7 @@
 				<DropdownMenu.Label class="text-muted-foreground text-xs"
 					>{m.user_roles()}</DropdownMenu.Label
 				>
-				{#each GlobalState.activeCourse?.roles ?? [] as role}
+				{#each GlobalState.activeCourse?.roles ?? [] as role (role)}
 					<DropdownMenu.Item
 						onSelect={() => {
 							GlobalState.activeRole = role as CourseUserRoleEnum;

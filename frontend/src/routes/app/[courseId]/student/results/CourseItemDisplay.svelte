@@ -29,7 +29,7 @@
 		rowspan={open && item.type != CourseItemTypeEnum.GROUP ? 1 : 1}
 	>
 		<div class="flex">
-			{#each Array(tabCount - 1) as _, i}
+			{#each Array(tabCount - 1) as _, i (i)}
 				<div class="w-10"></div>
 			{/each}
 			{#if item.childs.length != 0}

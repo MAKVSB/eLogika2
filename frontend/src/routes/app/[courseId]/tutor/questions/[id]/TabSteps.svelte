@@ -146,7 +146,7 @@
 		<h1 class="col-span-12 text-xl">{m.question_grouping_steps()}</h1>
 		{#if category?.steps}
 			<ul class="col-span-12 flex w-full flex-col gap-2">
-				{#each category.steps as step}
+				{#each category.steps as step (step.id + step.name)}
 					{#key changeCounter}
 						<li class="flex gap-4">
 							<Checkbox

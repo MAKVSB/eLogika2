@@ -4,7 +4,7 @@ import { getMessaging, getToken } from 'firebase/messaging';
 import { toast } from 'svelte-sonner';
 import firebaseApp from '$lib/firebase';
 import { goto } from '$app/navigation';
-import { base } from '$app/paths';
+import { base, resolve } from '$app/paths';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
@@ -66,7 +66,7 @@ class Api {
 			url += '/all';
 		}
 
-		let permissionState = Notification.permission;
+		const permissionState = Notification.permission;
 		if (permissionState == 'granted') {
 			const messaging = getMessaging(firebaseApp);
 			try {
@@ -105,10 +105,23 @@ class Api {
 		GlobalState.accessToken = null;
 		GlobalState.loggedUser = null;
 		console.log('Transfering 10');
-		goto(base + '/');
+		goto(resolve('/'));
 	}
 
+	activeRefresh = $state<Promise<boolean> | null>();
 	public async refreshAccessToken(fetchFunc?: any): Promise<boolean> {
+		if (this.activeRefresh) {
+			return await this.activeRefresh;
+		} else {
+			const newRequest = this.refreshAccessTokenDebounced(fetchFunc);
+			this.activeRefresh = newRequest;
+			await newRequest;
+			this.activeRefresh = null;
+			return newRequest;
+		}
+	}
+
+	private async refreshAccessTokenDebounced(fetchFunc?: any): Promise<boolean> {
 		let f = fetch;
 		if (fetchFunc) {
 			f = fetchFunc;
@@ -135,7 +148,7 @@ class Api {
 		}
 	}
 
-	public async request<T = any, U = any>(
+	public async request<T, U>(
 		url: string,
 		options: RequestOptions<T> = {},
 		fetchFunc?: any,
@@ -168,7 +181,7 @@ class Api {
 			keepalive: options.keepalive
 		};
 
-		let res = await f(fetchUrl, config);
+		const res = await f(fetchUrl, config);
 
 		if (res.status === 401 && options.retry !== false) {
 			const refreshed = await this.refreshAccessToken();

@@ -4,13 +4,14 @@
 	import { m } from '$lib/paraglide/messages';
 	import * as Table from '$lib/components/ui/table/index.js';
 	import { Checkbox } from '$lib/components/ui/checkbox';
+	import type { QuestionUpdateRequest } from '$lib/schemas';
 
 	let {
 		question,
 		courseId,
 		filesToken
 	}: {
-		question?: any;
+		question: QuestionUpdateRequest;
 		courseId: string | number;
 		filesToken: string;
 	} = $props();
@@ -29,7 +30,7 @@
 		<div class="flex flex-col gap-4">
 			<Table.Root>
 				<Table.Body>
-					{#each question.answers as answer}
+					{#each question.answers as answer (answer.id)}
 						{#if !answer.deleted}
 							<Table.Row>
 								<Table.Cell>

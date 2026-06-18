@@ -39,7 +39,7 @@
 
 <div class="flex gap-2">
 	{#if showButtons}
-		{#each sortedRoles as role}
+		{#each sortedRoles as role (role)}
 			<Button variant="destructive" onclick={() => handleActionClick('remove_role', { role })}
 				>{m.course_user_role_enum({ value: role })}</Button
 			>

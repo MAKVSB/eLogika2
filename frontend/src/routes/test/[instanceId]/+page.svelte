@@ -3,11 +3,12 @@
 	import AppHeader from '$lib/components/app-header.svelte';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import {
-		FileIntentEnum,
 		QuestionFormatEnum,
 		TestInstanceEventTypeEnum,
 		TestInstanceStateEnum,
 		type TestInstanceDTO,
+		type TestInstanceFinishRequest,
+		type TestInstanceFinishResponse,
 		type TestInstanceGetResponse,
 		type TestInstanceQuestionAnswerDTO,
 		type TestInstanceQuestionDTO,
@@ -178,12 +179,11 @@
 
 	async function finishTest() {
 		if (instanceData && instanceData.questions) {
-			await API.request<any, TestInstanceGetResponse>(
+			await API.request<TestInstanceFinishRequest, TestInstanceFinishResponse>(
 				`/api/v2/tests/${page.params.instanceId}/finish`,
 				{
 					method: 'PUT',
 					body: {
-						id: instanceData.id,
 						questions: instanceData?.questions.map((q) => {
 							return {
 								id: q.id,
@@ -199,7 +199,7 @@
 					}
 				}
 			)
-				.then((res) => {
+				.then(() => {
 					logger.event_stop();
 					logger.rrweb_stop();
 					syncData();
@@ -373,7 +373,7 @@
 											{#if selectedQuestion.questionFormat == QuestionFormatEnum.ABCD}
 												<Table.Root>
 													<Table.Body>
-														{#each selectedQuestion.answers as answer}
+														{#each selectedQuestion.answers as answer (answer.id)}
 															<Table.Row>
 																<Table.Cell class="p-4">
 																	<Checkbox
@@ -446,7 +446,7 @@
 										{m.testwriter_next()}
 									</Button>
 									<Button
-										variant={'destructive'}
+										variant="destructive"
 										onclick={() => {
 											finishTest();
 										}}

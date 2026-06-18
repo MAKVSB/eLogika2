@@ -6,9 +6,11 @@
 
 	let {
 		id,
+		courseItemId,
 		meta
 	}: {
 		id: number | string;
+		courseItemId: number | string;
 		meta: any;
 	} = $props();
 
@@ -23,7 +25,7 @@
 	<Button
 		variant="outline"
 		class="relative"
-		href="{base}/app/{page.params.courseId}/tutor/courseitems/{page.params.itemId}/terms/{id}"
+		href="{base}/app/{page.params.courseId}/tutor/courseitems/{courseItemId}/terms/{id}"
 	>
 		<span>{m.edit()}</span>
 	</Button>
@@ -31,8 +33,7 @@
 	<Button
 		variant="outline"
 		class="relative"
-		href="{base}/app/{page.params.courseId}/tutor/courseitems/{page.params
-			.itemId}/terms/0?duplicate={id}"
+		href="{base}/app/{page.params.courseId}/tutor/courseitems/{courseItemId}/terms/0?duplicate={id}"
 	>
 		<span>{m.duplicate()}</span>
 	</Button>
@@ -40,8 +41,7 @@
 	<Button
 		variant="outline"
 		class="relative"
-		href="{base}/app/{page.params.courseId}/tutor/courseitems/{page.params
-			.itemId}/terms/{id}/students"
+		href="{base}/app/{page.params.courseId}/tutor/courseitems/{courseItemId}/terms/{id}/students"
 	>
 		<span>{m.term_signed_students()}</span>
 	</Button>

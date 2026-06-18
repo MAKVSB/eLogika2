@@ -5,6 +5,7 @@ import (
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
+	"elogika.vsb.cz/backend/modules/auth/tokens"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/modules/courses/dtos"
@@ -136,6 +137,11 @@ func CourseInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO,
 	if err != nil {
 		return err
 	}
+
+	at := tokens.AccessToken{}
+	at.TokenType = enums.JWTTokenTypeAccess
+	at.UserID = userData.ID
+	at.InvalidateByUser()
 
 	c.JSON(200, CourseInsertResponse{
 		Data: dtos.CourseDTO{}.From(course, filesToken),

@@ -117,7 +117,8 @@ export const columns: ColDef<TermDTO>[] = [
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
+				courseItemId: row.original.courseItemId
 			});
 		},
 		enableHiding: false,

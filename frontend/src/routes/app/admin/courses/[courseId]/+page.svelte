@@ -14,7 +14,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { CourseInsertRequestSchema } from '$lib/schemas';
 	import type { ErrorObject } from '$lib/components/ui/form';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import GlobalState from '$lib/shared.svelte';
 	import { goto } from '$app/navigation';
 
@@ -43,16 +43,23 @@
 			body: form.fields
 		});
 
-		return request.then((res) => {
-			API.request<null, UserCourseListResponse>(`/api/v2/courses/user`, {}, fetch)
-				.then((res) => {
-					GlobalState.availableCourses = res.items;
-				})
-				.catch((err) => {
-					toast.error('Failed to load available courses');
-				});
-			toast.success(m.toast_success_created());
-			goto(base + `/app/${res.data.id}/tutor/course`);
+		return request.then(async (res) => {
+			setTimeout(async () => {
+				await API.refreshAccessToken(null);
+				await API.request<null, UserCourseListResponse>(`/api/v2/courses/user`, {}, fetch)
+					.then((res) => {
+						GlobalState.availableCourses = res.items;
+					})
+					.catch((err) => {
+						toast.error('Failed to load available courses');
+					});
+				toast.success(m.toast_success_created());
+				goto(
+					resolve(`/app/[courseId]/tutor/course`, {
+						courseId: String(res.data.id)
+					})
+				);
+			}, 1200);
 		});
 	}
 </script>

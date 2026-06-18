@@ -1,23 +1,14 @@
 <script lang="ts">
-	import { API, ApiError } from '$lib/services/api.svelte';
 	import { page } from '$app/state';
-	import { toast } from 'svelte-sonner';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 
 	import * as Table from '$lib/components/ui/table/index.js';
 	import DateRange from '$lib/components/date-range.svelte';
-	import {
-		type ListAvailableActivitiesResponse,
-		type StudentTestDTO,
-		type TestInstancePrepareRequest,
-		type TestInstancePrepareResponse
-	} from '$lib/api_types';
+	import { type ListAvailableActivitiesResponse } from '$lib/api_types';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { goto, invalidate } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 
-	let courseId = $derived<string>(page.params.courseId);
 	let isLoading = $state(true);
 
 	let { data } = $props();
@@ -70,7 +61,7 @@
 							<Table.Cell colspan={7}>{m.no_items_found()}</Table.Cell>
 						</Table.Row>
 					{:else}
-						{#each filtered as item}
+						{#each filtered as item (item.id)}
 							<Table.Row>
 								<Table.Cell>{item.courseItemName}</Table.Cell>
 								<Table.Cell>{item.termName}</Table.Cell>
@@ -82,9 +73,14 @@
 								</Table.Cell>
 								<Table.Cell>
 									<Button
-										href="{base}/app/{page.params
-											.courseId}/student/activities/{item.courseItemId}/{item.id}"
-										>{m.activity_modify()}</Button
+										href={resolve(
+											'/app/[courseId]/student/activities/[courseItemId]/[instanceId]',
+											{
+												courseId: page.params.courseId!,
+												courseItemId: String(item.courseItemId),
+												instanceId: String(item.id)
+											}
+										)}>{m.activity_modify()}</Button
 									>
 								</Table.Cell>
 							</Table.Row>
@@ -106,13 +102,13 @@
 					{@render TableHeader()}
 				</Table.Header>
 				<Table.Body>
-					{@const filtered = lastData.items.filter((i) => true)}
+					{@const filtered = lastData.items}
 					{#if filtered.length === 0}
 						<Table.Row>
 							<Table.Cell colspan={7}>{m.no_items_found()}</Table.Cell>
 						</Table.Row>
 					{:else}
-						{#each filtered as item}
+						{#each filtered as item (item.courseItemId + ',' + item.termId)}
 							<Table.Row class={item.canStart ? '' : 'opacity-50'}>
 								<Table.Cell>{item.courseItemName}</Table.Cell>
 								<Table.Cell>{item.termName}</Table.Cell>
@@ -124,8 +120,14 @@
 								<Table.Cell>
 									<Button
 										disabled={!item.canStart}
-										href="{base}/app/{page.params
-											.courseId}/student/activities/{item.courseItemId}/0?termId={item.termId}"
+										href={resolve(
+											'/app/[courseId]/student/activities/[courseItemId]/[instanceId]?termId={item.termId}',
+											{
+												courseId: page.params.courseId!,
+												courseItemId: String(item.courseItemId),
+												instanceId: '0'
+											}
+										)}
 									>
 										{m.activity_view_assignment()}
 									</Button>

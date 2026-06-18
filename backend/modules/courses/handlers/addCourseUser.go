@@ -5,6 +5,7 @@ import (
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
+	"elogika.vsb.cz/backend/modules/auth/tokens"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/utils"
@@ -110,6 +111,11 @@ func AddCourseUser(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 	}); err != nil {
 		return err
 	}
+
+	accessToken := tokens.AccessToken{}
+	accessToken.UserID = reqData.UserID
+	accessToken.TokenType = enums.JWTTokenTypeAccess
+	accessToken.InvalidateByUser()
 
 	c.JSON(200, AddCourseUserResponse{
 		Success: true,

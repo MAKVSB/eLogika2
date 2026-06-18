@@ -390,7 +390,7 @@
 	<div class="flex flex-col gap-4">
 		{#if filters && filters.length > 0}
 			<div class="flex flex-col gap-2 overflow-auto lg:flex-row lg:items-center">
-				{#each filters as filter}
+				{#each filters as filter (filter.accessorKey + filter.type)}
 					{#if filter.accessorKey}
 						{#if filter.type === FilterTypeEnum.SELECT}
 							<Select.Root
@@ -407,7 +407,7 @@
 											table && table.getColumn(filter.accessorKey)?.setFilterValue(null);
 										}}>{filter.emptyValue}</Select.Item
 									>
-									{#each filter.values as value}
+									{#each filter.values as value (value.value)}
 										<Select.Item
 											value={value.value as string}
 											onclick={() => {
@@ -494,7 +494,7 @@
 																	table && table.getColumn(accessorKey)?.setFilterValue(null);
 																}}>{filter.emptyValue}</Select.Item
 															>
-															{#each filter.values as value}
+															{#each filter.values as value (value.value)}
 																<Select.Item
 																	value={value.value as string}
 																	onclick={() => {
@@ -547,7 +547,7 @@
 								data-state={row.getIsSelected() && 'selected'}
 								class={row.original.source && row.original.source != '' ? 'opacity-70' : ''}
 							>
-								{#each row.getVisibleCells() as cell}
+								{#each row.getVisibleCells() as cell (cell.id)}
 									<Table.Cell
 										class={(cell.column.columnDef as ColDef<TData>).wordWrap
 											? 'break-words whitespace-normal'
@@ -601,7 +601,7 @@
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content class="w-56">
 								<DropdownMenu.Group>
-									{#each table.getAllColumns().filter((v) => v.getCanHide()) as column}
+									{#each table.getAllColumns().filter((v) => v.getCanHide()) as column (column.id)}
 										<DropdownMenu.CheckboxItem
 											bind:checked={
 												() => column.getIsVisible(),

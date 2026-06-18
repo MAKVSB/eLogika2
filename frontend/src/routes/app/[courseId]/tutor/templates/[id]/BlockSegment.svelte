@@ -138,7 +138,7 @@
 </script>
 
 <div class="flex flex-row border">
-	<div class="grid w-full grid-cols-1 p-2 md:grid-cols-2 xl:grid-cols-4 gap-x-4 gap-y-2">
+	<div class="grid w-full grid-cols-1 gap-x-4 gap-y-2 p-2 md:grid-cols-2 xl:grid-cols-4">
 		<Form.TextInput
 			bind:value={fields.questionCount}
 			error={errors.questionCount}
@@ -182,16 +182,14 @@
 			options={filterByOptions}
 		></Form.SingleSelect>
 
-
-        <hr class="col-span-1 md:col-span-2 xl:col-span-4" />
-        
+		<hr class="col-span-1 md:col-span-2 xl:col-span-4" />
 
 		{#if [CategoryFilterEnum.S, CategoryFilterEnum.SQOR].includes(fields.filterBy)}
 			<div class="grid gap-2">
 				<Label>{m.template_block_chapter_category_steps()}</Label>
 				<ul class="grid gap-2">
 					{#key changeCount}
-						{#each categorySteps as step}
+						{#each categorySteps as step (step.id + step.name)}
 							<li class="flex gap-4">
 								<Checkbox
 									id="step-{step.id}"
@@ -233,12 +231,15 @@
 					}}>{m.template_block_chapter_category_question_select_button()}</Button
 				>
 				{#if questionSelectorOpen}
-					<QuestionSelectModal bind:isOpen={questionSelectorOpen} bind:selectedQuestions={fields.questions}></QuestionSelectModal>
+					<QuestionSelectModal
+						bind:isOpen={questionSelectorOpen}
+						bind:selectedQuestions={fields.questions}
+					></QuestionSelectModal>
 				{/if}
 			</div>
 		{:else}
 			<div class="md:col-span-2"></div>
 		{/if}
 	</div>
-    <Button class="m-2" variant="destructive" onclick={deleteChapter}>{m.delete()}</Button>
+	<Button class="m-2" variant="destructive" onclick={deleteChapter}>{m.delete()}</Button>
 </div>

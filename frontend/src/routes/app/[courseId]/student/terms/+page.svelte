@@ -139,7 +139,7 @@
 							<Table.Cell colspan={7}>{m.no_items_found()}</Table.Cell>
 						</Table.Row>
 					{:else}
-						{#each lastData.items as item}
+						{#each lastData.items as item (item.id)}
 							<Table.Row class={getItemClass(item)}>
 								<Table.Cell>{item.name}</Table.Cell>
 								<Table.Cell>{item.courseItemName}</Table.Cell>

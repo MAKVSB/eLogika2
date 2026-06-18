@@ -712,7 +712,7 @@
 	"test_instance_delete_confirm": "Přiřazení testu studentovi bude smazáno",
 	"activity_instance_delete_confirm": "Přiřazení aktivity studentovi bude smazáno",
 	"question_delete_confirm": "Otázka bude odstraněna z kurzu",
-	"course_delete_confirm": "Kurz bude smazán",
+	"course_delete_confirm": "Kurz bude smazán. (Včetně tříd, studijních povinností a výsledků)",
 	"template_delete_confirm": "Šablona bude smazána",
 	"user_token_revoke_confirm": "Všechny externí aplikace používající tento token přestanou fungovat",
 	"support_comment_new_content": "Nový komentář",

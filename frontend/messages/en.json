@@ -685,7 +685,7 @@
 	"test_delete_confirm": "Test and all its solvers will be deleted permanently.",
 	"test_instance_delete_confirm": "Instance will be deleted permanently.",
 	"activity_instance_delete_confirm": "Activity solver will be deleted.",
-	"course_delete_confirm": "Course item will be deleted permanently.",
+	"course_delete_confirm": "Course will be deleted permanently. (Including course items, classes and student results)",
 	"question_delete_confirm": "Question will be deleted permanently.",
 	"template_delete_confirm": "Template will be deleted permanently.",
 	"user_token_revoke_confirm": "All external aplications using this token will stop working.",

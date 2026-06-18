@@ -104,8 +104,11 @@ export const columns: ColDef<CourseListItemDTO>[] = $state([
 	{
 		header: m.actions(),
 		columnName: m.actions(),
-		cell: ({ row }) => {
-			return renderComponent(DataTableActions, { id: row.original.id });
+		cell: ({ row, column }) => {
+			return renderComponent(DataTableActions, {
+				id: row.original.id,
+				meta: column.columnDef.meta
+			});
 		},
 		enableHiding: false,
 		id: 'actions'
