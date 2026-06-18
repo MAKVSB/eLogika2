@@ -45,8 +45,9 @@
 							},
 							fetch
 						)
-							.then(() => {
-								invalidateAll();
+							.then(async () => {
+								await API.refreshAccessToken(null);
+								await invalidateAll();
 							})
 							.catch(() => {});
 						console.log('called delete');

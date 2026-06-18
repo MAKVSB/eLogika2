@@ -44,22 +44,20 @@
 		});
 
 		return request.then(async (res) => {
-			setTimeout(async () => {
-				await API.refreshAccessToken(null);
-				await API.request<null, UserCourseListResponse>(`/api/v2/courses/user`, {}, fetch)
-					.then((res) => {
-						GlobalState.availableCourses = res.items;
-					})
-					.catch((err) => {
-						toast.error('Failed to load available courses');
-					});
-				toast.success(m.toast_success_created());
-				goto(
-					resolve(`/app/[courseId]/tutor/course`, {
-						courseId: String(res.data.id)
-					})
-				);
-			}, 1200);
+			await API.refreshAccessToken(null);
+			await API.request<null, UserCourseListResponse>(`/api/v2/courses/user`, {}, fetch)
+				.then((res) => {
+					GlobalState.availableCourses = res.items;
+				})
+				.catch((err) => {
+					toast.error('Failed to load available courses');
+				});
+			toast.success(m.toast_success_created());
+			goto(
+				resolve(`/app/[courseId]/tutor/course`, {
+					courseId: String(res.data.id)
+				})
+			);
 		});
 	}
 </script>

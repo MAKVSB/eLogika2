@@ -145,7 +145,7 @@ func (t *AccessToken) InvalidateByUser() *common.ErrorResponse {
 	if err := initializers.DB.
 		Model(&models.AuthToken{}).
 		Where("user_id = ? AND token_type = ?", t.UserID, t.TokenType).
-		Update("revoked_at", time.Now()).
+		Update("revoked_at", time.Now().Add(-10*time.Second)). // for some reason tokens generated at the same time fail to validate
 		Update("revoked_for", enums.RevokedForUser).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    500,
@@ -153,7 +153,7 @@ func (t *AccessToken) InvalidateByUser() *common.ErrorResponse {
 		}
 	}
 
-	t.RevokedAt.Time = time.Now()
+	t.RevokedAt.Time = time.Now().Add(-10 * time.Second) // for some reason tokens generated at the same time fail to validate
 	t.RevokedAt.Valid = true
 	t.RevokedFor = enums.RevokedForUser
 
