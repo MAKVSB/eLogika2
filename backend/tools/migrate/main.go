@@ -390,6 +390,21 @@ var migrations = []MigrationFn{
 			return nil
 		},
 	},
+	{
+		Name: "20260905_fix_question_changedby_user",
+		Run: func(tx *gorm.DB) error {
+			var originalUser models.User
+			tx.Where("Username = ?", "MAK0065").Find(&originalUser)
+
+			var newUser models.User
+			tx.Where("Username = ?", "MEN059").Find(&newUser)
+
+			if err := tx.Model(models.Question{}).Where("created_by_id = ?", originalUser.ID).Update("created_by_id", newUser.ID).Error; err != nil {
+				return err
+			}
+			return tx.Model(models.Question{}).Where("updated_by_id = ?", originalUser.ID).Update("updated_by_id", newUser.ID).Error
+		},
+	},
 }
 
 func RunMigrations(db *gorm.DB) error {
