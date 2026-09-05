@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { m } from '$lib/paraglide/messages.js';
@@ -23,8 +23,15 @@
 	<Button
 		variant="outline"
 		class="relative"
-		href="{base}/app/{page.params.courseId}/tutor/courseitems/{page.params.itemId}/tests/{page.params
-			.testId}/instances/{id}"
+		href={resolve(
+			`/app/[courseId]/tutor/courseitems/[itemId]/tests/[testId]/instances/[instanceId]`,
+			{
+				courseId: String(page.params.courseId),
+				itemId: String(page.params.itemId),
+				testId: String(page.params.testId),
+				instanceId: String(id)
+			}
+		)}
 	>
 		<span>{m.edit()}</span>
 	</Button>

@@ -1064,5 +1064,7 @@
 	"management_term_opacity": "Items with reduced contrast are inherited from the parent group.",
 	"activity_view_assignment": "View assignment",
 	"activity_submit_progress": "Submitting  activity",
-	"create_and_next": "Create and next question"
+	"create_and_next": "Create and next question",
+	"dash_no_course": "There is no course available for you now.",
+	"dash_no_course_desc": "If you think this is a mistake, please contact tutor or garant of the course."
 }

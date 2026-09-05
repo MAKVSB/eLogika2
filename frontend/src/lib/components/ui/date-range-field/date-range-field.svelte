@@ -17,11 +17,10 @@
 	}: WithoutChildrenOrChild<DateRangeField.RootProps> = $props();
 
 	const onValueChange = (e: any) => {
-		console.log("onValueChange")
 		if (onValueChange2) {
-			onValueChange2(e)
+			onValueChange2(e);
 		}
-	}
+	};
 </script>
 
 <DateRangeField.Root

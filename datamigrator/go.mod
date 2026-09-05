@@ -1,6 +1,6 @@
 module elogika.vsb.cz/migrator
 
-go 1.25.4
+go 1.26.0
 
 require (
 	github.com/google/uuid v1.6.0
@@ -14,6 +14,6 @@ require (
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
 	github.com/microsoft/go-mssqldb v1.8.2 // indirect
-	golang.org/x/crypto v0.24.0 // indirect
-	golang.org/x/text v0.20.0 // indirect
+	golang.org/x/crypto v0.56.0 // indirect
+	golang.org/x/text v0.41.0 // indirect
 )

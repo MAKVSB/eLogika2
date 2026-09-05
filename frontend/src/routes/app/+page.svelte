@@ -2,14 +2,18 @@
 	import { goto } from '$app/navigation';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 	import GlobalState from '$lib/shared.svelte';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
+	import { m } from '$lib/paraglide/messages';
 
 	let loaded = $state(false);
 
 	$effect(() => {
 		if (GlobalState.loggedUser?.courses[0]) {
-			console.log("Transfering 15")
-			goto(base+"/app/" + GlobalState.loggedUser?.courses[0].id)
+			goto(
+				resolve(`/app/[courseId]`, {
+					courseId: String(GlobalState.loggedUser?.courses[0].id)
+				})
+			);
 		} else {
 			loaded = true;
 		}
@@ -21,10 +25,10 @@
 {:else}
 	<div class="flex flex-col gap-4">
 		<h1 class="text-2xl">
-			There is no course available for you now.
+			{m.dash_no_course()}
 		</h1>
 		<h2 class="text-xl">
-            If you think this is a mistake, please contact tutor or garant of the expected course
+			{m.dash_no_course_desc()}
 		</h2>
 	</div>
 {/if}

@@ -1220,5 +1220,7 @@
 	"menu_support_create": "Vytvořit tiket podpory",
 	"activity_view_assignment": "Zobrazit zadání",
 	"activity_submit_progress": "Odevzdávání aktivity",
-	"create_and_next": "Vytvořit a přejít na novou"
+	"create_and_next": "Vytvořit a přejít na novou",
+	"dash_no_course": "Aktuálně nejste zapsán v žádném kurzu.",
+	"dash_no_course_desc": "Pokud si myslíte, že jde o chybu, prosím kontaktujte garanta předmětu."
 }

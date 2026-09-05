@@ -384,7 +384,6 @@ var migrations = []MigrationFn{
 				qs := services.NewQuestionService(repositories.NewQuestionRepository())
 				err := qs.CalculateDifficulty(tx, q)
 				if err != nil {
-					utils.DebugPrintJSON(err)
 					return err
 				}
 			}

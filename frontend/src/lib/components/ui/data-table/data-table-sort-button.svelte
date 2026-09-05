@@ -17,11 +17,7 @@
 </script>
 
 {name}
-<Button 
-	{variant}
-	tabindex={-1}
-	{...restProps}
->
+<Button {variant} tabindex={-1} {...restProps}>
 	{#if sorted === 'desc'}
 		<ArrowUpIcon />
 	{:else if sorted === 'asc'}

@@ -64,15 +64,22 @@
 			.catch(() => {});
 	});
 
-	function selection(state: RowSelectionState, all: boolean, rowsCopy: Map<string, JoinedStudentDTO>) {
+	function selection(
+		state: RowSelectionState,
+		all: boolean,
+		rowsCopy: Map<string, JoinedStudentDTO>
+	) {
 		if (all) {
 			usersAll = true;
 			users = [];
 		} else {
 			usersAll = false;
-			users = rowsCopy.values().toArray().map((s) => {
-				return Number(s.userId);
-			});
+			users = rowsCopy
+				.values()
+				.toArray()
+				.map((s) => {
+					return Number(s.userId);
+				});
 		}
 	}
 

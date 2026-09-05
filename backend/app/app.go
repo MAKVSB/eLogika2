@@ -12,7 +12,6 @@ import (
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/services/inbus"
 	services_test "elogika.vsb.cz/backend/services/test"
-	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
 
@@ -338,7 +337,6 @@ type HandlerWithouAuth func(app *App, c *gin.Context) *common.ErrorResponse
 
 func (a *App) WithoutAuth(handler HandlerWithouAuth) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		utils.DebugPrintJSON("test")
 		res := handler(a, c)
 		if res != nil {
 			c.AbortWithStatusJSON(res.Code, res)

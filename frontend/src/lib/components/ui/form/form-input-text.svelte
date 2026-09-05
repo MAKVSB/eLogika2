@@ -38,7 +38,16 @@
 	{#if title}
 		<Label for={id}>{title} {required ? '*' : ''}</Label>
 	{/if}
-	<Input {id} bind:value {placeholder} class={innerClass} {required} {type} {...restProps} {disabled}/>
+	<Input
+		{id}
+		bind:value
+		{placeholder}
+		class={innerClass}
+		{required}
+		{type}
+		{...restProps}
+		{disabled}
+	/>
 	{#if error}
 		<p class="text-sm text-red-500">{error}</p>
 	{/if}

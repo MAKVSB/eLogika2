@@ -9,26 +9,6 @@ import (
 	"gopkg.in/go-playground/assert.v1"
 )
 
-// func TestTODO(t *testing.T) {
-// 	envDir := "/home/zakk/School/test/omg/backend/.env"
-// 	initializers.LoadEnvVariables(&envDir)
-// 	initializers.ConnectToDB(true)
-
-// 	cis := NewCourseItemService(repositories.NewCourseItemRepository())
-// 	err := cis.RecalculateAllResults(initializers.DB, 1, 13)
-// 	if err != nil {
-// 		utils.DebugPrintJSON(err)
-// 	}
-// }
-
-// kde potřebuju počítat body a jak upravit kód:
-// 1. Přepočet bodů v pro všechny položku kurzu
-// Základní kód
-// 2. Výsledky termínu
-// Při načítání přihlášených termínů přidat if aby načet pouze vybraný termín
-// (optimalizace) Jako root item mi stačí použít item toho deného termínu
-// Funkce pro výběr selected termínů nesmí žádný termín označovat
-
 func TestPickResult(t *testing.T) {
 	// Setup constant values for testing
 	targetID := uint(10)

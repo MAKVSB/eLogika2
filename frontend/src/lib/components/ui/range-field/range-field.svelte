@@ -1,26 +1,26 @@
 <script lang="ts">
-    import { TimeRangeField, type TimeRange } from "bits-ui";
-    import { ZonedDateTime } from "@internationalized/date";
+	import { TimeRangeField, type TimeRange } from 'bits-ui';
+	import { ZonedDateTime } from '@internationalized/date';
 
-    let {
-        ref = $bindable(),
-        value = $bindable(),
-        placeholder = $bindable(),
-        locale = "en",
-        hideTimeZone = true,
-        disabled = false,
-        readonly = false,
-        required = false,
-    } : {
-        ref?: HTMLDivElement;
-        value?: TimeRange<ZonedDateTime>;
-        placeholder?: string;
-        locale?: string;
-        hideTimeZone?: boolean;
-        disabled?: boolean;
-        readonly?: boolean;
-        required?: boolean
-    } = $props()
+	let {
+		ref = $bindable(),
+		value = $bindable(),
+		placeholder = $bindable(),
+		locale = 'en',
+		hideTimeZone = true,
+		disabled = false,
+		readonly = false,
+		required = false,
+	}: {
+		ref?: HTMLDivElement;
+		value?: TimeRange<ZonedDateTime>;
+		placeholder?: string;
+		locale?: string;
+		hideTimeZone?: boolean;
+		disabled?: boolean;
+		readonly?: boolean;
+		required?: boolean;
+	} = $props();
 </script>
 
 <TimeRangeField.Root class="group flex w-full max-w-[320px] flex-col gap-1.5" {locale} {hideTimeZone} bind:value {disabled} {readonly} {required}>

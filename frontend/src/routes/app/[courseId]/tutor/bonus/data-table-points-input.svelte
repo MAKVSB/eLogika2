@@ -12,18 +12,18 @@
 		meta: any;
 	} = $props();
 
-	let value = $state(initialValue)
+	let value = $state(initialValue);
 	let error = $derived.by<string>(() => {
-		const result = z.number().safeParse(value)
+		const result = z.number().safeParse(value);
 		if (!result.success) {
-			return result.error.issues[0].message
+			return result.error.issues[0].message;
 		}
-		return ""
-	})
+		return '';
+	});
 
 	function updatePoints() {
 		if ('clickEventHandler' in meta) {
-			meta.clickEventHandler("pointsAssign", id, value);
+			meta.clickEventHandler('pointsAssign', id, value);
 		}
 	}
 </script>
@@ -37,7 +37,7 @@
 		bind:value
 		{error}
 		onchange={() => {
-			updatePoints()
+			updatePoints();
 		}}
 	></Form.TextInput>
 </div>

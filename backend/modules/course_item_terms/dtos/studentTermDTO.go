@@ -4,8 +4,6 @@ import (
 	"time"
 
 	"elogika.vsb.cz/backend/models"
-	"elogika.vsb.cz/backend/modules/common"
-	"elogika.vsb.cz/backend/utils"
 )
 
 type StudentTermDTO struct {
@@ -73,19 +71,9 @@ func (m StudentTermDTO) From(
 	}
 
 	if canJoinErr != nil {
-		utils.DebugPrintJSON("cj")
-		t, ok := canJoinErr.(common.ErrorResponse)
-		utils.DebugPrintJSON(ok)
-		if ok {
-			utils.DebugPrintJSON(t)
-		}
-		utils.DebugPrintJSON("cj2")
-		utils.DebugPrintJSON(canJoinErr)
 		dto.CanJoinErr = canJoinErr.Error()
 	}
 	if canLeaveErr != nil {
-		utils.DebugPrintJSON("cl")
-		utils.DebugPrintJSON(canLeaveErr)
 		dto.CanLeaveErr = canLeaveErr.Error()
 	}
 

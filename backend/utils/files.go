@@ -231,8 +231,6 @@ func GetFilesToken(c *gin.Context, userId uint, files []*models.File) (string, *
 }
 
 func GetFilesTokenCustomDuration(c *gin.Context, userId uint, files []*models.File, duration time.Duration) (string, *common.ErrorResponse) {
-	DebugPrintJSON(files)
-
 	fileToken := tokens.FileToken{}
 	fileIds := make([]uint, len(files))
 	for i, file := range files {

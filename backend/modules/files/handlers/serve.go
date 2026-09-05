@@ -72,7 +72,6 @@ func tokenValidation(token string, fileId uint) bool {
 	if fileToken.IsRevoked() {
 		return false
 	}
-	utils.DebugPrintJSON(fileToken)
 	matched := false
 	for _, allowedFileId := range fileToken.Files {
 		if allowedFileId == fileId {

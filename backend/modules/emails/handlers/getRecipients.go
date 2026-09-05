@@ -104,8 +104,6 @@ func GetRecipients(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 			continue
 		}
 
-		utils.DebugPrintJSON(user)
-
 		recipients = append(recipients, dtos.EmailRecipientDTO{
 			ID:              0,
 			CreatedAt:       time.Time{},

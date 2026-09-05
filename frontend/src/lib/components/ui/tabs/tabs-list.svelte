@@ -5,11 +5,11 @@
 	let {
 		ref = $bindable(null),
 		class: className,
-		direction = "down",
+		direction = 'down',
 		...restProps
 	}: TabsPrimitive.ListProps & {
-		direction?: "up" | "down"
-	}= $props();
+		direction?: 'up' | 'down';
+	} = $props();
 </script>
 
 <TabsPrimitive.List
@@ -18,7 +18,7 @@
 	class={cn(
 		'w-full',
 		'text-muted-foreground flex h-9 items-center justify-center',
-		direction == "down" ? "border-b" : "border-t",
+		direction == 'down' ? 'border-b' : 'border-t',
 		className
 	)}
 	{...restProps}
