@@ -20,6 +20,7 @@
 	import GlobalState from '$lib/shared.svelte';
 	import { UserUpdateRequestSchema } from '$lib/schemas.js';
 	import PasswordChange from '$lib/components/user/passwordChange.svelte';
+	import z from 'zod/v4';
 
 	let { data } = $props();
 
@@ -49,9 +50,17 @@
 		type: UserTypeEnum.NORMAL,
 		identityProvider: IdentityProviderEnum.INT,
 		courses: [],
-		apiTokens: []
+		apiTokens: [],
+		SSOPaired: false
 	};
-	let form = $state(Form.createForm(UserUpdateRequestSchema, defaultFormData));
+	let form = $state(
+		Form.createForm(
+			UserUpdateRequestSchema.extend({
+				SSOPaired: z.boolean()
+			}),
+			defaultFormData
+		)
+	);
 
 	function setResult(res: UserGetByIdResponse | UserInsertResponse | UserUpdateResponse) {
 		form.fields = res.data;
@@ -97,6 +106,51 @@
 			</div>
 			<Form.Root bind:form onsubmit={handleSubmit} isCreating={data.creating}>
 				<div class="flex flex-col gap-4 p-2">
+					<div class="grid grid-cols-4 gap-4">
+						<Form.TextInput
+							title={m.user_email()}
+							name="email"
+							id="email"
+							type="email"
+							class="col-span-3"
+							bind:value={form.fields.email}
+							error={form.errors.email}
+							tooltip={m.user_email_tooltip()}
+						></Form.TextInput>
+						<Form.Checkbox
+							title={m.user_sso_status()}
+							name="active"
+							id="active"
+							class="col-span-1"
+							disabled
+							wide
+							bind:value={form.fields.SSOPaired}
+							error={form.errors.SSOPaired}
+						></Form.Checkbox>
+						<Form.TextInput
+							title={m.user_username()}
+							name="username"
+							id="username"
+							type="text"
+							class={GlobalState.loggedUser?.type == UserTypeEnum.ADMIN
+								? 'col-span-2'
+								: 'col-span-4'}
+							bind:value={form.fields.username}
+							error={form.errors.username}
+							tooltip={m.user_username_tooltip()}
+						></Form.TextInput>
+						{#if GlobalState.loggedUser?.type == UserTypeEnum.ADMIN}
+							<Form.SingleSelect
+								title={m.user_type()}
+								name="type"
+								id="type"
+								class="col-span-2"
+								options={enumToOptions(UserTypeEnum, m.user_type_enum)}
+								error={form.errors.type}
+								bind:value={form.fields.type}
+							></Form.SingleSelect>
+						{/if}
+					</div>
 					<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
 						<Form.TextInput
 							title={m.user_degree_before()}
@@ -121,7 +175,7 @@
 							name="familyName"
 							id="familyName"
 							type="text"
-							class="order-2 lg:order-1"
+							class="order-2 lg:order-3"
 							bind:value={form.fields.familyName}
 							error={form.errors.familyName}
 						></Form.TextInput>
@@ -130,41 +184,10 @@
 							name="degreeAfter"
 							id="degreeAfter"
 							type="text"
-							class="order-4 lg:order-1"
+							class="order-4 lg:order-4"
 							bind:value={form.fields.degreeAfter}
 							error={form.errors.degreeAfter}
 						></Form.TextInput>
-					</div>
-					<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-						<Form.TextInput
-							title={m.user_username()}
-							name="username"
-							id="username"
-							type="text"
-							class="order-1 lg:order-1"
-							bind:value={form.fields.username}
-							error={form.errors.username}
-						></Form.TextInput>
-						<Form.TextInput
-							title={m.user_email()}
-							name="email"
-							id="email"
-							type="email"
-							class="order-3 col-span-2 lg:order-2"
-							bind:value={form.fields.email}
-							error={form.errors.email}
-						></Form.TextInput>
-						{#if GlobalState.loggedUser?.type == UserTypeEnum.ADMIN}
-							<Form.SingleSelect
-								title="User type"
-								name="type"
-								id="type"
-								class="order-2 lg:order-3"
-								options={enumToOptions(UserTypeEnum, m.user_type_enum)}
-								error={form.errors.type}
-								bind:value={form.fields.type}
-							></Form.SingleSelect>
-						{/if}
 					</div>
 					<div class="grid grid-cols-1 gap-4">
 						{#if form.fields.notification}

@@ -1222,5 +1222,9 @@
 	"activity_submit_progress": "Odevzdávání aktivity",
 	"create_and_next": "Vytvořit a přejít na novou",
 	"dash_no_course": "Aktuálně nejste zapsán v žádném kurzu.",
-	"dash_no_course_desc": "Pokud si myslíte, že jde o chybu, prosím kontaktujte garanta předmětu."
+	"dash_no_course_desc": "Pokud si myslíte, že jde o chybu, prosím kontaktujte garanta předmětu.",
+	"user_username_tooltip": "Univerzitní login.",
+	"user_sso_status": "Spárováno s SSO",
+	"user_type": "Typ uživatele",
+	"user_email_tooltip": "Zadáním emailu v univerzitní doméně dojde k automatickému spárování uživatele se SSO."
 }

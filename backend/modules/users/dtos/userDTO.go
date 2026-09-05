@@ -37,6 +37,7 @@ type UserDTO struct {
 	IdentityProvider enums.IdentityProviderEnum  `json:"identityProvider"`
 	Courses          []UserCourseDTO             `json:"courses"`
 	ApiTokens        []UserAPiTokenDTO           `json:"apiTokens"`
+	SSOPaired        bool                        `json:"SSOPaired"`
 }
 
 func (m UserDTO) From(d *models.User) UserDTO {
@@ -54,6 +55,7 @@ func (m UserDTO) From(d *models.User) UserDTO {
 		Version:          d.Version,
 		Courses:          make([]UserCourseDTO, len(d.UserCourses)),
 		ApiTokens:        make([]UserAPiTokenDTO, len(d.ApiTokens)),
+		SSOPaired:        d.IdentityProvider != enums.IdentityProviderInternal && d.IdentityProviderID != "",
 	}
 
 	for i, course := range d.UserCourses {

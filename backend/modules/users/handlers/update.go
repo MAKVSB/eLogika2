@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"fmt"
+	"regexp"
+	"strconv"
 
 	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
@@ -17,15 +19,15 @@ import (
 
 // @Description Request to create new user
 type UserUpdateRequest struct {
-	DegreeBefore string                      `json:"degreeBefore"`                    // Degree before name
-	FirstName    string                      `json:"firstName" binding:"required"`    // First name
-	FamilyName   string                      `json:"familyName" binding:"required"`   // (Family) Last name
-	DegreeAfter  string                      `json:"degreeAfter"`                     // Degree after name
-	Username     string                      `json:"username" binding:"required"`     // Username
-	Email        string                      `json:"email" binding:"required"`        // Email of the user
-	Notification models.NotificationSettings `json:"notification" binding:"required"` // Notification setting
-	Type         enums.UserTypeEnum          `json:"type" binding:"required"`         // System-wide user permissions
-	Version      uint                        `json:"version" binding:"required"`      // Version signature to prevent concurrency problems
+	DegreeBefore string                      `json:"degreeBefore" validate:"max=20"`                        // Degree before name
+	FirstName    string                      `json:"firstName" binding:"required" validate:"min=1,max=50"`  // First name
+	FamilyName   string                      `json:"familyName" binding:"required" validate:"min=1,max=50"` // (Family) Last name
+	DegreeAfter  string                      `json:"degreeAfter" validate:"max=20"`                         // Degree after name
+	Username     string                      `json:"username" binding:"required" validate:"min=1,max=120"`  // Username
+	Email        string                      `json:"email" binding:"required" validate:"min=1,max=100"`     // Email of the user
+	Notification models.NotificationSettings `json:"notification" binding:"required"`                       // Notification setting
+	Type         enums.UserTypeEnum          `json:"type" binding:"required"`                               // System-wide user permissions
+	Version      uint                        `json:"version" binding:"required"`                            // Version signature to prevent concurrency problems
 }
 
 // @Description Newly created user
@@ -87,6 +89,51 @@ func UserUpdate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *
 				Code:    409,
 				Message: "Version mismatched",
 			}
+		}
+
+		// SSO pattern matching
+		vsbPattern := `^[a-zA-Z0-9._%+-]+@vsb\.cz$`
+		matched, err2 := regexp.MatchString(vsbPattern, reqData.Email)
+		if err2 != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Error parsing email regex",
+			}
+		}
+		if matched {
+			data, err := app.InbusSrv.GetUserIdentityByLogin(reqData.Username)
+			if err != nil {
+				return &common.ErrorResponse{
+					Code:    404,
+					Message: "User with this login could not be found",
+					FormErrors: common.ErrorObject{
+						"username": "User with this login could not be found in SSO",
+					},
+				}
+			}
+
+			// Check if user with this SSO id does not exists
+			var sameSSOUserCount int64
+			sameSSOUserErr := initializers.DB.Model(models.User{}).Where("identity_provider = ? and identity_provider_id = ? and id != ?", enums.IdentityProviderVSB, strconv.Itoa(int(data.PersonId)), user.ID).Count(&sameSSOUserCount).Error
+			if sameSSOUserErr != nil || sameSSOUserCount != 0 {
+				return &common.ErrorResponse{
+					Code:    409,
+					Message: "User with this SSO account already exists",
+					FormErrors: common.ErrorObject{
+						"username": "User with this SSO account already exists in eLogika",
+					},
+				}
+			}
+
+			user.IdentityProvider = enums.IdentityProviderVSB
+			user.IdentityProviderID = string(data.PersonId)
+			user.DegreeBefore = data.DegreeBefore
+			user.FirstName = data.FirstName
+			user.FamilyName = data.SecondName
+			user.DegreeAfter = data.DegreeAfter
+		} else {
+			user.IdentityProvider = enums.IdentityProviderInternal
+			user.IdentityProviderID = ""
 		}
 
 		// Update only selected values

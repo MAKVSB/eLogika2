@@ -29,17 +29,17 @@ type User struct {
 	DeletedAt gorm.DeletedAt ``
 	Version   uint           `gorm:"notnull"`
 
-	DegreeBefore       string                     `gorm:"notnull;size:20;default:"` // Degree before name
+	DegreeBefore       string                     `gorm:"size:20;default:"`         // Degree before name
 	FirstName          string                     `gorm:"notnull;size:50;default:"` // First name of the user
 	FamilyName         string                     `gorm:"notnull;size:50"`          // Family name of the user
-	DegreeAfter        string                     `gorm:"notnull;size:20"`          // Degree after name
+	DegreeAfter        string                     `gorm:"size:20"`                  // Degree after name
 	Username           string                     `gorm:"notnull:size:120"`         // Username
 	Password           string                     `gorm:"notnull;size:100"`         // Hashed password
 	Email              string                     `gorm:"notnull;size:100"`         // Email of the user
 	Notification       NotificationSettings       `gorm:"serializer:json"`          // Notification setting
 	Type               enums.UserTypeEnum         `gorm:"default:NORMAL"`           // System-wide user permissions
 	IdentityProvider   enums.IdentityProviderEnum `gorm:"notnull;size:4"`           // Provider to link user data with
-	IdentityProviderID string                     `gorm:"notnull;size:40"`          // Data to link provider entity
+	IdentityProviderID string                     `gorm:"size:40"`                  // Data to link provider entity
 
 	PushTokens  []*PushToken  ``
 	UserCourses []*CourseUser ``

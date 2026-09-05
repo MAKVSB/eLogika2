@@ -1066,5 +1066,9 @@
 	"activity_submit_progress": "Submitting  activity",
 	"create_and_next": "Create and next question",
 	"dash_no_course": "There is no course available for you now.",
-	"dash_no_course_desc": "If you think this is a mistake, please contact tutor or garant of the course."
+	"dash_no_course_desc": "If you think this is a mistake, please contact tutor or garant of the course.",
+	"user_type": "User type",
+	"user_username_tooltip": "University login",
+	"user_sso_status": "Paired with SSO",
+	"user_email_tooltip": "Entering a university domain email will automatically link the user to SSO."
 }

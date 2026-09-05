@@ -250,3 +250,18 @@ func (api *InbusClient) GetUserIdentity(personId uint) (*UserIdentity, *common.E
 
 	return userData, nil
 }
+
+func (api *InbusClient) GetUserIdentityByLogin(login string) (*UserIdentity, *common.ErrorResponse) {
+	userData := new(UserIdentity)
+
+	err := api.DoRequest("service/idm/v1/person/login/"+login, url.Values{}, userData)
+	if err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to import data",
+			Details: "Failed to load inbus user identity",
+		}
+	}
+
+	return userData, nil
+}

@@ -20,12 +20,12 @@ type QuestionUpdateRequest struct {
 	Content            *models.TipTapContent         `json:"content" binding:"required" ts_type:"JSONContent"`                             // Question text in json (Using TipTap editor format)
 	TimeToRead         int                           `json:"timeToRead"`                                                                   // Estimated time in seconds it takes a user to read the question.
 	TimeToProcess      int                           `json:"timeToProcess"`                                                                // Estimated time in seconds it takes to think about solution and evaluate common parts of solution (drawing graphs and other)
-	QuestionType       enums.QuestionTypeEnum        `json:"questionType" binding:"required"`                                              // Type of the question
-	QuestionFormat     enums.QuestionFormatEnum      `json:"questionFormat" binding:"required"`                                            // Format of the question
+	QuestionType       enums.QuestionTypeEnum        `json:"questionType" binding:"required" validate:"required"`                          // Type of the question
+	QuestionFormat     enums.QuestionFormatEnum      `json:"questionFormat" binding:"required" validate:"required"`                        // Format of the question
 	IncludeAnswerSpace bool                          `json:"includeAnswerSpace"`                                                           // Defines if a box of empty space should be included after open question
 	Active             bool                          `json:"active"`                                                                       // Is the question in active pool for selection
 	Answers            []dtos.QuestionAnswerAdminDTO `json:"answers"`                                                                      // All answers for this question
-	ChapterID          uint                          `json:"chapterId" binding:"required"`                                                 // ID of the chapter
+	ChapterID          uint                          `json:"chapterId" binding:"required" validate:"required"`                             // ID of the chapter
 	CategoryID         *uint                         `json:"categoryId" validate:"optional" ts_type:"number | null"`                       // ID of the category
 	Steps              []uint                        `json:"steps"`                                                                        // Steps required for answering question
 	Version            uint                          `json:"version" binding:"required"`                                                   // Version signature to prevent concurrency problems

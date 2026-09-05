@@ -6,7 +6,7 @@
 	import { cn } from '$lib/utils';
 	import type { ErrorObject } from './types';
 	import { CircleQuestionMark } from '@lucide/svelte';
-	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
+	import * as Tooltip from '$lib/components/ui/tooltip';
 
 	let {
 		ref = $bindable(null),
@@ -49,7 +49,7 @@
 			{#if tooltip}
 				<Tooltip.Provider>
 					<Tooltip.Root>
-						<Tooltip.Trigger><CircleQuestionMark /></Tooltip.Trigger>
+						<Tooltip.Trigger><CircleQuestionMark size="1rem" /></Tooltip.Trigger>
 						<Tooltip.Content>
 							<p>{tooltip}</p>
 						</Tooltip.Content>

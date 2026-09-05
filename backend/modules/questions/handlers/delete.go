@@ -23,7 +23,6 @@ type QuestionDeleteResponse struct {
 // @Produce  json
 // @Param courseId path int true "ID of the corresponding course"
 // @Param questionId path int true "ID of the updated question"
-// @Param body body QuestionUpdateRequest true "New data for question"
 // @Success 200 {object} QuestionUpdateResponse "Successful operation"
 // @Failure 400 {object} common.ErrorResponse "Invalid resource or patch"
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"

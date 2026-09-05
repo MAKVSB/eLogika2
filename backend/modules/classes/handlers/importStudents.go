@@ -68,13 +68,13 @@ func ImportStudents(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 
 	switch class.StudyForm {
 	case enums.StudyFormFulltime:
-		err = ImportByConcreteActivity(transaction, course, userRole, class)
+		err = ImportByConcreteActivity(app, transaction, course, userRole, class)
 		if err != nil {
 			transaction.Rollback()
 			return err
 		}
 	case enums.StudyFormCombined:
-		err = ImportPartTimeStudents(transaction, course, userRole, class)
+		err = ImportPartTimeStudents(app, transaction, course, userRole, class)
 		if err != nil {
 			transaction.Rollback()
 			return err
@@ -97,7 +97,7 @@ func ImportStudents(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 	return nil
 }
 
-func ImportByConcreteActivity(dbRef *gorm.DB, course *models.Course, userRole enums.CourseUserRoleEnum, class *models.Class) *common.ErrorResponse {
+func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Course, userRole enums.CourseUserRoleEnum, class *models.Class) *common.ErrorResponse {
 	var courseClasses []*models.Class
 	if err := dbRef.
 		Where("course_id = ?", course.ID).
@@ -116,22 +116,20 @@ func ImportByConcreteActivity(dbRef *gorm.DB, course *models.Course, userRole en
 		courseClassesIDs = append(courseClassesIDs, courseClass.ID)
 	}
 
-	inbusClient := inbus.GetInbusClient()
-
 	// Get set-up semester ID
-	semester, err := inbusClient.GetSemesterFromDate(course.ImportOptions.Date)
+	semester, err := app.InbusSrv.GetSemesterFromDate(course.ImportOptions.Date)
 	if err != nil {
 		return err
 	}
 
 	// Get subject code
-	subject, err := inbusClient.GetSubjectVersionFromcode(course.ImportOptions.Code)
+	subject, err := app.InbusSrv.GetSubjectVersionFromcode(course.ImportOptions.Code)
 	if err != nil {
 		return err
 	}
 
 	// Get schedule activitity
-	concreteActivities, err := inbusClient.GetConcreteActivities(subject.SubjectVersionId, &semester.SemesterId)
+	concreteActivities, err := app.InbusSrv.GetConcreteActivities(subject.SubjectVersionId, &semester.SemesterId)
 	if err != nil {
 		return err
 	}
@@ -147,7 +145,7 @@ func ImportByConcreteActivity(dbRef *gorm.DB, course *models.Course, userRole en
 		return err
 	}
 
-	concreteActivityStudents, err := inbusClient.GetConcreteActivityStudents(concreteActivity.ConcreteActivityId)
+	concreteActivityStudents, err := app.InbusSrv.GetConcreteActivityStudents(concreteActivity.ConcreteActivityId)
 	if err != nil {
 		dbRef.Rollback()
 		return &common.ErrorResponse{
@@ -178,7 +176,7 @@ func ImportByConcreteActivity(dbRef *gorm.DB, course *models.Course, userRole en
 	return nil
 }
 
-func ImportPartTimeStudents(dbRef *gorm.DB, course *models.Course, userRole enums.CourseUserRoleEnum, class *models.Class) *common.ErrorResponse {
+func ImportPartTimeStudents(app *app.App, dbRef *gorm.DB, course *models.Course, userRole enums.CourseUserRoleEnum, class *models.Class) *common.ErrorResponse {
 	var courseClasses []*models.Class
 	if err := dbRef.
 		Where("course_id = ?", course.ID).
@@ -199,21 +197,19 @@ func ImportPartTimeStudents(dbRef *gorm.DB, course *models.Course, userRole enum
 		courseClassesIDs = append(courseClassesIDs, courseClass.ID)
 	}
 
-	inbusClient := inbus.GetInbusClient()
-
 	// Get set-up semester ID
-	semester, err := inbusClient.GetSemesterFromDate(course.ImportOptions.Date)
+	semester, err := app.InbusSrv.GetSemesterFromDate(course.ImportOptions.Date)
 	if err != nil {
 		return err
 	}
 
 	// Get subject code
-	subject, err := inbusClient.GetSubjectVersionFromcode(course.ImportOptions.Code)
+	subject, err := app.InbusSrv.GetSubjectVersionFromcode(course.ImportOptions.Code)
 	if err != nil {
 		return err
 	}
 
-	subjectVersionStudents, err := inbusClient.GetSubjectVersionStudents(subject.SubjectVersionId, semester.SemesterId)
+	subjectVersionStudents, err := app.InbusSrv.GetSubjectVersionStudents(subject.SubjectVersionId, semester.SemesterId)
 	if err != nil {
 		return err
 	}

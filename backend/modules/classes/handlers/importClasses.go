@@ -10,7 +10,6 @@ import (
 	authdtos "elogika.vsb.cz/backend/modules/auth/dtos"
 	"elogika.vsb.cz/backend/modules/common"
 	"elogika.vsb.cz/backend/modules/common/enums"
-	"elogika.vsb.cz/backend/services/inbus"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -56,22 +55,20 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 		return err
 	}
 
-	inbusClient := inbus.GetInbusClient()
-
 	// Get set-up semester ID
-	semester, err := inbusClient.GetSemesterFromDate(course.ImportOptions.Date)
+	semester, err := app.InbusSrv.GetSemesterFromDate(course.ImportOptions.Date)
 	if err != nil {
 		return err
 	}
 
 	// Get subject code
-	subject, err := inbusClient.GetSubjectVersionFromcode(course.ImportOptions.Code)
+	subject, err := app.InbusSrv.GetSubjectVersionFromcode(course.ImportOptions.Code)
 	if err != nil {
 		return err
 	}
 
 	// Get schedule activitity
-	concreteActivities, err := inbusClient.GetConcreteActivities(subject.SubjectVersionId, &semester.SemesterId)
+	concreteActivities, err := app.InbusSrv.GetConcreteActivities(subject.SubjectVersionId, &semester.SemesterId)
 	if err != nil {
 		return err
 	}
@@ -140,7 +137,7 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 				}
 				if user.ID == 0 {
 					// Create user
-					inbusIdentity, err := inbusClient.GetUserIdentity(teacherId)
+					inbusIdentity, err := app.InbusSrv.GetUserIdentity(teacherId)
 					if err != nil {
 						return err
 					}
@@ -241,13 +238,13 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 	for _, class := range existingClasses {
 		switch class.StudyForm {
 		case enums.StudyFormFulltime:
-			err = ImportByConcreteActivity(transaction, course, userRole, class)
+			err = ImportByConcreteActivity(app, transaction, course, userRole, class)
 			if err != nil {
 				transaction.Rollback()
 				return err
 			}
 		case enums.StudyFormCombined:
-			err = ImportPartTimeStudents(transaction, course, userRole, class)
+			err = ImportPartTimeStudents(app, transaction, course, userRole, class)
 			if err != nil {
 				transaction.Rollback()
 				return err

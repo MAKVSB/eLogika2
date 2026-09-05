@@ -14,4 +14,5 @@ type InbusClientI interface {
 	GetConcreteActivityStudents(concreteActivityId uint) (*[]*StudyRelation, *common.ErrorResponse)
 	GetSubjectVersionStudents(subjectVersionId uint, semesterId uint) (*[]*StudyRelation, *common.ErrorResponse)
 	GetUserIdentity(personId uint) (*UserIdentity, *common.ErrorResponse)
+	GetUserIdentityByLogin(login string) (*UserIdentity, *common.ErrorResponse)
 }

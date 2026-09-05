@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -18,14 +20,14 @@ import (
 
 // @Description Request to insert new user
 type UserInsertRequest struct {
-	DegreeBefore string                      `json:"degreeBefore"`                    // Degree before name
-	FirstName    string                      `json:"firstName" binding:"required"`    // First name
-	FamilyName   string                      `json:"familyName" binding:"required"`   // (Family) Last name
-	DegreeAfter  string                      `json:"degreeAfter"`                     // Degree after name
-	Username     string                      `json:"username" binding:"required"`     // Username
-	Email        string                      `json:"email" binding:"required"`        // Email of the user
-	Notification models.NotificationSettings `json:"notification" binding:"required"` // Notification setting
-	Type         enums.UserTypeEnum          `json:"type" binding:"required"`         // System-wide user permissions
+	DegreeBefore string                      `json:"degreeBefore" validate:"max=20"`                        // Degree before name
+	FirstName    string                      `json:"firstName" binding:"required" validate:"min=1,max=50"`  // First name
+	FamilyName   string                      `json:"familyName" binding:"required" validate:"min=1,max=50"` // (Family) Last name
+	DegreeAfter  string                      `json:"degreeAfter" validate:"max=20"`                         // Degree after name
+	Username     string                      `json:"username" binding:"required" validate:"min=1,max=120"`  // Username
+	Email        string                      `json:"email" binding:"required" validate:"min=1,max=100"`     // Email of the user
+	Notification models.NotificationSettings `json:"notification" binding:"required"`                       // Notification setting
+	Type         enums.UserTypeEnum          `json:"type" binding:"required"`                               // System-wide user permissions
 }
 
 // @Description Newly created user
@@ -79,47 +81,100 @@ func UserInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *
 		Notification:     reqData.Notification,
 	}
 
-	newPassword := app.UserSrv.GeneratePassword(&user)
-	newPassHash, err2 := app.UserSrv.HashPassword(newPassword)
+	// SSO pattern matching
+	vsbPattern := `^[a-zA-Z0-9._%+-]+@vsb\.cz$`
+	matched, err2 := regexp.MatchString(vsbPattern, reqData.Email)
 	if err2 != nil {
 		return &common.ErrorResponse{
 			Code:    500,
-			Details: "Failed to hash password",
+			Message: "Error parsing email regex",
 		}
 	}
-	user.Password = newPassHash
-
-	return utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		email := &models.EmailMessage{
-			CreatedAt: time.Now(),
-			Subject:   "eLogika - Password has been changed",
-			Body: strings.Join([]string{
-				"Dear " + user.FullName() + ",",
-				"An account has been created for you by " + userData.FullName(),
-				"",
-				"Your temporary password is: " + newPassword,
-				"",
-				"You are required to change the password once you login.",
-				"",
-				"This is an automated notification. Please do not reply to this email.",
-				"",
-				"Best regards,",
-				"eLogika System",
-			}, "\n"),
-			ScheduledFor: time.Now(),
-			Recipients: []*models.EmailRecipient{
-				{
-					RecipientID:  user.ID,
-					EmailAddress: user.Email,
-					Status:       enums.EmailQueueStatusPending,
+	if matched {
+		utils.DebugPrintJSON("matched")
+		utils.DebugPrintJSON(app.InbusSrv)
+		data, err := app.InbusSrv.GetUserIdentityByLogin(reqData.Username)
+		if err != nil {
+			return &common.ErrorResponse{
+				Code:    404,
+				Message: "User with this login could not be found",
+				FormErrors: common.ErrorObject{
+					"username": "User with this login could not be found in SSO",
 				},
-			},
+			}
 		}
 
-		if err := tx.Save(&email).Error; err != nil {
+		// Check if user with this SSO id does not exists
+		var sameSSOUserCount int64
+		sameSSOUserErr := initializers.DB.Model(models.User{}).Where("identity_provider = ? and identity_provider_id = ?", enums.IdentityProviderVSB, strconv.Itoa(int(data.PersonId))).Count(&sameSSOUserCount).Error
+		if sameSSOUserErr != nil || sameSSOUserCount != 0 {
+			utils.DebugPrintJSON(sameSSOUserErr)
+			utils.DebugPrintJSON(sameSSOUserCount)
 			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to save user data",
+				Code:    409,
+				Message: "User with this SSO account already exists",
+				FormErrors: common.ErrorObject{
+					"username": "User with this SSO account already exists in eLogika",
+				},
+			}
+		}
+
+		user.IdentityProvider = enums.IdentityProviderVSB
+		user.IdentityProviderID = string(data.PersonId)
+		user.DegreeBefore = data.DegreeBefore
+		user.FirstName = data.FirstName
+		user.FamilyName = data.SecondName
+		user.DegreeAfter = data.DegreeAfter
+	} else {
+		user.IdentityProvider = enums.IdentityProviderInternal
+		user.IdentityProviderID = ""
+	}
+
+	return utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		if user.IdentityProvider == enums.IdentityProviderInternal {
+			// Generate password
+			newPassword := app.UserSrv.GeneratePassword(&user)
+			newPassHash, err2 := app.UserSrv.HashPassword(newPassword)
+			if err2 != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Details: "Failed to hash password",
+				}
+			}
+			user.Password = newPassHash
+
+			//Send email
+			email := &models.EmailMessage{
+				CreatedAt: time.Now(),
+				Subject:   "eLogika - Password has been changed",
+				Body: strings.Join([]string{
+					"Dear " + user.FullName() + ",",
+					"An account has been created for you by " + userData.FullName(),
+					"",
+					"Your temporary password is: " + newPassword,
+					"",
+					"You are required to change the password once you login is your user settings.",
+					"",
+					"This is an automated notification. Please do not reply to this email.",
+					"",
+					"Best regards,",
+					"eLogika System",
+				}, "\n"),
+				ScheduledFor: time.Now(),
+				Recipients: []*models.EmailRecipient{
+					{
+						RecipientID:  user.ID,
+						EmailAddress: user.Email,
+						Status:       enums.EmailQueueStatusPending,
+					},
+				},
+			}
+
+			if err := tx.Save(&email).Error; err != nil {
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to save user data",
+				}
 			}
 		}
 
