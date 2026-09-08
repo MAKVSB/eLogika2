@@ -198,7 +198,8 @@
 								const nameParts = file.name.split('.');
 								if (
 									enabledExtensions.includes('all') ||
-									enabledExtensions.includes(nameParts[nameParts.length - 1].toLowerCase())
+									enabledExtensions.includes(nameParts[nameParts.length - 1].toLowerCase()) ||
+									enabledExtensions.includes(file.type)
 								) {
 									let res = await uploadFile(file);
 									currentEditor
