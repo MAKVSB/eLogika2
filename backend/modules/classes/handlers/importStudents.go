@@ -22,11 +22,16 @@ type ClassImportStudentsResponse struct {
 	Success bool `json:"success"`
 }
 
+type ImportClassStudentsRequest struct {
+	Force bool `json:"force"`
+}
+
 // @Summary Removes tutor from class
 // @Tags Classes
 // @Security ApiKeyAuth
 // @Accept  json
 // @Produce  json
+// @Param body body ImportClassStudentsRequest true "Request parameters"
 // @Success 200 {object} ClassImportStudentsResponse "Successful operation"
 // @Failure 400 {object} common.ErrorResponse "Invalid resource or patch"
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
@@ -35,12 +40,12 @@ type ClassImportStudentsResponse struct {
 // @Router /api/v2/courses/{courseId}/classes/{classId}/students/import [post]
 func ImportStudents(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
-	err, params, _ := utils.GetRequestData[
+	err, params, reqData := utils.GetRequestData[
 		struct {
 			CourseID uint `uri:"courseId" binding:"required"`
 			ClassID  uint `uri:"classId"  binding:"required"`
 		},
-		any,
+		ImportClassStudentsRequest,
 	](c)
 	if err != nil {
 		return err
@@ -64,31 +69,17 @@ func ImportStudents(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 		return err
 	}
 
-	transaction := initializers.DB.Begin()
-
-	switch class.StudyForm {
-	case enums.StudyFormFulltime:
-		err = ImportByConcreteActivity(app, transaction, course, userRole, class)
-		if err != nil {
-			transaction.Rollback()
-			return err
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		switch class.StudyForm {
+		case enums.StudyFormFulltime:
+			return ImportByConcreteActivity(app, tx, course, userRole, class, reqData.Force)
+		case enums.StudyFormCombined:
+			return ImportPartTimeStudents(app, tx, course, userRole, class, reqData.Force)
+		default:
+			panic(fmt.Sprintf("unexpected enums.ClassTypeEnum: %#v", class.Type))
 		}
-	case enums.StudyFormCombined:
-		err = ImportPartTimeStudents(app, transaction, course, userRole, class)
-		if err != nil {
-			transaction.Rollback()
-			return err
-		}
-	default:
-		panic(fmt.Sprintf("unexpected enums.ClassTypeEnum: %#v", class.Type))
-	}
-
-	if err := transaction.Commit().Error; err != nil {
-		transaction.Rollback()
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to commit changes",
-		}
+	}); err != nil {
+		return err
 	}
 
 	c.JSON(200, ClassImportStudentsResponse{
@@ -97,7 +88,7 @@ func ImportStudents(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 	return nil
 }
 
-func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Course, userRole enums.CourseUserRoleEnum, class *models.Class) *common.ErrorResponse {
+func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Course, userRole enums.CourseUserRoleEnum, class *models.Class, force bool) *common.ErrorResponse {
 	var courseClasses []*models.Class
 	if err := dbRef.
 		Where("course_id = ?", course.ID).
@@ -168,7 +159,7 @@ func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Cours
 		}
 
 		// Check if user in class. If already is. Return error. If not add him to this one
-		_, err = UpsertClassUser(dbRef, user, courseClassesIDs, class)
+		_, err = UpsertClassUser(dbRef, user, courseClassesIDs, class, force)
 		if err != nil {
 			return err
 		}
@@ -176,7 +167,7 @@ func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Cours
 	return nil
 }
 
-func ImportPartTimeStudents(app *app.App, dbRef *gorm.DB, course *models.Course, userRole enums.CourseUserRoleEnum, class *models.Class) *common.ErrorResponse {
+func ImportPartTimeStudents(app *app.App, dbRef *gorm.DB, course *models.Course, userRole enums.CourseUserRoleEnum, class *models.Class, force bool) *common.ErrorResponse {
 	var courseClasses []*models.Class
 	if err := dbRef.
 		Where("course_id = ?", course.ID).
@@ -231,7 +222,7 @@ func ImportPartTimeStudents(app *app.App, dbRef *gorm.DB, course *models.Course,
 		}
 
 		// Check if user in class. If already is. Return error. If not add him to this one
-		_, err = UpsertClassUser(dbRef, user, courseClassesIDs, class)
+		_, err = UpsertClassUser(dbRef, user, courseClassesIDs, class, force)
 		if err != nil {
 			return err
 		}
@@ -322,43 +313,58 @@ func UpsertCourseUser(dbRef *gorm.DB, courseId uint, userId uint, studyFormCode 
 	return courseUser, nil
 }
 
-func UpsertClassUser(dbRef *gorm.DB, user *models.User, courseClassIDs []uint, currentClass *models.Class) (*models.ClassStudent, *common.ErrorResponse) {
-	var userClasses []models.ClassStudent
+func UpsertClassUser(dbRef *gorm.DB, user *models.User, courseClassIDs []uint, currentClass *models.Class, force bool) (*models.ClassStudent, *common.ErrorResponse) {
+	var userClasses []*models.ClassStudent
 
-	// If class type is "přednáška" user can be imported regardless
-	if currentClass.Type != enums.ClassTypeP {
-		if err := dbRef.
-			Where("user_id = ?", user.ID).
-			Where("class_id in ?", courseClassIDs).
-			Where("class_id != ?", currentClass.ID).
-			Find(&userClasses).Error; err != nil {
-			return nil, &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to find class students",
-			}
+	if err := dbRef.
+		Where("user_id = ?", user.ID).
+		Where("class_id in ?", courseClassIDs).
+		Where("class_id != ?", currentClass.ID).
+		Find(&userClasses).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to find class students",
 		}
 	}
 
-	if len(userClasses) != 0 {
-		res := []common.ErrorResources{}
-
+	if force {
+		//Remove from all classes of the same type that are not the requested ID
 		for _, uc := range userClasses {
-			res = append(res, common.ErrorResources{
-				ResourceType: "class",
-				ResourceID:   uc.ClassID,
-			})
+			if uc.ClassID != currentClass.ID {
+				if err := dbRef.
+					Model(uc).
+					Delete(&uc).Error; err != nil {
+					return nil, &common.ErrorResponse{
+						Code:    500,
+						Message: "Failed to remove student from class",
+					}
+				}
+			}
 		}
+	} else {
+		// List all conflicting classes and return error
+		if len(userClasses) != 0 {
+			res := []common.ErrorResources{}
+			for _, uc := range userClasses {
+				if uc.ClassID != currentClass.ID {
+					res = append(res, common.ErrorResources{
+						ResourceType: "class",
+						ResourceID:   uc.ClassID,
+					})
+				}
+			}
 
-		res = append(res, common.ErrorResources{
-			ResourceType: "user",
-			ResourceData: user.FullName(),
-		})
+			res = append(res, common.ErrorResources{
+				ResourceType: "user",
+				ResourceData: user.FullName(),
+			})
 
-		return nil, &common.ErrorResponse{
-			Code:      409,
-			Message:   "Failed to assign user to class",
-			Details:   "User is already member of another class" + strconv.Itoa(int(currentClass.ID)),
-			Resources: res,
+			return nil, &common.ErrorResponse{
+				Code:      409,
+				Message:   "Failed to assign user to class",
+				Details:   "User is already member of another class",
+				Resources: res,
+			}
 		}
 	}
 

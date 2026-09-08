@@ -5,6 +5,7 @@
 	import type {
 		ClassImportStudentsResponse,
 		ClassUserDTO,
+		ImportClassStudentsRequest,
 		RemoveStudentRequest,
 		RemoveStudentResponse
 	} from '$lib/api_types';
@@ -56,10 +57,13 @@
 	}
 
 	async function importStudents() {
-		await API.request<null, ClassImportStudentsResponse>(
+		await API.request<ImportClassStudentsRequest, ClassImportStudentsResponse>(
 			`api/v2/courses/${page.params.courseId}/classes/${page.params.classId}/students/import`,
 			{
-				method: 'POST'
+				method: 'POST',
+				body: {
+					force: true
+				}
 			}
 		)
 			.then((res) => {

@@ -19,11 +19,16 @@ type ClassImportClassesResponse struct {
 	Success bool `json:"success"`
 }
 
+type ImportClassesRequest struct {
+	Force bool `json:"force"`
+}
+
 // @Summary Removes tutor from class
 // @Tags Classes
 // @Security ApiKeyAuth
 // @Accept  json
 // @Produce  json
+// @Param body body ImportClassesRequest true "Request parameters"
 // @Success 200 {object} ClassImportStudentsResponse "Successful operation"
 // @Failure 400 {object} common.ErrorResponse "Invalid resource or patch"
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
@@ -32,11 +37,11 @@ type ClassImportClassesResponse struct {
 // @Router /api/v2/courses/{courseId}/classes/import [post]
 func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
-	err, params, _ := utils.GetRequestData[
+	err, params, reqData := utils.GetRequestData[
 		struct {
 			CourseID uint `uri:"courseId" binding:"required"`
 		},
-		any,
+		ImportClassesRequest,
 	](c)
 	if err != nil {
 		return err
@@ -238,13 +243,13 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 	for _, class := range existingClasses {
 		switch class.StudyForm {
 		case enums.StudyFormFulltime:
-			err = ImportByConcreteActivity(app, transaction, course, userRole, class)
+			err = ImportByConcreteActivity(app, transaction, course, userRole, class, reqData.Force)
 			if err != nil {
 				transaction.Rollback()
 				return err
 			}
 		case enums.StudyFormCombined:
-			err = ImportPartTimeStudents(app, transaction, course, userRole, class)
+			err = ImportPartTimeStudents(app, transaction, course, userRole, class, reqData.Force)
 			if err != nil {
 				transaction.Rollback()
 				return err

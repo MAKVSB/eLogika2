@@ -5,7 +5,8 @@
 	import {
 		CourseUserRoleEnum,
 		type ClassImportClassesResponse,
-		type ClassListItemDTO
+		type ClassListItemDTO,
+		type ImportClassesRequest
 	} from '$lib/api_types';
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
@@ -39,14 +40,14 @@
 								return;
 							}
 						}
-						API.request<any, Blob>(
+						API.request<null, Blob>(
 							`/api/v2/courses/${page.params.courseId}/classes/${id}`,
 							{
 								method: 'DELETE'
 							},
 							fetch
 						)
-							.then((res) => {
+							.then(() => {
 								invalidateAll();
 							})
 							.catch(() => {});
@@ -69,13 +70,16 @@
 
 	const importClasses = async () => {
 		importRunning = true;
-		await API.request<null, ClassImportClassesResponse>(
+		await API.request<ImportClassesRequest, ClassImportClassesResponse>(
 			`api/v2/courses/${page.params.courseId}/classes/import`,
 			{
-				method: 'POST'
+				method: 'POST',
+				body: {
+					force: true
+				}
 			}
 		)
-			.then((res) => {
+			.then(() => {
 				invalidate((url) => {
 					return url.href.endsWith(`/api/v2/courses/${page.params.courseId}/classes`);
 				});
