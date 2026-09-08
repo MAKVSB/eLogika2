@@ -188,6 +188,8 @@ func main() {
 		Add(classHandlers.RemoveTutorRequest{}).
 		Add(classHandlers.RemoveTutorResponse{}).
 		Add(classHandlers.ClassImportStudentsResponse{}).
+		Add(classHandlers.ImportClassStudentsRequest{}).
+		Add(classHandlers.ImportClassesRequest{}).
 		Add(printHandlers.PrintTestRequest{}).
 		Add(activityHandlers.ListAvailableActivitiesResponse{}).
 		Add(activityHandlers.ActivityInstanceGetResponse{}).

@@ -1,7 +1,9 @@
 import TextInput from './form-input-text.svelte';
 import YearInput from './form-input-year.svelte';
 import MultiSelect from './form-input-select-multi.svelte';
+import MultiSelectSearch from './form-input-select-multi-search.svelte';
 import SingleSelect from './form-input-select-single.svelte';
+import SingleSelectSearch from './form-input-select-single-search.svelte';
 import Checkbox from './form-input-checkbox.svelte';
 import Tiptap from './form-tiptap.svelte';
 import Form from './form.svelte';
@@ -17,7 +19,9 @@ export {
 	YearInput,
 	TextArea,
 	SingleSelect,
+	SingleSelectSearch,
 	MultiSelect,
+	MultiSelectSearch,
 	Checkbox,
 	Button,
 	Tiptap,

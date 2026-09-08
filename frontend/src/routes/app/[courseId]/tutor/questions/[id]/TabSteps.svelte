@@ -10,8 +10,10 @@
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import * as Form from '$lib/components/ui/form';
 	import Label from '$lib/components/ui/label/label.svelte';
+	import Loader from '$lib/components/ui/loader/loader.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { API } from '$lib/services/api.svelte';
+	import { byDisplay } from '$lib/utils';
 	import { onMount } from 'svelte';
 
 	let {
@@ -55,12 +57,14 @@
 				`/api/v2/courses/${courseId}/chapters/${chapterId}/categories`
 			)
 				.then((res) => {
-					categories = res.items.map((v) => {
-						return {
-							display: v.name,
-							value: v.id
-						};
-					});
+					categories = res.items
+						.map((v) => {
+							return {
+								display: v.name,
+								value: v.id
+							};
+						})
+						.sort(byDisplay);
 				})
 				.catch(() => {});
 
@@ -76,12 +80,14 @@
 			`/api/v2/courses/${courseId}/chapters`
 		)
 			.then((res) => {
-				chapters = res.items.map((v) => {
-					return {
-						display: v.name,
-						value: v.id
-					};
-				});
+				chapters = res.items
+					.map((v) => {
+						return {
+							display: v.name,
+							value: v.id
+						};
+					})
+					.sort(byDisplay);
 			})
 			.catch(() => {});
 	}
@@ -144,23 +150,28 @@
 		></Form.SingleSelect>
 
 		<h1 class="col-span-12 text-xl">{m.question_grouping_steps()}</h1>
+
 		{#if category?.steps}
-			<ul class="col-span-12 flex w-full flex-col gap-2">
-				{#each category.steps as step (step.id + step.name)}
-					{#key changeCounter}
-						<li class="flex gap-4">
-							<Checkbox
-								id={'step' + step.id}
-								checked={form.fields.steps.includes(step.id)}
-								onclick={() => toggleStep(step.id)}
-							></Checkbox>
-							<Label for={'step' + step.id}>
-								{step.name} ({step.difficulty})
-							</Label>
-						</li>
-					{/key}
-				{/each}
-			</ul>
+			{#if categoryLoading}
+				<Loader class="mx-auto"></Loader>
+			{:else}
+				<ul class="col-span-12 flex w-full flex-col gap-2">
+					{#each category.steps as step (step.id + step.name)}
+						{#key changeCounter}
+							<li class="flex gap-4">
+								<Checkbox
+									id={'step' + step.id}
+									checked={form.fields.steps.includes(step.id)}
+									onclick={() => toggleStep(step.id)}
+								></Checkbox>
+								<Label for={'step' + step.id}>
+									{step.name} ({step.difficulty})
+								</Label>
+							</li>
+						{/key}
+					{/each}
+				</ul>
+			{/if}
 		{:else}
 			<p class="col-span-12">{m.question_grouping_steps_missing()}</p>
 		{/if}

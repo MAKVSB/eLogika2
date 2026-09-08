@@ -33,7 +33,6 @@
 	} from '$lib/components/ui/data-table/index.js';
 	import * as Table from '$lib/components/ui/table/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
-	import * as Select from '$lib/components/ui/select';
 	import {
 		type Filter,
 		type FilterSelect,
@@ -53,6 +52,7 @@
 	import Loader from '../loader/loader.svelte';
 	import FunnelIcon from '@lucide/svelte/icons/funnel';
 	import type { SelectOption, SelectOptions } from '../form/types';
+	import SingleSelectSearch from '../form/form-input-select-single-search.svelte';
 
 	type DataTableProps<TData, TValue> = {
 		data: TData[];
@@ -393,46 +393,35 @@
 				{#each filters as filter (filter.accessorKey + filter.type)}
 					{#if filter.accessorKey}
 						{#if filter.type === FilterTypeEnum.SELECT}
-							<Select.Root
-								type="single"
-								value={table.getColumn(filter.accessorKey)?.getFilterValue() as string}
-							>
-								<Select.Trigger>
-									{getFilterValue(filter, filter.accessorKey)}
-								</Select.Trigger>
-								<Select.Content>
-									<Select.Item
-										value=""
-										onclick={() => {
-											table && table.getColumn(filter.accessorKey)?.setFilterValue(null);
-										}}>{filter.emptyValue}</Select.Item
-									>
-									{#each filter.values as value (value.value)}
-										<Select.Item
-											value={value.value as string}
-											onclick={() => {
-												if (table) {
-													const column = table.getColumn(filter.accessorKey);
-													if (column) {
-														column.setFilterValue(String(value.value));
-													} else {
-														console.error('COLUMN NOT FOUND', filter.accessorKey);
-													}
-												} else {
-													console.error('TABLE NOT INITIATED');
-												}
-											}}>{value.display}</Select.Item
-										>
-									{/each}
-								</Select.Content>
-							</Select.Root>
+							<SingleSelectSearch
+								id={filter.accessorKey}
+								name={filter.accessorKey}
+								options={filter.values}
+								nullable
+								placeholder={filter.emptyValue}
+								value={getFilterValue(filter, filter.accessorKey)}
+								error=""
+								onValueChange={(val) => {
+									if (table) {
+										const column = table.getColumn(filter.accessorKey);
+										if (column) {
+											column.setFilterValue(val ? String(val) : null);
+										} else {
+											console.error('COLUMN NOT FOUND', filter.accessorKey);
+										}
+									} else {
+										console.error('TABLE NOT INITIATED');
+									}
+								}}
+							></SingleSelectSearch>
 						{:else if filter.type === FilterTypeEnum.STRING}
 							<Input
 								placeholder={filter.placeholder}
 								value={(table.getColumn(filter.accessorKey)?.getFilterValue() as string) ?? ''}
 								onchange={(e) => {
-									table &&
+									if (table) {
 										table.getColumn(filter.accessorKey)?.setFilterValue(e.currentTarget.value);
+									}
 								}}
 								onfocus={(e) => (e.target as HTMLInputElement)?.select()}
 								class="max-w-sm"
@@ -483,43 +472,35 @@
 											</div>
 											{#if accessorKey && filter && (filter.isOpen || (filter.isOpen == undefined && filterValue))}
 												{#if filter.type === FilterTypeEnum.SELECT}
-													<Select.Root type="single" value={filterValue as string}>
-														<Select.Trigger class="w-full">
-															{getFilterValue(filter, accessorKey)}
-														</Select.Trigger>
-														<Select.Content>
-															<Select.Item
-																value=""
-																onclick={() => {
-																	table && table.getColumn(accessorKey)?.setFilterValue(null);
-																}}>{filter.emptyValue}</Select.Item
-															>
-															{#each filter.values as value (value.value)}
-																<Select.Item
-																	value={value.value as string}
-																	onclick={() => {
-																		if (table) {
-																			const column = table.getColumn(accessorKey);
-																			if (column) {
-																				column.setFilterValue(String(value.value));
-																			} else {
-																				console.error('COLUMN NOT FOUND', accessorKey);
-																			}
-																		} else {
-																			console.error('TABLE NOT INITIATED');
-																		}
-																	}}>{value.display}</Select.Item
-																>
-															{/each}
-														</Select.Content>
-													</Select.Root>
+													<SingleSelectSearch
+														id={accessorKey}
+														name={accessorKey}
+														options={filter.values}
+														nullable
+														placeholder={filter.emptyValue}
+														value={getFilterValue(filter, accessorKey)}
+														error=""
+														onValueChange={(val) => {
+															if (table) {
+																const column = table.getColumn(accessorKey);
+																if (column) {
+																	column.setFilterValue(val ? String(val) : null);
+																} else {
+																	console.error('COLUMN NOT FOUND', accessorKey);
+																}
+															} else {
+																console.error('TABLE NOT INITIATED');
+															}
+														}}
+													></SingleSelectSearch>
 												{:else if filter.type === FilterTypeEnum.STRING}
 													<Input
 														placeholder={filter.placeholder}
 														value={(table.getColumn(accessorKey)?.getFilterValue() as string) ?? ''}
 														oninput={(e) => {
-															table &&
+															if (table) {
 																table.getColumn(accessorKey)?.setFilterValue(e.currentTarget.value);
+															}
 														}}
 														class="w-full"
 													/>

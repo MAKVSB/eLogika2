@@ -8,12 +8,12 @@ export type ValidatedForm = {
 	isSubmitting: boolean;
 };
 
-export type SelectOption = {
-	value: string | number;
+export type SelectOption<T = any> = {
+	value: T;
 	display: string;
 	enabled?: boolean;
 	tooltip?: string;
-	childs?: SelectOptions;
+	childs?: SelectOptions<T>;
 };
 
-export type SelectOptions = SelectOption[];
+export type SelectOptions<T = any> = SelectOption<T>[];

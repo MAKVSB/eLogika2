@@ -8,7 +8,7 @@ import { jwtDecode } from 'jwt-decode';
 import { API } from '$lib/services/api.svelte';
 import { localStore } from './localstore.svelte';
 import { goto } from '$app/navigation';
-import { base } from '$app/paths';
+import { resolve } from '$app/paths';
 import posthog from 'posthog-js';
 
 class GlobalState {
@@ -20,7 +20,7 @@ class GlobalState {
 		this._accessToken.value = val;
 
 		if (val) {
-			let userData = jwtDecode<{
+			const userData = jwtDecode<{
 				exp: number;
 				user: LoggedUserDTO;
 			}>(val);
@@ -36,7 +36,7 @@ class GlobalState {
 			posthog.identify('anonymous');
 			this.loggedUser = null;
 			console.log('Transfering 1');
-			goto(base + '/login');
+			goto(resolve('/login'));
 		}
 	}
 
@@ -51,7 +51,7 @@ class GlobalState {
 			this.setCourse(val);
 		} else {
 			console.log('Transfering 2');
-			goto(base + '/login');
+			goto(resolve('/login'));
 		}
 	}
 
@@ -68,7 +68,7 @@ class GlobalState {
 					this.activeRole = this.activeCourse?.roles[0] as CourseUserRoleEnum;
 				} else {
 					console.log('Transfering 3');
-					goto(base + '/app/');
+					goto(resolve('/app/'));
 				}
 			} else {
 				if (!this.activeCourse?.roles.includes(this.activeRole)) {
@@ -76,13 +76,13 @@ class GlobalState {
 						this.activeRole = this.activeCourse?.roles[0] as CourseUserRoleEnum;
 					} else {
 						console.log('Transfering 4');
-						goto(base + '/app/');
+						goto(resolve('/app/'));
 					}
 				}
 			}
 		} else {
 			console.log('Transfering 5');
-			goto(base + '/app/');
+			goto(resolve('/app/'));
 		}
 	}
 
@@ -97,7 +97,7 @@ class GlobalState {
 			this.setCourse(this.loggedUser);
 		} else {
 			console.log('Transfering 6');
-			goto(base + '/login');
+			goto(resolve('/login'));
 		}
 	}
 
@@ -114,12 +114,14 @@ class GlobalState {
 	}
 	set activeRole(val) {
 		this._activeRole.value = val;
-
-		console.log('Transfering 7');
 		if (this.activeCourse) {
-			goto(base + '/app/' + this.activeCourse.id);
+			goto(
+				resolve('/app/[courseId]', {
+					courseId: String(this.activeCourse.id)
+				})
+			);
 		} else {
-			goto(base + '/app/');
+			goto(resolve('/app/'));
 		}
 	}
 

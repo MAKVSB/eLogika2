@@ -72,10 +72,8 @@
 				onchange?.(e);
 			}}
 			disabled={option.enabled == false}
+			style="margin-left: {indent * 1.25}rem;"
 		>
-			{#each { length: indent } as _, i (i)}
-				&nbsp;&nbsp;&nbsp;&nbsp;
-			{/each}
 			{#if option.tooltip}
 				{option.display} ({option.tooltip})
 			{:else}

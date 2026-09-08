@@ -17,7 +17,6 @@
 		id,
 		class: className,
 		innerClass,
-		type = 'text',
 		required = false,
 		value = $bindable(false),
 		error = $bindable(''),
@@ -28,7 +27,6 @@
 		title?: string;
 		name: string;
 		id: string;
-		type?: string;
 		class?: string;
 		innerClass?: string;
 		required?: boolean;
@@ -61,6 +59,7 @@
 	<Checkbox
 		class={cn('h-9 w-full rounded-md', wide ? 'w-full' : 'w-9', innerClass)}
 		{id}
+		{name}
 		bind:checked={value}
 		{required}
 		{disabled}

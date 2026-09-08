@@ -37,11 +37,11 @@
 		nullableText?: string;
 		loading?: boolean;
 		disabled?: boolean;
-		onValueChange?: (newValue: string | number | undefined) => any;
+		onValueChange?: (newValue: string | number | undefined) => void;
 	} & WithElementRef<HTMLAttributes<HTMLElement>> = $props();
 
 	function findRecursive(
-		options: SelectOptions,
+		options: SelectOptions<string | number>,
 		searchedValue: string | number
 	): SelectOption | undefined {
 		for (const option of options) {
@@ -72,7 +72,7 @@
 </script>
 
 {#snippet renderOptions(options: SelectOptions, indent: number)}
-	{#each options as option}
+	{#each options as option (option.value)}
 		<Select.Item
 			value={option.value}
 			onclick={(e) => {
@@ -81,10 +81,8 @@
 				onValueChange?.(option.value);
 			}}
 			disabled={option.enabled == false}
+			style="margin-left: {indent * 1.25}rem;"
 		>
-			{#each { length: indent } as _, i}
-				&nbsp;&nbsp;
-			{/each}
 			{#if option.tooltip}
 				{option.display} ({option.tooltip})
 			{:else}
@@ -101,7 +99,7 @@
 	{#if title}
 		<Label for={id}>{title} {required ? '*' : ''}</Label>
 	{/if}
-	<Select.Root type="single" value={String(value)} {required} {...restProps} {disabled}>
+	<Select.Root type="single" {name} value={String(value)} {required} {...restProps} {disabled}>
 		<Select.Trigger {id} class="w-full overflow-hidden" {placeholder}>
 			{#if loading}
 				<Loader class="mx-auto"></Loader>

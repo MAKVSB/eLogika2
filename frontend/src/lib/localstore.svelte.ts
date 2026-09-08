@@ -13,7 +13,6 @@ export class LocalStore<T> {
 		}
 		$effect.root(() => {
 			$effect(() => {
-				$inspect('-> setting localstorage value', this.key);
 				if (this.value == null) {
 					localStorage.removeItem(this.key);
 				} else {
@@ -35,4 +34,40 @@ export class LocalStore<T> {
 
 export function localStore<T>(key: string, value: T) {
 	return new LocalStore(key, value);
+}
+
+export class SessionStore<T> {
+	value = $state<T>() as T;
+	key = '';
+
+	constructor(key: string, value: T) {
+		this.key = key;
+		this.value = value;
+		if (browser) {
+			const item = localStorage.getItem(key);
+			if (item) this.value = this.deserialize(item);
+		}
+		$effect.root(() => {
+			$effect(() => {
+				if (this.value == null) {
+					sessionStorage.removeItem(this.key);
+				} else {
+					sessionStorage.setItem(this.key, this.serialize(this.value));
+				}
+			});
+			return () => {};
+		});
+	}
+
+	serialize(value: T): string {
+		return JSON.stringify(value);
+	}
+
+	deserialize(item: string): T {
+		return JSON.parse(item);
+	}
+}
+
+export function sessionStore<T>(key: string, value: T) {
+	return new SessionStore(key, value);
 }

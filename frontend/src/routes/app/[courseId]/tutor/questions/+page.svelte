@@ -12,11 +12,12 @@
 	import { toast } from 'svelte-sonner';
 	import { m } from '$lib/paraglide/messages';
 	import { invalidateAll } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 	import Loader from '$lib/components/ui/loader/loader.svelte';
 	import { DataTableSearchParams } from '$lib/api_types_static';
 	import { PressedKeys } from 'runed';
+	import { byDisplay } from '$lib/utils';
 
 	const keys = new PressedKeys();
 	keys.onKeys(['Shift'], () => {});
@@ -42,12 +43,14 @@
 			.then((res) => {
 				const filter = tableConfig.columns.find((f) => f.accessorKey == 'chapterId')?.filter;
 				if (filter && filter.type == FilterTypeEnum.SELECT) {
-					filter.values = res.items.map((chapter) => {
-						return {
-							value: chapter.id,
-							display: chapter.name
-						};
-					});
+					filter.values = res.items
+						.map((chapter) => {
+							return {
+								value: chapter.id,
+								display: chapter.name
+							};
+						})
+						.sort(byDisplay);
 				}
 			})
 			.catch(() => {});
@@ -58,12 +61,14 @@
 			.then((res) => {
 				const filter = tableConfig.columns.find((f) => f.accessorKey == 'categoryId')?.filter;
 				if (filter && filter.type == FilterTypeEnum.SELECT) {
-					filter.values = res.items.map((category) => {
-						return {
-							value: category.id,
-							display: category.name
-						};
-					});
+					filter.values = res.items
+						.map((category) => {
+							return {
+								value: category.id,
+								display: category.name
+							};
+						})
+						.sort(byDisplay);
 				}
 			})
 			.catch(() => {});
@@ -93,7 +98,7 @@
 							.catch(() => {});
 						break;
 					case 'print':
-						API.request<any, Blob>(
+						API.request<null, Blob>(
 							`/api/v2/courses/${page.params.courseId}/print/questions/${id}`,
 							{
 								method: 'POST'
@@ -112,14 +117,14 @@
 								return;
 							}
 						}
-						API.request<any, Blob>(
+						API.request<null, Blob>(
 							`/api/v2/courses/${page.params.courseId}/questions/${id}`,
 							{
 								method: 'DELETE'
 							},
 							fetch
 						)
-							.then((res) => {
+							.then(() => {
 								invalidateAll();
 							})
 							.catch(() => {});
@@ -186,7 +191,12 @@
 <div class="flex flex-col gap-8">
 	<div class="flex flex-row justify-between">
 		<h1 class="text-2xl">{m.management_questions({ single: 'false' })}</h1>
-		<Button href="{base}/app/{page.params.courseId}/tutor/questions/0">{m.questions_add()}</Button>
+		<Button
+			href={resolve('/app/[courseId]/tutor/questions/[id]', {
+				courseId: String(page.params.courseId),
+				id: '0'
+			})}>{m.questions_add()}</Button
+		>
 	</div>
 	<div>
 		<DataTable data={rowItems} {rowCount} {...tableConfig} />

@@ -6,7 +6,7 @@
 	import { Toaster } from '$lib/components/ui/sonner';
 	import { ModeWatcher } from 'mode-watcher';
 	import { page } from '$app/state';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { afterNavigate } from '$app/navigation';
 	import posthog from 'posthog-js';
 	import { browser } from '$app/environment';
@@ -19,8 +19,8 @@
 	let { children } = $props();
 
 	$effect(() => {
-		if (GlobalState.loggedUser === null && !page.url.pathname.startsWith(base + '/login')) {
-			goto(base + '/login');
+		if (GlobalState.loggedUser === null && !page.url.pathname.startsWith(resolve('/login'))) {
+			goto(resolve('/login'));
 		}
 	});
 

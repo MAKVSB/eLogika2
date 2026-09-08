@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Built-in version of the updater - update this when releasing new updater versions
@@ -608,6 +609,8 @@ func updateCurrentSymlink(config *Config, versionDir string) error {
 	}
 
 	log.Printf("Created symlink: %s -> %s", symlinkPath, versionDir)
+
+	time.Sleep(time.Minute)
 
 	// Start the service after updating symlink
 	if config.Service.Name != "" {

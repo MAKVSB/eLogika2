@@ -151,11 +151,11 @@ importers:
         specifier: ^9.39.4
         version: 9.39.4
       '@internationalized/date':
-        specifier: ^3.8.2
-        version: 3.8.2
+        specifier: ^3.12.4
+        version: 3.12.4
       '@lucide/svelte':
-        specifier: ^0.575.0
-        version: 0.575.0(svelte@5.36.8)
+        specifier: ^1.41.0
+        version: 1.41.0(svelte@5.36.8)
       '@playwright/test':
         specifier: ^1.59.1
         version: 1.59.1
@@ -191,7 +191,7 @@ importers:
         version: 25.3.0
       bits-ui:
         specifier: ^2.19.0
-        version: 2.19.0(@internationalized/date@3.8.2)(@sveltejs/kit@2.59.1(@opentelemetry/api@1.9.0)(@sveltejs/vite-plugin-svelte@5.1.1(svelte@5.36.8)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2)))(svelte@5.36.8)(typescript@5.8.3)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2)))(svelte@5.36.8)
+        version: 2.19.0(@internationalized/date@3.12.4)(@sveltejs/kit@2.59.1(@opentelemetry/api@1.9.0)(@sveltejs/vite-plugin-svelte@5.1.1(svelte@5.36.8)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2)))(svelte@5.36.8)(typescript@5.8.3)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2)))(svelte@5.36.8)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -241,8 +241,8 @@ importers:
         specifier: ^3.5.0
         version: 3.5.0
       tailwind-variants:
-        specifier: ^3.2.2
-        version: 3.2.2(tailwind-merge@3.5.0)(tailwindcss@4.1.11)
+        specifier: ^3.3.1
+        version: 3.3.1(tailwind-merge@3.5.0)(tailwindcss@4.1.11)
       tailwindcss:
         specifier: ^4.1.11
         version: 4.1.11
@@ -817,8 +817,8 @@ packages:
     resolution: {integrity: sha512-11aQcOw58oAcCtIOJ17XhQxfxaiGsg6XJi7coMul8wNJiW+Rzv2OfJU42NLwSuWXUNSASjegp5Z3uklTkY5GJw==}
     engines: {node: '>=20.0.0'}
 
-  '@internationalized/date@3.8.2':
-    resolution: {integrity: sha512-/wENk7CbvLbkUvX1tu0mwq49CVkkWpkXubGel6birjRPyo6uQ4nQpnq5xZu823zRCwwn82zgHrvgF1vZyvmVgA==}
+  '@internationalized/date@3.12.4':
+    resolution: {integrity: sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ==}
 
   '@jridgewell/gen-mapping@0.3.12':
     resolution: {integrity: sha512-OuLGC46TjB5BbN1dH8JULVVZY4WTdkF7tV9Ys6wLL1rubZnCMstOhNHueU5bLCrnRuDhKPDM4g6sw4Bel5Gzqg==}
@@ -877,8 +877,8 @@ packages:
   '@lix-js/sdk@0.12.3':
     resolution: {integrity: sha512-T2194yoZsM2S9kyRmI8UtEJL0fgXYAkeY9jZ/PVyC0K78/wmBvrqOSt9SdvgYxM5qnZ57re3NLOjVlV+X5hWxQ==}
 
-  '@lucide/svelte@0.575.0':
-    resolution: {integrity: sha512-FEFp/0McZwsjBqh1Dn8H+UBm1yHFQYk+utuVMFDw57155+wz2XMoc1pw027ylCPzs+bi14UEXYKbekFhuJKtnw==}
+  '@lucide/svelte@1.41.0':
+    resolution: {integrity: sha512-N5dInvHWGxNcnu3VJvbO2zOJA832Uy4he6qGwcqd8i3m8iYGlLoebp+e+X8NfncXXLnXkYvru5BnkUVdNdo1xg==}
     peerDependencies:
       svelte: ^5
 
@@ -3104,14 +3104,16 @@ packages:
   tailwind-merge@3.5.0:
     resolution: {integrity: sha512-I8K9wewnVDkL1NTGoqWmVEIlUcB9gFriAEkXkfCjX5ib8ezGxtR3xD7iZIxrfArjEsH7F1CHD4RFUtxefdqV/A==}
 
-  tailwind-variants@3.2.2:
-    resolution: {integrity: sha512-Mi4kHeMTLvKlM98XPnK+7HoBPmf4gygdFmqQPaDivc3DpYS6aIY6KiG/PgThrGvii5YZJqRsPz0aPyhoFzmZgg==}
-    engines: {node: '>=16.x', pnpm: '>=7.x'}
+  tailwind-variants@3.3.1:
+    resolution: {integrity: sha512-4pAvwUtM4HKBiRZftncAbpn6V9Hhwoa5Fl7O2u5zbp7Z5Cvu+/o/6+176WY3WCEES209543quG8zFIcXCsc5Jw==}
+    engines: {node: '>=16.9.x', pnpm: '>=7.x'}
     peerDependencies:
       tailwind-merge: '>=3.0.0'
       tailwindcss: '*'
     peerDependenciesMeta:
       tailwind-merge:
+        optional: true
+      tailwindcss:
         optional: true
 
   tailwindcss@4.1.11:
@@ -4032,7 +4034,7 @@ snapshots:
       kysely: 0.28.17
       uuid: 14.0.2
 
-  '@internationalized/date@3.8.2':
+  '@internationalized/date@3.12.4':
     dependencies:
       '@swc/helpers': 0.5.17
 
@@ -4096,7 +4098,7 @@ snapshots:
       '@lix-js/sdk-linux-x64': 0.12.3
       '@lix-js/sdk-win32-x64': 0.12.3
 
-  '@lucide/svelte@0.575.0(svelte@5.36.8)':
+  '@lucide/svelte@1.41.0(svelte@5.36.8)':
     dependencies:
       svelte: 5.36.8
 
@@ -4899,11 +4901,11 @@ snapshots:
 
   base64-arraybuffer@1.0.2: {}
 
-  bits-ui@2.19.0(@internationalized/date@3.8.2)(@sveltejs/kit@2.59.1(@opentelemetry/api@1.9.0)(@sveltejs/vite-plugin-svelte@5.1.1(svelte@5.36.8)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2)))(svelte@5.36.8)(typescript@5.8.3)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2)))(svelte@5.36.8):
+  bits-ui@2.19.0(@internationalized/date@3.12.4)(@sveltejs/kit@2.59.1(@opentelemetry/api@1.9.0)(@sveltejs/vite-plugin-svelte@5.1.1(svelte@5.36.8)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2)))(svelte@5.36.8)(typescript@5.8.3)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2)))(svelte@5.36.8):
     dependencies:
       '@floating-ui/core': 1.7.2
       '@floating-ui/dom': 1.7.2
-      '@internationalized/date': 3.8.2
+      '@internationalized/date': 3.12.4
       esm-env: 1.2.2
       runed: 0.35.1(@sveltejs/kit@2.59.1(@opentelemetry/api@1.9.0)(@sveltejs/vite-plugin-svelte@5.1.1(svelte@5.36.8)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2)))(svelte@5.36.8)(typescript@5.8.3)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2)))(svelte@5.36.8)
       svelte: 5.36.8
@@ -6190,11 +6192,10 @@ snapshots:
 
   tailwind-merge@3.5.0: {}
 
-  tailwind-variants@3.2.2(tailwind-merge@3.5.0)(tailwindcss@4.1.11):
-    dependencies:
-      tailwindcss: 4.1.11
+  tailwind-variants@3.3.1(tailwind-merge@3.5.0)(tailwindcss@4.1.11):
     optionalDependencies:
       tailwind-merge: 3.5.0
+      tailwindcss: 4.1.11
 
   tailwindcss@4.1.11: {}
 

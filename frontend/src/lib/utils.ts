@@ -1,7 +1,6 @@
 import { goto } from '$app/navigation';
-import { base } from '$app/paths';
+import { resolve } from '$app/paths';
 import { page } from '$app/state';
-import { redirect, type Page } from '@sveltejs/kit';
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -81,16 +80,22 @@ const redirectStorageVar = 'auth_redirect';
 export function redirectToLogin() {
 	console.log('redirection to login from', page);
 	localStorage.setItem(redirectStorageVar, page.url.pathname + page.url.search);
-	throw goto(base + '/login');
+	throw goto(resolve('/login'));
 }
 
 export function redirectAfterLogin() {
 	const returnTo = localStorage.getItem(redirectStorageVar);
 	localStorage.removeItem(redirectStorageVar);
 	if (!returnTo || returnTo == '') {
-		goto(base + '/app');
+		goto(resolve('/app'));
 	} else {
 		localStorage.removeItem(redirectStorageVar);
 		goto(returnTo);
 	}
 }
+
+export const byDisplay = (a, b) => {
+	const textA = (a?.display ?? '').toString();
+	const textB = (b?.display ?? '').toString();
+	return textA.localeCompare(textB, undefined, { sensitivity: 'base' });
+};
