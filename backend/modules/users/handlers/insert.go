@@ -91,8 +91,6 @@ func UserInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *
 		}
 	}
 	if matched {
-		utils.DebugPrintJSON("matched")
-		utils.DebugPrintJSON(app.InbusSrv)
 		data, err := app.InbusSrv.GetUserIdentityByLogin(reqData.Username)
 		if err != nil {
 			return &common.ErrorResponse{
@@ -108,8 +106,6 @@ func UserInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *
 		var sameSSOUserCount int64
 		sameSSOUserErr := initializers.DB.Model(models.User{}).Where("identity_provider = ? and identity_provider_id = ?", enums.IdentityProviderVSB, strconv.Itoa(int(data.PersonId))).Count(&sameSSOUserCount).Error
 		if sameSSOUserErr != nil || sameSSOUserCount != 0 {
-			utils.DebugPrintJSON(sameSSOUserErr)
-			utils.DebugPrintJSON(sameSSOUserCount)
 			return &common.ErrorResponse{
 				Code:    409,
 				Message: "User with this SSO account already exists",
@@ -120,7 +116,7 @@ func UserInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *
 		}
 
 		user.IdentityProvider = enums.IdentityProviderVSB
-		user.IdentityProviderID = string(data.PersonId)
+		user.IdentityProviderID = strconv.Itoa(int(data.PersonId))
 		user.DegreeBefore = data.DegreeBefore
 		user.FirstName = data.FirstName
 		user.FamilyName = data.SecondName

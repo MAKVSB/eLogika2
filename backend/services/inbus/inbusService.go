@@ -71,7 +71,7 @@ func (api *InbusClient) updateToken() error {
 	data.Set("client_secret", initializers.GlobalAppConfig.INBUS_CLIENT_SECRET)
 	data.Set("scope", "edison edison/schedule edison/admin/psp idm/person")
 
-	req, err := http.NewRequest("POST", api.BaseURL+"/oauth/token", bytes.NewBufferString(data.Encode()))
+	req, err := http.NewRequest("POST", api.BaseURL+"oauth/token", bytes.NewBufferString(data.Encode()))
 	if err != nil {
 		return err
 	}

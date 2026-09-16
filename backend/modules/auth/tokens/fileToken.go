@@ -39,6 +39,13 @@ func (t *FileToken) Parse(tokenStr string, allowExpired bool) *common.ErrorRespo
 		}
 	}
 
+	if !token.Valid && !allowExpired {
+		return &common.ErrorResponse{
+			Code:    401,
+			Message: "Token is expired",
+		}
+	}
+
 	claims := token.Claims.(jwt.MapClaims)
 
 	expTime, ok := claims["exp"].(float64)

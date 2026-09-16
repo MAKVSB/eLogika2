@@ -58,6 +58,13 @@ func (t *RefreshToken) Parse(tokenStr string, allowExpired bool) *common.ErrorRe
 		}
 	}
 
+	if !token.Valid && !allowExpired {
+		return &common.ErrorResponse{
+			Code:    401,
+			Message: "Token is expired",
+		}
+	}
+
 	claims := token.Claims.(jwt.MapClaims)
 
 	expTime, ok := claims["exp"].(float64)

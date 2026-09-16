@@ -38,11 +38,18 @@ func (t *AccessToken) Parse(tokenStr string, allowExpired bool) *common.ErrorRes
 		return initializers.GlobalAppConfig.ACCESS_SECRET, nil
 	})
 
-	if err != nil && err.Error() != "token has invalid claims: token is expired" && !allowExpired {
+	if err != nil {
 		return &common.ErrorResponse{
 			Code:    401,
 			Message: "Failed to parse access token",
 			Details: err.Error(),
+		}
+	}
+
+	if !token.Valid && !allowExpired {
+		return &common.ErrorResponse{
+			Code:    401,
+			Message: "Token is expired",
 		}
 	}
 

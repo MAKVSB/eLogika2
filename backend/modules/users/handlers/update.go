@@ -126,7 +126,7 @@ func UserUpdate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *
 			}
 
 			user.IdentityProvider = enums.IdentityProviderVSB
-			user.IdentityProviderID = string(data.PersonId)
+			user.IdentityProviderID = strconv.Itoa(int(data.PersonId))
 			user.DegreeBefore = data.DegreeBefore
 			user.FirstName = data.FirstName
 			user.FamilyName = data.SecondName
