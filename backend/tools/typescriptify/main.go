@@ -69,6 +69,7 @@ func main() {
 		Add(authHandlers.LogoutResponse{}).
 		Add(authHandlers.RefreshResponse{}).
 		Add(authHandlers.PushTokenPutRequest{}).
+		Add(authHandlers.PushTokenDeleteRequest{}).
 		Add(authDtos.LoggedUserDTO{}).
 		Add(chapterHandlers.ChapterListRequest{}).
 		Add(chapterHandlers.ChapterListResponse{}).

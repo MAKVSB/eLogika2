@@ -1,10 +1,11 @@
-import type { AuthRequest, LogoutResponse } from '$lib/api_types';
+import type { AuthRequest, LogoutResponse, PushTokenDeleteRequest } from '$lib/api_types';
 import GlobalState from '$lib/shared.svelte';
-import { getMessaging, getToken } from 'firebase/messaging';
+import { getMessaging, unregister, onUnregistered } from 'firebase/messaging';
 import { toast } from 'svelte-sonner';
-import firebaseApp from '$lib/firebase';
+import { firebaseApp } from '$lib/firebase';
 import { goto } from '$app/navigation';
-import { base, resolve } from '$app/paths';
+import { resolve } from '$app/paths';
+import { SvelteURL } from 'svelte/reactivity';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
@@ -19,9 +20,9 @@ interface RequestOptions<T> {
 }
 
 export class ApiError extends Error {
-	public data: any;
+	public data: unknown;
 
-	constructor(message: string, data: any) {
+	constructor(message: string, data: unknown) {
 		super(message);
 		this.data = data;
 	}
@@ -32,7 +33,7 @@ class Api {
 
 	baseUrl = import.meta.env.VITE_API_URL;
 
-	public async login(formData: AuthRequest, fetchFunc?: any): Promise<boolean> {
+	public async login(formData: AuthRequest, fetchFunc?: typeof fetch): Promise<boolean> {
 		let f = fetch;
 		if (fetchFunc) {
 			f = fetchFunc;
@@ -54,6 +55,7 @@ class Api {
 
 			return true;
 		} catch (err) {
+			console.error(err);
 			GlobalState.accessToken = null;
 			GlobalState.loggedUser = null;
 			return false;
@@ -66,36 +68,37 @@ class Api {
 			url += '/all';
 		}
 
-		const permissionState = Notification.permission;
-		if (permissionState == 'granted') {
-			const messaging = getMessaging(firebaseApp);
-			try {
-				const registration = await navigator.serviceWorker.register(
+		try {
+			// Optionally also delete token
+			const hasNativeSupport =
+				typeof window !== 'undefined' &&
+				'Notification' in window &&
+				'serviceWorker' in navigator &&
+				'PushManager' in window;
+
+			if (hasNativeSupport && Notification.permission == 'granted') {
+				// Unregister worker
+				const registration = await navigator.serviceWorker.getRegistration(
 					'/new/firebase-messaging-sw.js'
 				);
-				const token = await getToken(messaging, {
-					vapidKey:
-						'BEMkcRe4pZPY6WsyXudZY3jzBfLWlA5mn52ptUI5W3vTQKujEct5hJ6GZ-PH-kvQKd4STSZBujz0pwJPrfFgyiU',
-					serviceWorkerRegistration: registration
-				});
+				if (registration) {
+					await registration.unregister();
+				}
 
-				if (token) {
-					await API.request<
-						{
-							token: string;
-						},
-						null
-					>('/api/v2/auth/pushtoken', {
+				const messaging = getMessaging(firebaseApp);
+				onUnregistered(messaging, async (token) => {
+					await this.request<PushTokenDeleteRequest, null>('/api/v2/auth/pushtoken', {
 						body: {
 							token: token
 						},
 						method: 'DELETE',
 						credentials: 'include'
 					});
-				}
-			} catch (err) {
-				console.log(err);
+				});
+				unregister(messaging);
 			}
+		} catch (err) {
+			console.error(err);
 		}
 
 		await API.request<null, LogoutResponse>(url, {
@@ -109,7 +112,7 @@ class Api {
 	}
 
 	activeRefresh = $state<Promise<boolean> | null>();
-	public async refreshAccessToken(fetchFunc?: any): Promise<boolean> {
+	public async refreshAccessToken(fetchFunc?: typeof fetch): Promise<boolean> {
 		if (this.activeRefresh) {
 			return await this.activeRefresh;
 		} else {
@@ -121,7 +124,7 @@ class Api {
 		}
 	}
 
-	private async refreshAccessTokenDebounced(fetchFunc?: any): Promise<boolean> {
+	private async refreshAccessTokenDebounced(fetchFunc?: typeof fetch): Promise<boolean> {
 		let f = fetch;
 		if (fetchFunc) {
 			f = fetchFunc;
@@ -142,6 +145,7 @@ class Api {
 			GlobalState.accessToken = data.accessToken;
 			return true;
 		} catch (err) {
+			console.error(err);
 			GlobalState.accessToken = null;
 			GlobalState.loggedUser = null;
 			return false;
@@ -151,7 +155,7 @@ class Api {
 	public async request<T, U>(
 		url: string,
 		options: RequestOptions<T> = {},
-		fetchFunc?: any,
+		fetchFunc?: typeof fetch,
 		download?: boolean
 	): Promise<U> {
 		let f = fetch;
@@ -159,7 +163,7 @@ class Api {
 			f = fetchFunc;
 		}
 
-		const fetchUrl = new URL(url, this.baseUrl);
+		const fetchUrl = new SvelteURL(url, this.baseUrl);
 		fetchUrl.search = new URLSearchParams(options.searchParams).toString();
 
 		const config: RequestInit = {
