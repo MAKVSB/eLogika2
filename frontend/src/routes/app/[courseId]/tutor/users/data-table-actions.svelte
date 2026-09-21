@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { CourseUserRoleEnum } from '$lib/api_types';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -9,7 +9,7 @@
 	let {
 		id,
 		meta,
-		login
+		login,
 	}: {
 		id: number | string;
 		meta: any;
@@ -27,8 +27,13 @@
 	<Button
 		variant="outline"
 		class="relative"
-		href="{base}/app/{page.params
-			.courseId}/tutor/emails/0?email_default_type=USER&email_default_login={login}"
+		href={resolve(
+			`/app/[courseId]/tutor/emails/[id]?email_default_type=USER&email_default_login=${login}`,
+			{
+				courseId: String(page.params.courseId),
+				id: '0',
+			},
+		)}
 	>
 		<span>{m.class_btn_contant()}</span>
 	</Button>

@@ -3,20 +3,19 @@
 	import { columns, tableConfig } from './schema.svelte';
 	import { API } from '$lib/services/api.svelte';
 	import type { AnnouncementListItemDTO } from '$lib/api_types';
-	import { page } from '$app/state';
 	import { m } from '$lib/paraglide/messages';
 	import { invalidateAll } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { PressedKeys } from 'runed';
+
+	let { data } = $props();
 
 	const keys = new PressedKeys();
 	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: AnnouncementListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
-
-	let { data } = $props();
 
 	$effect(() => {
 		data.data
@@ -39,14 +38,14 @@
 								return;
 							}
 						}
-						API.request<any, Blob>(
-							`/api/v2/courses/${page.params.courseId}/announcements/${id}`,
+						API.request<null, null>(
+							`/api/v2/courses/0/announcements/${id}`,
 							{
-								method: 'DELETE'
+								method: 'DELETE',
 							},
-							fetch
+							fetch,
 						)
-							.then((res) => {
+							.then(() => {
 								invalidateAll();
 							})
 							.catch(() => {});
@@ -54,7 +53,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 </script>
@@ -62,7 +61,11 @@
 <div class="flex flex-col gap-8">
 	<div class="flex flex-row justify-between">
 		<h1 class="text-2xl">{m.announcements()}</h1>
-		<Button href="{base}/app/{page.params.courseId}/tutor/announcements/0">
+		<Button
+			href={resolve('/app/admin/announcements/[id]', {
+				id: '0',
+			})}
+		>
 			{m.announcement_add()}
 		</Button>
 	</div>

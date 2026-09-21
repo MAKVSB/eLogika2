@@ -6,7 +6,7 @@
 
 	let {
 		id,
-		meta
+		meta,
 	}: {
 		id: number | string;
 		meta: any;
@@ -25,7 +25,7 @@
 		class="relative"
 		href={resolve(`/app/[courseId]/tutor/templates/[id]`, {
 			courseId: String(page.params.courseId),
-			id: String(id)
+			id: String(id),
 		})}
 	>
 		<span>{m.edit()}</span>

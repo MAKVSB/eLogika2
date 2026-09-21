@@ -17,7 +17,7 @@
 
 	let {
 		buttonsData,
-		meta
+		meta,
 	}: {
 		buttonsData: ButtonData[];
 		meta: any;
@@ -25,7 +25,7 @@
 </script>
 
 <div class="flex justify-between gap-2">
-	{#each buttonsData as buttonData}
+	{#each buttonsData as buttonData, bd_i (bd_i)}
 		<Button
 			disabled={buttonData.disabled}
 			variant={buttonData.variant}
@@ -37,7 +37,7 @@
 						meta.clickEventHandler(
 							buttonData.event.name,
 							buttonData.event.objectId,
-							buttonData.event.data
+							buttonData.event.data,
 						);
 					}
 				}

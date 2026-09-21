@@ -5,10 +5,10 @@ export async function load({ fetch, params }) {
 	const data = API.request<null, ListAvailableActivitiesResponse>(
 		`/api/v2/courses/${params.courseId}/activities/available`,
 		{},
-		fetch
+		fetch,
 	);
 
 	return {
-		tests: data
+		tests: data,
 	};
 }

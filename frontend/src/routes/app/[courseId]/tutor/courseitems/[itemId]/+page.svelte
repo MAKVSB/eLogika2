@@ -11,7 +11,7 @@
 		type CourseItemUpdateRequest,
 		type CourseItemUpdateResponse,
 		CourseUserRoleEnum,
-		EvaluateByAttemptEnum
+		EvaluateByAttemptEnum,
 	} from '$lib/api_types';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
@@ -30,8 +30,7 @@
 	import { z } from 'zod/v4';
 	import CourseitemResultExport from '$lib/components/courseitem-result-export.svelte';
 
-	let courseId = $derived<string>(page.params.courseId);
-	let itemId = $derived<string>(page.params.itemId);
+	let { data, params } = $props();
 	let toNewQuestion = $state(false);
 
 	function parseStudyFormEnum(str: string | null): StudyFormEnum {
@@ -68,7 +67,6 @@
 		return parentIdNum;
 	}
 
-	let { data } = $props();
 	$effect(() => {
 		if (data.courseItem) {
 			data.courseItem
@@ -100,7 +98,7 @@
 					? CourseUserRoleEnum.TUTOR
 					: CourseUserRoleEnum.GARANT,
 			evaluateByAttempt: EvaluateByAttemptEnum.LAST,
-			includeInResults: !(GlobalState.activeRole != CourseUserRoleEnum.GARANT)
+			includeInResults: !(GlobalState.activeRole != CourseUserRoleEnum.GARANT),
 		};
 
 		const parentId = parseParentData();
@@ -112,7 +110,7 @@
 			case CourseItemTypeEnum.ACTIVITY:
 				formData.activityDetail = {
 					description: TipTapDefaultContent,
-					expectedResult: TipTapDefaultContent
+					expectedResult: TipTapDefaultContent,
 				};
 				break;
 			case CourseItemTypeEnum.TEST:
@@ -125,14 +123,14 @@
 					allowOffline: false,
 					isPaper: false,
 					ipRanges: '',
-					rrweb: false
+					rrweb: false,
 				};
 				break;
 			case CourseItemTypeEnum.GROUP:
 				formData.groupDetail = {
 					choice: false,
 					chooseMin: 1,
-					chooseMax: 1
+					chooseMax: 1,
 				};
 				break;
 			default:
@@ -144,14 +142,14 @@
 		Form.createForm(
 			z.object({
 				...CourseItemInsertRequestSchema.shape,
-				...CourseItemUpdateRequestSchema.shape
+				...CourseItemUpdateRequestSchema.shape,
 			}),
-			defaultFormData()
-		)
+			defaultFormData(),
+		),
 	);
 
 	function setResult(
-		res: CourseItemGetByIdResponse | CourseItemInsertResponse | CourseItemUpdateResponse
+		res: CourseItemGetByIdResponse | CourseItemInsertResponse | CourseItemUpdateResponse,
 	) {
 		if (toNewQuestion) {
 			window.location.reload();
@@ -161,33 +159,34 @@
 		isEditable = res.data.isEditable;
 		isManagable = res.data.isManagable;
 		console.log('Transfering 24');
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		goto(String(res.data.id), {
-			replaceState: true
+			replaceState: true,
 		});
 	}
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request;
 		if (data.creating) {
 			request = API.request<CourseItemInsertRequest, CourseItemInsertResponse>(
-				`/api/v2/courses/${page.params.courseId}/items`,
+				`/api/v2/courses/${params.courseId}/items`,
 				{
 					method: 'POST',
 					body: {
 						...form.fields,
-						parentId: form.fields.parentId ?? undefined
-					}
-				}
+						parentId: form.fields.parentId ?? undefined,
+					},
+				},
 			);
 		} else {
 			request = API.request<CourseItemUpdateRequest, CourseItemUpdateResponse>(
-				`/api/v2/courses/${page.params.courseId}/items/${page.params.itemId}`,
+				`/api/v2/courses/${params.courseId}/items/${params.itemId}`,
 				{
 					method: 'PUT',
 					body: {
-						...form.fields
-					}
-				}
+						...form.fields,
+					},
+				},
 			);
 		}
 		return request.then((res) => {
@@ -250,12 +249,12 @@
 						options={[
 							{
 								value: CourseUserRoleEnum.GARANT,
-								display: m.evaluate_by_attempt_enum({ value: CourseUserRoleEnum.GARANT })
+								display: m.evaluate_by_attempt_enum({ value: CourseUserRoleEnum.GARANT }),
 							},
 							{
 								value: CourseUserRoleEnum.TUTOR,
-								display: m.evaluate_by_attempt_enum({ value: CourseUserRoleEnum.TUTOR })
-							}
+								display: m.evaluate_by_attempt_enum({ value: CourseUserRoleEnum.TUTOR }),
+							},
 						]}
 						disabled={!isEditable}
 					></Form.SingleSelect>
@@ -336,7 +335,7 @@
 						bind:fields={form.fields.activityDetail}
 						errors={(form.errors.activityDetail ?? {}) as ErrorObject}
 						disabled={!isEditable}
-						{courseId}
+						courseId={params.courseId}
 						filesToken={staticResourceData?.data.filesToken ?? ''}
 					></ActivityItem>
 				{:else if form.fields.groupDetail && form.fields.type == CourseItemTypeEnum.GROUP}
@@ -352,7 +351,7 @@
 			{#if form.fields.type == CourseItemTypeEnum.GROUP}
 				<CourseItems
 					canGroup={!!form.fields.parentId}
-					{courseId}
+					courseId={params.courseId}
 					parentId={staticResourceData?.data.id}
 					mode={form.fields.studyForm as StudyFormEnum}
 					{isManagable}
@@ -360,7 +359,7 @@
 			{/if}
 
 			{#await data.courseItems then courseItemTree}
-				<CourseitemResultExport {courseItemTree} preselectItemID={page.params.itemId}
+				<CourseitemResultExport {courseItemTree} preselectItemID={params.itemId}
 				></CourseitemResultExport>
 			{/await}
 		{/if}

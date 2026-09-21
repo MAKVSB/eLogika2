@@ -7,9 +7,9 @@
 		type PrintTestRequest,
 		type TestEvaluationRequest,
 		type TestEvaluationResponse,
-		type TestInstanceListItemDTO
+		type TestInstanceDeleteResponse,
+		type TestInstanceListItemDTO,
 	} from '$lib/api_types';
-	import { page } from '$app/state';
 	import Button, { buttonVariants } from '$lib/components/ui/button/button.svelte';
 	import { toast } from 'svelte-sonner';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
@@ -22,13 +22,13 @@
 	import * as Form from '$lib/components/ui/form/';
 	import { PressedKeys } from 'runed';
 
+	let { data, params } = $props();
+
 	const keys = new PressedKeys();
 	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: TestInstanceListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
-
-	let { data } = $props();
 
 	let dialogOpen = $state(false);
 	let printAnswerSheets = $state(true);
@@ -52,19 +52,19 @@
 				switch (event) {
 					case 'print':
 						API.request<PrintTestRequest, Blob>(
-							`/api/v2/courses/${page.params.courseId}/print/tests`,
+							`/api/v2/courses/${params.courseId}/print/tests`,
 							{
 								method: 'POST',
 								body: {
-									courseItemId: Number(page.params.itemId),
+									courseItemId: Number(params.itemId),
 									printAnswerSheets: printAnswerSheets,
 									separateAnswerSheets: separateAnswerSheets,
-									testId: Number(page.params.testId),
+									testId: Number(params.testId),
 									instanceId: id,
-									order: printOrder
-								}
+									order: printOrder,
+								},
 							},
-							fetch
+							fetch,
 						)
 							.then((res) => {
 								const url = URL.createObjectURL(res);
@@ -74,16 +74,16 @@
 						break;
 					case 'reevaluate':
 						API.request<TestEvaluationRequest, TestEvaluationResponse>(
-							`/api/v2/courses/${page.params.courseId}/tests/evaluate`,
+							`/api/v2/courses/${params.courseId}/tests/evaluate`,
 							{
 								method: 'POST',
 								body: {
-									courseItemId: Number(page.params.itemId),
-									testId: Number(page.params.testId),
-									instanceId: id
-								}
+									courseItemId: Number(params.itemId),
+									testId: Number(params.testId),
+									instanceId: id,
+								},
 							},
-							fetch
+							fetch,
 						)
 							.then((res) => {
 								if (res.success) {
@@ -101,14 +101,14 @@
 								return;
 							}
 						}
-						API.request<any, Blob>(
-							`/api/v2/courses/${page.params.courseId}/tests/${page.params.itemId}/instance/${id}`,
+						API.request<null, TestInstanceDeleteResponse>(
+							`/api/v2/courses/${params.courseId}/tests/${params.itemId}/instance/${id}`,
 							{
-								method: 'DELETE'
+								method: 'DELETE',
 							},
-							fetch
+							fetch,
 						)
-							.then((res) => {
+							.then(() => {
 								invalidateAll();
 							})
 							.catch(() => {});
@@ -116,24 +116,24 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 
 	function print() {
 		API.request<PrintTestRequest, Blob>(
-			`/api/v2/courses/${page.params.courseId}/print/tests`,
+			`/api/v2/courses/${params.courseId}/print/tests`,
 			{
 				method: 'POST',
 				body: {
-					courseItemId: Number(page.params.itemId),
+					courseItemId: Number(params.itemId),
 					printAnswerSheets: printAnswerSheets,
 					separateAnswerSheets: separateAnswerSheets,
-					testId: Number(page.params.testId),
-					order: printOrder
-				}
+					testId: Number(params.testId),
+					order: printOrder,
+				},
 			},
-			fetch
+			fetch,
 		)
 			.then((res) => {
 				const url = URL.createObjectURL(res);
@@ -144,15 +144,15 @@
 
 	function reevaluate() {
 		API.request<TestEvaluationRequest, TestEvaluationResponse>(
-			`/api/v2/courses/${page.params.courseId}/tests/evaluate`,
+			`/api/v2/courses/${params.courseId}/tests/evaluate`,
 			{
 				method: 'POST',
 				body: {
-					testId: Number(page.params.testId),
-					courseItemId: Number(page.params.itemId)
-				}
+					testId: Number(params.testId),
+					courseItemId: Number(params.itemId),
+				},
 			},
-			fetch
+			fetch,
 		)
 			.then((res) => {
 				if (res.success) {

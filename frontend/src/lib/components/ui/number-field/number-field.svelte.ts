@@ -51,7 +51,7 @@ export class NumberFieldInputContext {
 		min: this.rootState.opts.min?.current,
 		max: this.rootState.opts.max?.current,
 		'aria-invalid': !this.rootState.valid,
-		step: this.rootState.opts.step.current
+		step: this.rootState.opts.step.current,
 	}));
 }
 
@@ -70,13 +70,13 @@ export class NumberFieldButton {
 	rampState: ReturnType<typeof useRamp>;
 	constructor(
 		readonly rootState: NumberFieldRootContext,
-		readonly opts: NumberFieldButtonProps
+		readonly opts: NumberFieldButtonProps,
 	) {
 		this.increment = this.increment.bind(this);
 		this.rampState = useRamp({
 			increment: () => this.increment(),
 			canRamp: () => this.enabled,
-			...this.rootState.opts.rampSettings.current
+			...this.rootState.opts.rampSettings.current,
 		});
 	}
 
@@ -150,7 +150,7 @@ export class NumberFieldButton {
 		onpointerup: this.onpointerup.bind(this),
 		onpointerleave: this.onpointerleave.bind(this),
 		onpointercancel: this.onpointercancel.bind(this),
-		onclick: this.onclick.bind(this)
+		onclick: this.onclick.bind(this),
 	}));
 
 	destroy() {

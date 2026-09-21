@@ -2,7 +2,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import DataTableByUser from '$lib/components/ui/data-table/data-table-by-user.svelte';
@@ -16,8 +16,8 @@ export const searchParam = 'search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const filters: Filter[] = $state([
@@ -26,8 +26,8 @@ export const filters: Filter[] = $state([
 		accessorKey: 'termId',
 		values: [], //Fill from page
 		placeholder: m.filter_term(),
-		emptyValue: m.no_filter()
-	}
+		emptyValue: m.no_filter(),
+	},
 ]);
 
 export const columns: ColDef<TestListItemDTO>[] = $state([
@@ -41,7 +41,7 @@ export const columns: ColDef<TestListItemDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -68,13 +68,13 @@ export const columns: ColDef<TestListItemDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.test_name(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
-			})
+				onclick: column.getToggleSortingHandler(),
+			}),
 	},
 	{
 		accessorKey: 'group',
 		columnName: m.test_group(),
-		header: m.test_group()
+		header: m.test_group(),
 	},
 	{
 		accessorKey: 'termId',
@@ -82,7 +82,7 @@ export const columns: ColDef<TestListItemDTO>[] = $state([
 		header: m.test_term(),
 		cell: ({ row }) => {
 			return row.original.term;
-		}
+		},
 	},
 	{
 		accessorKey: 'createdBy',
@@ -91,9 +91,9 @@ export const columns: ColDef<TestListItemDTO>[] = $state([
 		cell: ({ row }) => {
 			return renderComponent(DataTableByUser, {
 				user: row.original.createdBy,
-				time: row.original.createdAt
+				time: row.original.createdAt,
 			});
-		}
+		},
 	},
 	{
 		header: m.actions(),
@@ -101,12 +101,12 @@ export const columns: ColDef<TestListItemDTO>[] = $state([
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
@@ -114,5 +114,5 @@ export const tableConfig: TableConfig = $state({
 	filters,
 	initialState,
 	searchParam,
-	columnHidingSave: 'listing_tests'
+	columnHidingSave: 'listing_tests',
 });

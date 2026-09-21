@@ -10,7 +10,7 @@
 	let {
 		instanceId,
 		open = $bindable(false),
-		recognizerFiles
+		recognizerFiles,
 	}: {
 		instanceId: number;
 		open?: boolean;
@@ -31,7 +31,7 @@
 	</Collapsible.Trigger>
 	<Collapsible.Content class="ml-4 pt-4">
 		<div class="flex gap-4 overflow-x-scroll">
-			{#each recognizerFiles as recognizerFile}
+			{#each recognizerFiles as recognizerFile (recognizerFile.id)}
 				<img
 					src={import.meta.env.VITE_API_URL + '/api/v2/files/' + recognizerFile.storedName}
 					alt={m.testinstance_editor_recognizer_notfound()}

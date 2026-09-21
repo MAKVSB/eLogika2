@@ -1,25 +1,32 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { API } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 
 	import * as Table from '$lib/components/ui/table/index.js';
 	import DateRange from '$lib/components/date-range.svelte';
-	import type { StudentTermDTO, StudentTermsListResponse, TermsJoinResponse } from '$lib/api_types';
+	import type {
+		StudentTermDTO,
+		StudentTermsListResponse,
+		TermsJoinRequest,
+		TermsJoinResponse,
+		TermsLeaveRequest,
+		TermsLeaveResponse,
+	} from '$lib/api_types';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { invalidate } from '$app/navigation';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import Label from '$lib/components/ui/label/label.svelte';
 
-	let courseId = $derived<string>(page.params.courseId);
+	let { data, params } = $props();
+
+	let courseId = $derived<string>(params.courseId);
 	let isLoading = $state(true);
 
-	let { data } = $props();
 	let lastData: StudentTermsListResponse = $state({
 		items: [],
-		itemsCount: 0
+		itemsCount: 0,
 	});
 
 	let autoUpdate = $state(false);
@@ -64,14 +71,13 @@
 	};
 
 	const joinTerm = async (term: StudentTermDTO) => {
-		await API.request<any, TermsJoinResponse>(
+		await API.request<TermsJoinRequest, TermsJoinResponse>(
 			`/api/v2/courses/${courseId}/items/${term.courseItemId}/terms/${term.id}/students`,
 			{
 				method: 'POST',
-				body: {}
-			}
+			},
 		)
-			.then((res) => {
+			.then(() => {
 				invalidate((url) => {
 					return url.href.endsWith('/terms');
 				});
@@ -80,14 +86,13 @@
 	};
 
 	const leaveTerm = async (term: StudentTermDTO) => {
-		await API.request<any, TermsJoinResponse>(
+		await API.request<TermsLeaveRequest, TermsLeaveResponse>(
 			`/api/v2/courses/${courseId}/items/${term.courseItemId}/terms/${term.id}/students`,
 			{
 				method: 'DELETE',
-				body: {}
-			}
+			},
 		)
-			.then((res) => {
+			.then(() => {
 				invalidate((url) => {
 					return url.href.endsWith('/terms');
 				});

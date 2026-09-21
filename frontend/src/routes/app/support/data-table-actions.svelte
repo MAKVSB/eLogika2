@@ -3,11 +3,11 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 	import GlobalState from '$lib/shared.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 
 	let {
 		id,
-		meta
+		meta,
 	}: {
 		id: number | string;
 		meta: any;
@@ -21,7 +21,13 @@
 </script>
 
 <div class="flex justify-between gap-2">
-	<Button variant="outline" class="relative" href="{base}/app/support/{id}">
+	<Button
+		variant="outline"
+		class="relative"
+		href={resolve('/app/support/[id]', {
+			id: String(id),
+		})}
+	>
 		<span>{m.view()}</span>
 	</Button>
 	{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN}

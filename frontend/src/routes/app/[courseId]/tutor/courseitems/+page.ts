@@ -7,13 +7,13 @@ export async function load({ fetch, params }) {
 		{
 			searchParams: {
 				recursive: 'true',
-				parentId: 'NULL'
-			}
+				parentId: 'NULL',
+			},
 		},
-		fetch
+		fetch,
 	);
 
 	return {
-		courseItems: data
+		courseItems: data,
 	};
 }

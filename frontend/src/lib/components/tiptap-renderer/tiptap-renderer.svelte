@@ -13,7 +13,7 @@
 	let {
 		jsonContent,
 		courseId,
-		filesToken
+		filesToken,
 	}: {
 		jsonContent?: JSONContent;
 		courseId: string | number;
@@ -30,18 +30,18 @@
 	async function downloadFile(src: string, mode: string) {
 		console.log(src, mode);
 		try {
-			await API.request<any, Blob>(
+			await API.request<null, Blob>(
 				mode === 'storage'
 					? `${import.meta.env.VITE_API_URL}/api/v2/courses/${courseId ?? 0}/files/${src}`
 					: src,
 				{
 					method: 'GET',
 					searchParams: {
-						token: filesToken
-					}
+						token: filesToken,
+					},
 				},
 				null,
-				true
+				true,
 			);
 		} catch (err) {
 			toast.error('Download failed');
@@ -57,7 +57,7 @@
 				{@const mark = jsonContent.marks[0]}
 				{@const rest = {
 					...jsonContent,
-					marks: jsonContent.marks.slice(1)
+					marks: jsonContent.marks.slice(1),
 				}}
 				{#if mark.type == 'highlight'}
 					<span class="dark:text-accent bg-amber-200">
@@ -115,10 +115,10 @@
 					jsonContent.attrs?.textAlign == 'right' ? 'text-right' : '',
 					jsonContent.attrs?.textAlign == 'left' ? 'text-left' : '',
 					jsonContent.attrs?.textAlign == 'center' ? 'text-center' : '',
-					jsonContent.attrs?.textAlign == 'justify' ? 'text-justify' : ''
+					jsonContent.attrs?.textAlign == 'justify' ? 'text-justify' : '',
 				)}
 			>
-				{#each jsonContent.content ?? [] as innerContent}
+				{#each jsonContent.content ?? [] as innerContent, i (i)}
 					{@render renderBlock(innerContent)}
 				{/each}
 			</h1>
@@ -128,10 +128,10 @@
 					jsonContent.attrs?.textAlign == 'right' ? 'text-right' : '',
 					jsonContent.attrs?.textAlign == 'left' ? 'text-left' : '',
 					jsonContent.attrs?.textAlign == 'center' ? 'text-center' : '',
-					jsonContent.attrs?.textAlign == 'justify' ? 'text-justify' : ''
+					jsonContent.attrs?.textAlign == 'justify' ? 'text-justify' : '',
 				)}
 			>
-				{#each jsonContent.content ?? [] as innerContent}
+				{#each jsonContent.content ?? [] as innerContent, i (i)}
 					{@render renderBlock(innerContent)}
 				{:else}
 					<br />

@@ -5,7 +5,7 @@
 		type CourseUserDTO,
 		type ListCourseUsersResponse,
 		type TestInstanceCreateRequest,
-		type TestInstanceCreateResponse
+		type TestInstanceCreateResponse,
 	} from '$lib/api_types';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { API } from '$lib/services/api.svelte';
@@ -18,7 +18,7 @@
 	import { DataTableSearchParams } from '$lib/api_types_static';
 
 	let {
-		openState = $bindable()
+		openState = $bindable(),
 	}: {
 		openState: boolean;
 	} = $props();
@@ -37,10 +37,10 @@
 			`/api/v2/courses/${page.params.courseId}/users`,
 			{
 				searchParams: {
-					search
-				}
+					search,
+				},
 			},
-			fetch
+			fetch,
 		)
 			.then((res) => {
 				rowItems = res.items;
@@ -60,9 +60,9 @@
 						method: 'POST',
 						body: {
 							form: instanceForm,
-							userId: id
-						}
-					}
+							userId: id,
+						},
+					},
 				)
 					.then((res: TestInstanceCreateResponse) => {
 						invalidateAll();
@@ -78,7 +78,7 @@
 					})
 					.catch(() => {});
 				return true;
-			}
+			},
 		};
 	}
 </script>

@@ -23,7 +23,7 @@
 		title_class = '',
 		disabled = false,
 		tooltip,
-		visible = true
+		visible = true,
 	}: TipTapMenuItemToggle = $props();
 </script>
 

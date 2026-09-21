@@ -36,12 +36,12 @@
 								return;
 							}
 						}
-						API.request<any, Blob>(
+						API.request<null, Blob>(
 							`/api/v2/support/${id}`,
 							{
-								method: 'DELETE'
+								method: 'DELETE',
 							},
-							fetch
+							fetch,
 						)
 							.then((res) => {
 								invalidateAll();
@@ -51,7 +51,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 </script>

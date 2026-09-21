@@ -9,7 +9,7 @@
 	import { toast } from 'svelte-sonner';
 
 	let {
-		sessionToken
+		sessionToken,
 	}: {
 		sessionToken: string;
 	} = $props();
@@ -21,7 +21,7 @@
 		if (player && playerElementWidth) {
 			playerElement.width = playerElementWidth;
 			player.$set({
-				width: playerElementWidth
+				width: playerElementWidth,
 				// height: 100
 			});
 			player.triggerResize();
@@ -33,7 +33,7 @@
 	let events: any[] = $state([]);
 	onMount(() => {
 		API.request<null, TestInstanceGetRRWEBResponse>(
-			`/api/v2/courses/${page.params.courseId}/tests/${page.params.itemId}/instance/${page.params.instanceId}/rrweb/${sessionToken}`
+			`/api/v2/courses/${page.params.courseId}/tests/${page.params.itemId}/instance/${page.params.instanceId}/rrweb/${sessionToken}`,
 		)
 			.then(async (res) => {
 				events = res.events;
@@ -46,15 +46,15 @@
 						events,
 						autoPlay: false,
 						speedOption: [1, 2, 4],
-						width: playerElementWidth
-					}
+						width: playerElementWidth,
+					},
 				});
 				const replayer = player.getReplayer();
 				replayer.config.showWarning = false;
 				replayer.on('custom-event', (event: any) => {
 					console.log($state.snapshot(event.data));
 					toast.warning(m.test_instance_event_type_enum({ value: event.data.tag }), {
-						position: 'bottom-right'
+						position: 'bottom-right',
 					});
 				});
 			})

@@ -6,7 +6,6 @@
 	import { API } from '$lib/services/api.svelte';
 	import { resize, type ResizeDetail } from '@svelte-put/resize';
 	import type { NodeViewProps } from '@tiptap/core';
-	import { toast } from 'svelte-sonner';
 	import { NodeViewWrapper } from 'svelte-tiptap';
 
 	let { node, updateAttributes, selected, deleteNode, editor, extension }: NodeViewProps = $props();
@@ -25,16 +24,16 @@
 				url = `${import.meta.env.VITE_API_URL}/api/v2/courses/0/files/${node.attrs.src}`;
 			}
 
-			await API.request<any, Blob>(
+			await API.request<null, Blob>(
 				url,
 				{
 					method: 'GET',
 					searchParams: {
-						token: node.attrs.fileToken ?? extension.options.filesToken
-					}
+						token: node.attrs.fileToken ?? extension.options.filesToken,
+					},
 				},
-				null,
-				true
+				fetch,
+				true,
 			);
 		} catch (err) {
 			console.error(err);

@@ -15,9 +15,9 @@
 					{
 						method: 'DELETE',
 						body: {
-							userId: id
-						}
-					}
+							userId: id,
+						},
+					},
 				)
 					.then((res) => {
 						tutors = res.tutors;
@@ -25,12 +25,12 @@
 					.catch(() => {});
 
 				return true;
-			}
+			},
 		};
 	}
 
 	let {
-		tutors = $bindable()
+		tutors = $bindable(),
 	}: {
 		tutors: ClassUserDTO[];
 	} = $props();

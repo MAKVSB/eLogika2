@@ -6,7 +6,7 @@
 
 	let {
 		comment,
-		filesToken
+		filesToken,
 	}: {
 		comment: SupportTicketCommentDTO;
 		filesToken: string;
@@ -19,8 +19,8 @@
 			userString: displayUserName(comment.createdBy),
 			createdAt: new Date(comment.createdAt).toLocaleString('cs', {
 				dateStyle: 'short',
-				timeStyle: 'short'
-			})
+				timeStyle: 'short',
+			}),
 		})}:
 		<TiptapRenderer jsonContent={comment.content} courseId={0} {filesToken}></TiptapRenderer>
 	</div>

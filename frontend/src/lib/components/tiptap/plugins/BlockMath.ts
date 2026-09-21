@@ -13,8 +13,8 @@ export const CustomBlockMath = BlockMath.extend({
 					const end = range.to;
 
 					tr.replaceWith(start, end, this.type.create({ latex }));
-				}
-			})
+				},
+			}),
 		];
 	},
 
@@ -29,14 +29,14 @@ export const CustomBlockMath = BlockMath.extend({
 					const end = range.to;
 
 					tr.replaceWith(start, end, this.type.create({ latex }));
-				}
-			})
+				},
+			}),
 		];
 	},
 
 	renderText({ node }) {
 		return `$$$${node.attrs.latex}$$$`;
-	}
+	},
 });
 
 export default CustomBlockMath;

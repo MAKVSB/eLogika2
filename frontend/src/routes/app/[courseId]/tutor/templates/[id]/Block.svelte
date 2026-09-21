@@ -4,7 +4,7 @@
 		CategoryFilterEnum,
 		QuestionFormatEnum,
 		StepSelectionEnum,
-		type TemplateCreatorDTO
+		type TemplateCreatorDTO,
 	} from '$lib/api_types';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as Form from '$lib/components/ui/form';
@@ -17,7 +17,7 @@
 	let {
 		fields = $bindable(),
 		errors = $bindable({}),
-		templateCreatorData
+		templateCreatorData,
 	}: {
 		fields: any;
 		errors?: any;
@@ -34,7 +34,7 @@
 			questions: [],
 			stepsMode: StepSelectionEnum.NC,
 			filterBy: CategoryFilterEnum.ALL,
-			deleted: false
+			deleted: false,
 		};
 
 		fields.segments.push(emptyObject);

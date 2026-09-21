@@ -2,7 +2,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import DataTableTutors from './data-table-tutors.svelte';
@@ -16,8 +16,8 @@ export const searchParam = 'search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const columns: ColDef<ClassListItemDTO>[] = $state([
@@ -31,7 +31,7 @@ export const columns: ColDef<ClassListItemDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -59,11 +59,11 @@ export const columns: ColDef<ClassListItemDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.classes_name(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'tutors',
@@ -71,15 +71,15 @@ export const columns: ColDef<ClassListItemDTO>[] = $state([
 		header: m.classes_tutors(),
 		cell: ({ row }) => {
 			return renderComponent(DataTableTutors, { tutors: row.original.tutors });
-		}
+		},
 	},
 	{
 		accessorKey: 'room',
 		columnName: m.classes_room(),
 		header: m.classes_room(),
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'type',
@@ -87,7 +87,7 @@ export const columns: ColDef<ClassListItemDTO>[] = $state([
 		header: m.classes_type(),
 		cell: ({ row }) => {
 			return m.class_type_enum({ value: row.original.type });
-		}
+		},
 	},
 	{
 		accessorKey: 'studyForm',
@@ -95,7 +95,7 @@ export const columns: ColDef<ClassListItemDTO>[] = $state([
 		header: m.classes_studyform(),
 		cell: ({ row }) => {
 			return m.study_form_enum({ value: row.original.studyForm });
-		}
+		},
 	},
 	{
 		accessorKey: 'timeFrom',
@@ -103,7 +103,7 @@ export const columns: ColDef<ClassListItemDTO>[] = $state([
 		header: m.classes_timefromto(),
 		cell: ({ row }) => {
 			return `${row.original.timeFrom} - ${row.original.timeTo}`;
-		}
+		},
 	},
 	{
 		accessorKey: 'day',
@@ -111,7 +111,7 @@ export const columns: ColDef<ClassListItemDTO>[] = $state([
 		header: m.classes_day(),
 		cell: ({ row }) => {
 			return m.week_day_enum({ value: row.original.day });
-		}
+		},
 	},
 	{
 		accessorKey: 'weekParity',
@@ -119,7 +119,7 @@ export const columns: ColDef<ClassListItemDTO>[] = $state([
 		header: m.classes_weekparity(),
 		cell: ({ row }) => {
 			return m.week_parity_enum({ value: row.original.weekParity });
-		}
+		},
 	},
 	{
 		header: m.actions(),
@@ -127,17 +127,17 @@ export const columns: ColDef<ClassListItemDTO>[] = $state([
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
 	searchParam,
-	columnHidingSave: 'listing_classes'
+	columnHidingSave: 'listing_classes',
 });

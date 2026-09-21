@@ -5,7 +5,7 @@
 	import { resolve } from '$app/paths';
 
 	let {
-		id
+		id,
 	}: {
 		id: number | string;
 	} = $props();
@@ -17,7 +17,7 @@
 		class="relative"
 		href={resolve(`/app/[courseId]/tutor/categories/[id]`, {
 			courseId: String(page.params.courseId),
-			id: String(id)
+			id: String(id),
 		})}
 	>
 		<span>{m.edit()}</span>

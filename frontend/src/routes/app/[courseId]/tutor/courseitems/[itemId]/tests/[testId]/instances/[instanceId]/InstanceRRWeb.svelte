@@ -4,7 +4,7 @@
 	import { ChevronsDownIcon, ChevronsRightIcon } from '@lucide/svelte';
 
 	let {
-		sessionToken
+		sessionToken,
 	}: {
 		sessionToken: string;
 	} = $props();

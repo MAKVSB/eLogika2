@@ -4,18 +4,18 @@ import { API } from '$lib/services/api.svelte.js';
 export async function load({ fetch, params }) {
 	if (params.id === '0') {
 		return {
-			creating: true
+			creating: true,
 		};
 	}
 
 	const data = API.request<null, AnnouncementGetByIdResponse>(
 		`/api/v2/courses/${params.courseId}/announcements/${params.id}`,
 		{},
-		fetch
+		fetch,
 	);
 
 	return {
 		creating: false,
-		ticket: data
+		ticket: data,
 	};
 }

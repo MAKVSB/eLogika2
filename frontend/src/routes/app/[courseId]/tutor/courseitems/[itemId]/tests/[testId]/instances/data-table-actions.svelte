@@ -6,7 +6,7 @@
 
 	let {
 		id,
-		meta
+		meta,
 	}: {
 		id: number | string;
 		meta: any;
@@ -29,8 +29,8 @@
 				courseId: String(page.params.courseId),
 				itemId: String(page.params.itemId),
 				testId: String(page.params.testId),
-				instanceId: String(id)
-			}
+				instanceId: String(id),
+			},
 		)}
 	>
 		<span>{m.edit()}</span>

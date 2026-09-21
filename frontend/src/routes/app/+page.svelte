@@ -11,8 +11,8 @@
 		if (GlobalState.loggedUser?.courses[0]) {
 			goto(
 				resolve(`/app/[courseId]`, {
-					courseId: String(GlobalState.loggedUser?.courses[0].id)
-				})
+					courseId: String(GlobalState.loggedUser?.courses[0].id),
+				}),
 			);
 		} else {
 			loaded = true;

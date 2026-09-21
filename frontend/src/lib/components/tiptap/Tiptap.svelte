@@ -24,7 +24,7 @@
 		ChangeEventHandler,
 		EventHandler,
 		FullAutoFill,
-		HTMLAttributes
+		HTMLAttributes,
 	} from 'svelte/elements';
 	import type { Readable } from 'svelte/store';
 	import Menu from './menu/menu.svelte';
@@ -103,9 +103,9 @@
 				method: 'POST',
 				searchParams: {
 					...(fileUploadIntent ? { intent: fileUploadIntent } : {}),
-					...(fileUploadResourceId ? { resourceid: String(fileUploadResourceId) } : {})
+					...(fileUploadResourceId ? { resourceid: String(fileUploadResourceId) } : {}),
 				},
-				body: formData
+				body: formData,
 			});
 		} catch (err) {
 			throw new Error(`Upload failed: ${err}`);
@@ -117,53 +117,52 @@
 			extensions: [
 				StarterKit.configure({
 					heading: {
-						levels: [1, 2, 3]
+						levels: [1, 2, 3],
 					},
 					bulletList: {
 						HTMLAttributes: {
-							class: 'list-disc'
-						}
+							class: 'list-disc',
+						},
 					},
 					orderedList: {
 						HTMLAttributes: {
-							class: 'list-decimal'
-						}
+							class: 'list-decimal',
+						},
 					},
 					listItem: {
 						HTMLAttributes: {
-							class: 'ml-4'
-						}
+							class: 'ml-4',
+						},
 					},
 					link: {
 						openOnClick: false,
 						enableClickSelection: true,
 						HTMLAttributes: {
-							class: 'underline'
-						}
+							class: 'underline',
+						},
 					},
 
 					blockquote: false,
 					codeBlock: false,
-					code: false
+					code: false,
 				}),
 				Subscript,
 				Superscript,
 				Hightlight,
 				Placeholder.configure({
-					placeholder: m.tiptap_placeholder()
+					placeholder: m.tiptap_placeholder(),
 				}),
 
 				TableKit.configure({
 					table: {
-						resizable: true
-					}
+						resizable: true,
+					},
 				}),
 
 				CustomInlineMath.configure({
 					onClick: (node, pos) => {
 						const newCalculation = prompt(m.tiptap_enter_equation(), node.attrs.latex);
 						if (newCalculation) {
-							editor;
 							$editor
 								.chain()
 								.setNodeSelection(pos)
@@ -173,7 +172,7 @@
 						} else if (newCalculation == '') {
 							$editor.chain().deleteInlineMath().focus().run();
 						}
-					}
+					},
 				}),
 				CustomBlockMath.configure({
 					onClick: (node, pos) => {
@@ -188,7 +187,7 @@
 						} else if (newCalculation == '') {
 							$editor.chain().deleteBlockMath().focus().run();
 						}
-					}
+					},
 				}),
 
 				FileHandler.configure({
@@ -213,14 +212,14 @@
 												type: file.type,
 												originalFilename: res.originalName,
 												width: 1000,
-												fileToken: res.fileToken
-											}
+												fileToken: res.fileToken,
+											},
 										})
 										.focus()
 										.run();
 								} else {
 									toast.error(
-										m.tiptap_file_extension_not_supported({ value: file.type.toLowerCase() })
+										m.tiptap_file_extension_not_supported({ value: file.type.toLowerCase() }),
 									);
 								}
 							} else {
@@ -228,6 +227,7 @@
 							}
 						});
 					},
+					// eslint-disable-next-line @typescript-eslint/no-unused-vars
 					onPaste: (currentEditor: any, files: File[], htmlContent: string | undefined) => {
 						files.forEach(async (file) => {
 							if (enableFileUpload) {
@@ -247,28 +247,28 @@
 												type: file.type,
 												originalFilename: res.originalName,
 												width: 1000,
-												fileToken: res.fileToken
-											}
+												fileToken: res.fileToken,
+											},
 										})
 										.focus()
 										.run();
 								} else {
 									toast.error(
-										m.tiptap_file_extension_not_supported({ value: file.type.toLowerCase() })
+										m.tiptap_file_extension_not_supported({ value: file.type.toLowerCase() }),
 									);
 								}
 							} else {
 								toast.info(m.fileupload_disabled_test());
 							}
 						});
-					}
+					},
 				}),
 
 				Details.configure({
 					openClassName: 'is-open',
 					HTMLAttributes: {
-						class: 'details'
-					}
+						class: 'details',
+					},
 				}),
 				DetailsContent,
 				DetailsSummary,
@@ -277,16 +277,16 @@
 				MathReplacer,
 				CharsReplacer,
 				TextAlign.configure({
-					types: ['heading', 'paragraph']
+					types: ['heading', 'paragraph'],
 				}),
 				CodeBlockLowlight.configure({
 					lowlight: lowlightInstance,
 					defaultLanguage: '',
-					enableTabIndentation: true
+					enableTabIndentation: true,
 				}),
 				TipTapImage.configure({
-					filesToken: filesToken
-				})
+					filesToken: filesToken,
+				}),
 			],
 			content: value,
 			onTransaction({ editor }) {
@@ -297,25 +297,25 @@
 			editable: !disabled,
 			onBlur: () => {
 				onblur?.(null);
-			}
+			},
 		});
 	});
 
 	onDestroy(() => {
-		if (editor) {
+		if ($editor) {
 			$editor.destroy();
 		}
 	});
 </script>
 
 <div>
-	{#if editor}
+	{#if $editor}
 		<Menu bind:editor disabled={disabled ?? false} {enableFileUpload} {enableFileLink}></Menu>
 	{/if}
 	<div
 		class={cn(
 			'border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 field-sizing-content w-full rounded-md rounded-t-none border bg-transparent text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
-			className
+			className,
 		)}
 	>
 		<EditorContent editor={$editor} class="overflow-auto" />

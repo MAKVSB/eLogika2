@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { API } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
@@ -14,7 +13,7 @@
 		type UserInsertRequest,
 		type UserInsertResponse,
 		type UserUpdateRequest,
-		type UserUpdateResponse
+		type UserUpdateResponse,
 	} from '$lib/api_types';
 	import { enumToOptions } from '$lib/utils';
 	import GlobalState from '$lib/shared.svelte';
@@ -22,7 +21,7 @@
 	import PasswordChange from '$lib/components/user/passwordChange.svelte';
 	import z from 'zod/v4';
 
-	let { data } = $props();
+	let { data, params } = $props();
 
 	$effect(() => {
 		if (data.user) {
@@ -45,46 +44,43 @@
 			discord: Object.values(NotificationEventEnum),
 			discordId: '',
 			email: Object.values(NotificationEventEnum),
-			push: Object.values(NotificationEventEnum)
+			push: Object.values(NotificationEventEnum),
 		},
 		type: UserTypeEnum.NORMAL,
 		identityProvider: IdentityProviderEnum.INT,
 		courses: [],
 		apiTokens: [],
-		SSOPaired: false
+		SSOPaired: false,
 	};
 	let form = $state(
 		Form.createForm(
 			UserUpdateRequestSchema.extend({
-				SSOPaired: z.boolean()
+				SSOPaired: z.boolean(),
 			}),
-			defaultFormData
-		)
+			defaultFormData,
+		),
 	);
 
 	function setResult(res: UserGetByIdResponse | UserInsertResponse | UserUpdateResponse) {
 		form.fields = res.data;
-		console.log('Transfering 34');
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		goto(String(res.data.id), {
-			replaceState: true
+			replaceState: true,
 		});
 	}
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request;
 		if (data.creating) {
 			request = API.request<UserInsertRequest, UserInsertResponse>(`/api/v2/users`, {
 				method: 'POST',
-				body: form.fields
+				body: form.fields,
 			});
 		} else {
-			request = API.request<UserUpdateRequest, UserUpdateResponse>(
-				`/api/v2/users/${page.params.id}`,
-				{
-					method: 'PUT',
-					body: form.fields
-				}
-			);
+			request = API.request<UserUpdateRequest, UserUpdateResponse>(`/api/v2/users/${params.id}`, {
+				method: 'PUT',
+				body: form.fields,
+			});
 		}
 
 		return request.then((res) => setResult(res));

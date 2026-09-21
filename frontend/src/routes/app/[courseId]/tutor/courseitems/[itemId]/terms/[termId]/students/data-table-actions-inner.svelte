@@ -9,7 +9,7 @@
 		activityInstanceId,
 		courseItemId,
 		testId,
-		meta
+		meta,
 	}: {
 		testInstanceId: number | string;
 		activityInstanceId: number | string;

@@ -31,7 +31,7 @@ export function useRamp({
 	minFrequency = 25,
 	startDelay = 100,
 	rampUpTime = 2500,
-	canRamp
+	canRamp,
 }: UseRampOptions) {
 	let active = $state(false);
 	let ramping = $state(false);
@@ -51,7 +51,7 @@ export function useRamp({
 		increment();
 		rampIntervalTimeout = setTimeout(
 			() => rampUp(),
-			maxFrequency - freq * (maxFrequency - minFrequency)
+			maxFrequency - freq * (maxFrequency - minFrequency),
 		);
 	}
 
@@ -77,6 +77,6 @@ export function useRamp({
 		},
 		get ramping() {
 			return ramping;
-		}
+		},
 	};
 }

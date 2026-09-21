@@ -5,7 +5,7 @@
 		type CategoryListRequest,
 		type CategoryListResponse,
 		type ChapterListRequest,
-		type ChapterListResponse
+		type ChapterListResponse,
 	} from '$lib/api_types';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import * as Form from '$lib/components/ui/form';
@@ -18,7 +18,7 @@
 
 	let {
 		form = $bindable(),
-		courseId
+		courseId,
 	}: {
 		form: any;
 		courseId: string;
@@ -38,7 +38,7 @@
 		categoryLoading = true;
 		if (categoryId) {
 			await API.request<null, CategoryGetByIdResponse>(
-				`/api/v2/courses/${courseId}/categories/${categoryId}`
+				`/api/v2/courses/${courseId}/categories/${categoryId}`,
 			)
 				.then((res) => {
 					category = res.data;
@@ -54,14 +54,14 @@
 		chapterLoading = true;
 		if (chapterId) {
 			await API.request<CategoryListRequest, CategoryListResponse>(
-				`/api/v2/courses/${courseId}/chapters/${chapterId}/categories`
+				`/api/v2/courses/${courseId}/chapters/${chapterId}/categories`,
 			)
 				.then((res) => {
 					categories = res.items
 						.map((v) => {
 							return {
 								display: v.name,
-								value: v.id
+								value: v.id,
 							};
 						})
 						.sort(byDisplay);
@@ -77,14 +77,14 @@
 
 	export async function loadChapters(courseId: string) {
 		await API.request<ChapterListRequest, ChapterListResponse>(
-			`/api/v2/courses/${courseId}/chapters`
+			`/api/v2/courses/${courseId}/chapters`,
 		)
 			.then((res) => {
 				chapters = res.items
 					.map((v) => {
 						return {
 							display: v.name,
-							value: v.id
+							value: v.id,
 						};
 					})
 					.sort(byDisplay);
@@ -108,7 +108,7 @@
 		await Promise.all([
 			loadChapters(courseId),
 			loadCategories(courseId, form.fields.chapterId),
-			loadCategory(courseId, form.fields.categoryId)
+			loadCategory(courseId, form.fields.categoryId),
 		]);
 	});
 

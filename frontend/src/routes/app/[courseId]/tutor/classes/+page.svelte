@@ -6,17 +6,18 @@
 		CourseUserRoleEnum,
 		type ClassImportClassesResponse,
 		type ClassListItemDTO,
-		type ImportClassesRequest
+		type ImportClassesRequest,
 	} from '$lib/api_types';
-	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import GlobalState from '$lib/shared.svelte';
 	import { invalidate, invalidateAll } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
 	import Loader from '$lib/components/ui/loader/loader.svelte';
 	import { PressedKeys } from 'runed';
+
+	let { data, params } = $props();
 
 	const keys = new PressedKeys();
 	keys.onKeys(['Shift'], () => {});
@@ -25,8 +26,6 @@
 	let rowCount: number = $state(0);
 
 	let importRunning = $state(false);
-
-	let { data } = $props();
 
 	const actionsColumn = tableConfig.columns.find((c) => c.id == 'actions');
 	if (actionsColumn) {
@@ -41,11 +40,11 @@
 							}
 						}
 						API.request<null, Blob>(
-							`/api/v2/courses/${page.params.courseId}/classes/${id}`,
+							`/api/v2/courses/${params.courseId}/classes/${id}`,
 							{
-								method: 'DELETE'
+								method: 'DELETE',
 							},
-							fetch
+							fetch,
 						)
 							.then(() => {
 								invalidateAll();
@@ -55,7 +54,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 
@@ -71,17 +70,17 @@
 	const importClasses = async () => {
 		importRunning = true;
 		await API.request<ImportClassesRequest, ClassImportClassesResponse>(
-			`api/v2/courses/${page.params.courseId}/classes/import`,
+			`api/v2/courses/${params.courseId}/classes/import`,
 			{
 				method: 'POST',
 				body: {
-					force: true
-				}
-			}
+					force: true,
+				},
+			},
 		)
 			.then(() => {
 				invalidate((url) => {
-					return url.href.endsWith(`/api/v2/courses/${page.params.courseId}/classes`);
+					return url.href.endsWith(`/api/v2/courses/${params.courseId}/classes`);
 				});
 				toast.success(m.toast_success_import());
 			})
@@ -104,7 +103,12 @@
 				{/if}
 				{m.class_import_btn()}
 			</Button>
-			<Button href="{base}/app/{page.params.courseId}/tutor/classes/0">{m.class_add()}</Button>
+			<Button
+				href={resolve('/app/[courseId]/tutor/classes/[classId]', {
+					...params,
+					classId: '0',
+				})}>{m.class_add()}</Button
+			>
 		{/if}
 	</div>
 </div>

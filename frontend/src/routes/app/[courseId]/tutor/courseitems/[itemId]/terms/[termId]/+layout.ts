@@ -10,12 +10,12 @@ export async function load({ fetch, params, url }) {
 		data = API.request<null, TermsGetByIdResponse>(
 			`/api/v2/courses/${params.courseId}/items/${params.itemId}/terms/${searchId}`,
 			{},
-			fetch
+			fetch,
 		);
 	}
 
 	return {
 		creating,
-		term: data
+		term: data,
 	};
 }

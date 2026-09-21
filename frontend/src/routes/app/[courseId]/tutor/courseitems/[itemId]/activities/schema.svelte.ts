@@ -1,7 +1,7 @@
 import {
 	renderComponent,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import type { ActivityListItemDTO } from '$lib/api_types';
@@ -16,8 +16,8 @@ export const searchParam = 'search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const filters: Filter[] = $state([
@@ -26,8 +26,8 @@ export const filters: Filter[] = $state([
 		accessorKey: 'termId',
 		values: [], //Fill from page
 		placeholder: m.filter_term(),
-		emptyValue: m.no_filter()
-	}
+		emptyValue: m.no_filter(),
+	},
 ]);
 
 export const columns: ColDef<ActivityListItemDTO>[] = $state([
@@ -41,7 +41,7 @@ export const columns: ColDef<ActivityListItemDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -67,8 +67,8 @@ export const columns: ColDef<ActivityListItemDTO>[] = $state([
 		header: m.created_at(),
 		cell: ({ row }) =>
 			renderComponent(DataTableDate, {
-				dateTime: row.original.createdAt
-			})
+				dateTime: row.original.createdAt,
+			}),
 	},
 	{
 		accessorKey: 'updatedAt',
@@ -76,8 +76,8 @@ export const columns: ColDef<ActivityListItemDTO>[] = $state([
 		header: m.updated_at(),
 		cell: ({ row }) =>
 			renderComponent(DataTableDate, {
-				dateTime: row.original.updatedAt
-			})
+				dateTime: row.original.updatedAt,
+			}),
 	},
 	{
 		accessorKey: 'participant',
@@ -85,7 +85,7 @@ export const columns: ColDef<ActivityListItemDTO>[] = $state([
 		header: m.test_participants(),
 		cell: ({ row }) => {
 			return `${displayUserName(row.original.participant)} (${row.original.participant.username})`;
-		}
+		},
 	},
 	{
 		accessorKey: 'termId',
@@ -93,7 +93,7 @@ export const columns: ColDef<ActivityListItemDTO>[] = $state([
 		header: m.activity_term(),
 		cell: ({ row }) => {
 			return row.original.term;
-		}
+		},
 	},
 	{
 		accessorKey: 'points',
@@ -101,7 +101,7 @@ export const columns: ColDef<ActivityListItemDTO>[] = $state([
 		header: m.points(),
 		cell: ({ row }) => {
 			return row.original.points + (row.original.final ? '' : '*');
-		}
+		},
 	},
 	{
 		header: m.actions(),
@@ -109,12 +109,12 @@ export const columns: ColDef<ActivityListItemDTO>[] = $state([
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
@@ -122,5 +122,5 @@ export const tableConfig: TableConfig = $state({
 	filters,
 	initialState,
 	searchParam,
-	columnHidingSave: 'listing_activities'
+	columnHidingSave: 'listing_activities',
 });

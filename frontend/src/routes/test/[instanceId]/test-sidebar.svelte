@@ -7,7 +7,7 @@
 	let {
 		questionIndex,
 		instanceData,
-		changeQuestionCallback
+		changeQuestionCallback,
 	}: {
 		questionIndex: number;
 		instanceData: TestInstanceDTO;
@@ -20,11 +20,11 @@
 		<Sidebar.Group>
 			<Sidebar.GroupLabel>{m.questions()}</Sidebar.GroupLabel>
 			<Sidebar.Menu class="grid grid-cols-4">
-				{#each instanceData.questions ?? [] as question}
+				{#each instanceData.questions ?? [] as question (question.id)}
 					<button
 						class={cn(
 							'flex aspect-square items-center justify-center border',
-							questionIndex == question.order ? 'bg-green-100 dark:bg-green-900' : ''
+							questionIndex == question.order ? 'bg-green-100 dark:bg-green-900' : '',
 						)}
 						onclick={() => {
 							changeQuestionCallback(question.order);

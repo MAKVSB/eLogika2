@@ -12,10 +12,10 @@ export async function load({ fetch, params, url }) {
 		`/api/v2/courses/${params.courseId}/announcements`,
 		{
 			searchParams: {
-				search
-			}
+				search,
+			},
 		},
-		fetch
+		fetch,
 	);
 
 	return { data };

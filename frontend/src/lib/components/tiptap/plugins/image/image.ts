@@ -68,7 +68,7 @@ export const Image = Node.create<ImageOptions>({
 		return {
 			allowBase64: false,
 			HTMLAttributes: {},
-			filesToken: ''
+			filesToken: '',
 		};
 	},
 
@@ -83,42 +83,42 @@ export const Image = Node.create<ImageOptions>({
 	addAttributes() {
 		return {
 			id: {
-				default: null
+				default: null,
 			},
 			mode: {
-				default: 'url'
+				default: 'url',
 			},
 			type: {
-				default: null
+				default: null,
 			},
 			src: {
-				default: null
+				default: null,
 			},
 			originalFilename: {
-				default: null
+				default: null,
 			},
 			width: {
-				default: null
+				default: null,
 			},
 			label: {
-				default: ''
+				default: '',
 			},
 			fileToken: {
-				default: undefined
-			}
+				default: undefined,
+			},
 		};
 	},
 
 	parseHTML() {
 		return [
 			{
-				tag: this.options.allowBase64 ? 'img[src]' : 'img[src]:not([src^="data:"])'
+				tag: this.options.allowBase64 ? 'img[src]' : 'img[src]:not([src^="data:"])',
 			},
 			{
 				tag: this.options.allowBase64
 					? 'svelte-image-component[src]'
-					: 'svelte-image-component[src]:not([src^="data:"])'
-			}
+					: 'svelte-image-component[src]:not([src^="data:"])',
+			},
 		];
 	},
 
@@ -133,9 +133,9 @@ export const Image = Node.create<ImageOptions>({
 				({ commands }) => {
 					return commands.insertContent({
 						type: this.name,
-						attrs: options
+						attrs: options,
 					});
-				}
+				},
 		};
 	},
 
@@ -148,12 +148,12 @@ export const Image = Node.create<ImageOptions>({
 					const [, , alt, src, title] = match;
 
 					return { src, alt, title };
-				}
-			})
+				},
+			}),
 		];
 	},
 
 	addNodeView() {
 		return SvelteNodeViewRenderer(ImageComponent);
-	}
+	},
 });

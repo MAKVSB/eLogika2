@@ -12,7 +12,7 @@
 		class: className,
 		required = false,
 		error = $bindable(''),
-		children
+		children,
 	}: WithElementRef<{
 		title?: string;
 		id: string;

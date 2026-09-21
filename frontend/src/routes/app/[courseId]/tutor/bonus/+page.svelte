@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { API } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
 	import * as Form from '$lib/components/ui/form';
 	import { toast } from 'svelte-sonner';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
@@ -13,7 +12,7 @@
 		type AutoBonusAsssignmentUpdateResponse,
 		type AutoBonusSetCourseItemsRequest,
 		type AutoBonusSetCourseItemsResponse,
-		type CourseItemDTO
+		type CourseItemDTO,
 	} from '$lib/api_types';
 	import { m } from '$lib/paraglide/messages';
 	import { AutoBonusAsssignmentUpdateRequestSchema } from '$lib/schemas';
@@ -24,13 +23,13 @@
 	import {
 		FileDropZone,
 		MEGABYTE,
-		type FileDropZoneProps
+		type FileDropZoneProps,
 	} from '$lib/components/ui/file-drop-zone';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
 
-	let courseId = $derived<string | null>(page.params.courseId);
-	let { data } = $props();
+	let { data, params } = $props();
+
 	let updateCounter = $state(0);
 
 	$effect(() => {
@@ -65,7 +64,7 @@
 				value: String(row.id),
 				display: display,
 				childs: recursiveMap(row.children, display),
-				enabled: row.type != CourseItemTypeEnum.GROUP
+				enabled: row.type != CourseItemTypeEnum.GROUP,
 			};
 		});
 	}
@@ -88,14 +87,14 @@
 					value: '',
 					display: m.study_form_enum({ value: StudyFormEnum.FULLTIME }),
 					enabled: false,
-					childs: recursiveMap(fulltime, m.study_form_enum({ value: StudyFormEnum.FULLTIME }))
+					childs: recursiveMap(fulltime, m.study_form_enum({ value: StudyFormEnum.FULLTIME })),
 				},
 				{
 					value: '',
 					display: m.study_form_enum({ value: StudyFormEnum.COMBINED }),
 					enabled: false,
-					childs: recursiveMap(combined, m.study_form_enum({ value: StudyFormEnum.COMBINED }))
-				}
+					childs: recursiveMap(combined, m.study_form_enum({ value: StudyFormEnum.COMBINED })),
+				},
 			];
 		});
 	});
@@ -107,18 +106,18 @@
 		forceRecalculation: false;
 	} = {
 		updated: {},
-		forceRecalculation: false
+		forceRecalculation: false,
 	};
 
 	let form = $state(Form.createForm(AutoBonusAsssignmentUpdateRequestSchema, defaultFormData));
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request = API.request<
 			AutoBonusAsssignmentUpdateRequest,
 			AutoBonusAsssignmentUpdateResponse
-		>(`/api/v2/courses/${courseId}/autobonus`, {
+		>(`/api/v2/courses/${params.courseId}/autobonus`, {
 			method: 'PUT',
-			body: form.fields
+			body: form.fields,
 		});
 
 		return request.then((res) => {
@@ -129,32 +128,32 @@
 	const defaultCourseItemsFormData: {
 		courseItemIds: string[];
 	} = {
-		courseItemIds: []
+		courseItemIds: [],
 	};
 
 	let courseItemsForm = $state(
-		Form.createForm(AutoBonusSetCourseItemsRequestSchema, defaultCourseItemsFormData)
+		Form.createForm(AutoBonusSetCourseItemsRequestSchema, defaultCourseItemsFormData),
 	);
 
-	async function settingsHandleSubmit(): Promise<any> {
+	async function settingsHandleSubmit(): Promise<void> {
 		let request = API.request<AutoBonusSetCourseItemsRequest, AutoBonusSetCourseItemsResponse>(
-			`/api/v2/courses/${courseId}/autobonus/settings`,
+			`/api/v2/courses/${params.courseId}/autobonus/settings`,
 			{
 				method: 'PUT',
 				body: {
-					courseItemIds: courseItemsForm.fields.courseItemIds.map((val) => Number(val))
-				}
-			}
+					courseItemIds: courseItemsForm.fields.courseItemIds.map((val) => Number(val)),
+				},
+			},
 		);
 
-		return request.then((res) => {
+		return request.then(() => {
 			toast.success(m.toast_success_saved());
 		});
 	}
 
 	let canSelectItems = $derived(
 		GlobalState.activeRole &&
-			[CourseUserRoleEnum.ADMIN, CourseUserRoleEnum.GARANT].includes(GlobalState.activeRole)
+			[CourseUserRoleEnum.ADMIN, CourseUserRoleEnum.GARANT].includes(GlobalState.activeRole),
 	);
 
 	const pointsColumn = tableConfig.columns.find((c) => c.id == 'points');
@@ -168,7 +167,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 
@@ -204,7 +203,7 @@
 				}
 
 				let foundUserInd = metadata.findIndex(
-					(user) => user.student.username.toLowerCase() == login.toLowerCase()
+					(user) => user.student.username.toLowerCase() == login.toLowerCase(),
 				);
 				if (foundUserInd >= 0) {
 					if (metadata[foundUserInd].points != points) {
@@ -223,18 +222,18 @@
 		reader.readAsText(file, 'UTF-8');
 	};
 
-	function forceSave() {
+	async function forceSave(): Promise<void> {
 		let request = API.request<
 			AutoBonusAsssignmentUpdateRequest,
 			AutoBonusAsssignmentUpdateResponse
-		>(`/api/v2/courses/${courseId}/autobonus`, {
+		>(`/api/v2/courses/${params.courseId}/autobonus`, {
 			method: 'PUT',
 			body: {
-				forceRecalculation: true
-			}
+				forceRecalculation: true,
+			},
 		});
 
-		return request.then((res) => {
+		return request.then(() => {
 			toast.success(m.toast_success_bonus());
 		});
 	}
@@ -285,7 +284,7 @@
 			<div class="text-red-500">
 				{#if errors.length != 0}
 					{m.bonus_upload_failed()}:
-					{#each errors as error}
+					{#each errors as error (error)}
 						<p>{error}</p>
 					{/each}
 				{/if}

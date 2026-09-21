@@ -12,20 +12,20 @@ export async function load({ fetch, params, url }) {
 		`/api/v2/courses/${params.courseId}/tests/${params.itemId}`,
 		{
 			searchParams: {
-				search
-			}
+				search,
+			},
 		},
-		fetch
+		fetch,
 	);
 
 	const termData = API.request<null, TermsListRecursiveResponse>(
 		`/api/v2/courses/${params.courseId}/items/${params.itemId}/terms/recursive`,
 		{},
-		fetch
+		fetch,
 	);
 
 	return {
 		tests: testData,
-		terms: termData
+		terms: termData,
 	};
 }

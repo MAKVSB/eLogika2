@@ -3,20 +3,19 @@
 	import { tableConfig } from './schema.svelte';
 	import { API } from '$lib/services/api.svelte';
 	import { invalidateAll } from '$app/navigation';
-	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import type { TermDTO } from '$lib/api_types';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { PressedKeys } from 'runed';
+
+	let { data, params } = $props();
 
 	const keys = new PressedKeys();
 	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: TermDTO[] = $state([]);
 	let rowCount: number = $state(0);
-
-	let { data } = $props();
 
 	$effect(() => {
 		data.terms
@@ -39,14 +38,14 @@
 								return;
 							}
 						}
-						API.request<any, Blob>(
-							`/api/v2/courses/${page.params.courseId}/items/${page.params.itemId}/terms/${id}`,
+						API.request<null, null>(
+							`/api/v2/courses/${params.courseId}/items/${params.itemId}/terms/${id}`,
 							{
-								method: 'DELETE'
+								method: 'DELETE',
 							},
-							fetch
+							fetch,
 						)
-							.then((res) => {
+							.then(() => {
 								invalidateAll();
 							})
 							.catch(() => {});
@@ -54,7 +53,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 </script>
@@ -64,7 +63,10 @@
 		<h1 class="mb-8 text-2xl">{m.management_term({ single: 'false' })}</h1>
 		<div class="flex gap-2">
 			<Button
-				href="{base}/app/{page.params.courseId}/tutor/courseitems/{page.params.itemId}/terms/0"
+				href={resolve('/app/[courseId]/tutor/courseitems/[itemId]/terms/[termId]', {
+					...params,
+					termId: '0',
+				})}
 			>
 				{m.term_add()}
 			</Button>

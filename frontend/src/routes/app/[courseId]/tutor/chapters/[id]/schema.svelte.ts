@@ -1,7 +1,7 @@
 import {
 	renderComponent,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import DataTableOrder from './data-table-order.svelte';
@@ -16,8 +16,8 @@ export const searchParam = 'subchapters';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const columns: ColDef<ChapterListItemDTO>[] = $state([
@@ -31,7 +31,7 @@ export const columns: ColDef<ChapterListItemDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	{
 		id: 'order',
@@ -46,15 +46,15 @@ export const columns: ColDef<ChapterListItemDTO>[] = $state([
 				order: row.original.order,
 				meta: column.columnDef.meta,
 				isFirst: index === 0,
-				isLast: index === rows.length - 1
+				isLast: index === rows.length - 1,
 			});
 		},
-		maxSize: 1
+		maxSize: 1,
 	},
 	{
 		accessorKey: 'name',
 		columnName: m.chapter_name(),
-		header: m.chapter_name()
+		header: m.chapter_name(),
 	},
 	{
 		accessorKey: 'visible',
@@ -62,9 +62,9 @@ export const columns: ColDef<ChapterListItemDTO>[] = $state([
 		header: m.chapter_visible(),
 		cell: ({ row }) => {
 			return renderComponent(DataTableCheck, {
-				checked: row.original.visible
+				checked: row.original.visible,
 			});
-		}
+		},
 	},
 	{
 		header: m.actions(),
@@ -73,8 +73,8 @@ export const columns: ColDef<ChapterListItemDTO>[] = $state([
 			return renderComponent(DataTableActions, { id: row.original.id });
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
@@ -84,5 +84,5 @@ export const tableConfig: TableConfig = $state({
 	paginationMode: DataTableActionMode.DISABLED,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND,
-	columnHidingSave: 'listing_chapters'
+	columnHidingSave: 'listing_chapters',
 });

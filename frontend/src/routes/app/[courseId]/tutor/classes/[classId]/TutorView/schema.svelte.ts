@@ -2,7 +2,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import type { ClassUserDTO } from '$lib/api_types';
@@ -26,7 +26,7 @@ export const columns: ColDef<ClassUserDTO>[] = [
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -54,8 +54,8 @@ export const columns: ColDef<ClassUserDTO>[] = [
 			renderComponent(SortButton, {
 				name: m.user_username(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
-			})
+				onclick: column.getToggleSortingHandler(),
+			}),
 	},
 	{
 		accessorKey: 'familyName',
@@ -64,16 +64,16 @@ export const columns: ColDef<ClassUserDTO>[] = [
 			renderComponent(SortButton, {
 				name: m.user_full_name(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		cell: ({ row }) => {
 			return displayUserName(row.original);
-		}
+		},
 	},
 	{
 		accessorKey: 'email',
 		columnName: m.user_email(),
-		header: m.user_email()
+		header: m.user_email(),
 	},
 	{
 		header: m.actions(),
@@ -81,12 +81,12 @@ export const columns: ColDef<ClassUserDTO>[] = [
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ];
 
 export const tableConfig: TableConfig = $state({
@@ -96,5 +96,5 @@ export const tableConfig: TableConfig = $state({
 	paginationMode: DataTableActionMode.DISABLED,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND,
-	columnHidingSave: 'listing_classes_tutorview'
+	columnHidingSave: 'listing_classes_tutorview',
 });

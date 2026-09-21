@@ -2,7 +2,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import DataTableByUser from '$lib/components/ui/data-table/data-table-by-user.svelte';
@@ -26,7 +26,7 @@ export const columns: ColDef<EmailMessageDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -53,11 +53,11 @@ export const columns: ColDef<EmailMessageDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.email_subject(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'createdBy',
@@ -66,9 +66,9 @@ export const columns: ColDef<EmailMessageDTO>[] = $state([
 		cell: ({ row }) => {
 			return renderComponent(DataTableByUser, {
 				user: row.original.sender,
-				time: row.original.createdAt
+				time: row.original.createdAt,
 			});
-		}
+		},
 	},
 	{
 		accessorKey: 'scheduledFor',
@@ -76,9 +76,9 @@ export const columns: ColDef<EmailMessageDTO>[] = $state([
 		header: m.email_scheduled_for(),
 		cell: ({ row }) => {
 			return renderComponent(DataTableDate, {
-				dateTime: row.original.scheduledFor
+				dateTime: row.original.scheduledFor,
 			});
-		}
+		},
 	},
 	{
 		header: m.actions(),
@@ -86,17 +86,17 @@ export const columns: ColDef<EmailMessageDTO>[] = $state([
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
 	searchParam,
-	columnHidingSave: 'listing_email'
+	columnHidingSave: 'listing_email',
 });

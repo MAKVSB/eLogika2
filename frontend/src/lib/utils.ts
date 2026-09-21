@@ -18,12 +18,12 @@ export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & { ref?:
 export function enumToOptions<T extends Record<string, any>>(
 	en: T,
 	langFunc?: (inputs: any, options?: any) => string,
-	langParams?: any
+	langParams?: any,
 ) {
 	return Object.values(en).map((value) => {
 		return {
 			value: value,
-			display: langFunc ? langFunc({ value: String(value), ...langParams }) : value
+			display: langFunc ? langFunc({ value: String(value), ...langParams }) : value,
 		};
 	});
 }
@@ -49,7 +49,7 @@ export function displayUserName(
 		familyName: string;
 		degreeAfter: string;
 	},
-	listing = false
+	listing = false,
 ) {
 	if (listing) {
 		const degrees = [];

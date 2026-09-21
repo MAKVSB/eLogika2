@@ -1,5 +1,6 @@
 import { base } from '$app/paths';
 import { browser } from '$app/environment';
+import { SvelteDate } from 'svelte/reactivity';
 
 let maintenanceData = $state<
 	{
@@ -33,36 +34,37 @@ async function load() {
 
 export async function getMaintenances() {
 	await load();
-	const now = new Date().getTime();
+	const now = new SvelteDate().getTime();
 
 	return maintenanceData?.filter(
 		(a) =>
-			new Date(a.schedule.showStart).getTime() < now && new Date(a.schedule.end).getTime() > now
+			new SvelteDate(a.schedule.showStart).getTime() < now &&
+			new SvelteDate(a.schedule.end).getTime() > now,
 	);
 }
 
 export async function getTopMaintenances() {
 	await load();
-	const now = new Date().getTime();
+	const now = new SvelteDate().getTime();
 
 	return maintenanceData?.filter(
 		(a) =>
-			new Date(a.schedule.showStart).getTime() < now &&
-			new Date(a.schedule.end).getTime() > now &&
-			a.critical == true
+			new SvelteDate(a.schedule.showStart).getTime() < now &&
+			new SvelteDate(a.schedule.end).getTime() > now &&
+			a.critical == true,
 	);
 }
 
 export async function shouldLogout(): Promise<boolean> {
 	await load();
-	const now = new Date().getTime();
+	const now = new SvelteDate().getTime();
 
 	return (
 		maintenanceData?.filter(
 			(a) =>
-				new Date(a.schedule.start).getTime() < now &&
-				new Date(a.schedule.end).getTime() > now &&
-				a.logout
+				new SvelteDate(a.schedule.start).getTime() < now &&
+				new SvelteDate(a.schedule.end).getTime() > now &&
+				a.logout,
 		).length != 0
 	);
 }

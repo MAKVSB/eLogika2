@@ -2,7 +2,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import { type JoinedStudentDTO } from '$lib/api_types';
 import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
@@ -18,8 +18,8 @@ export const searchParam = 'generateTestSearch';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const columns: ColDef<JoinedStudentDTO>[] = $state([
@@ -35,7 +35,7 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	{
 		id: 'select',
@@ -45,16 +45,16 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 				checked: table.getIsAllPageRowsSelected(),
 				indeterminate: table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected(),
 				onCheckedChange: (value: boolean) => table.toggleAllPageRowsSelected(!!value),
-				'aria-label': m.select_all()
+				'aria-label': m.select_all(),
 			}),
 		cell: ({ row }) =>
 			renderComponent(Checkbox, {
 				checked: row.getIsSelected(),
 				onCheckedChange: (value: boolean) => row.toggleSelected(!!value),
-				'aria-label': m.select_row()
+				'aria-label': m.select_row(),
 			}),
 		enableSorting: false,
-		enableHiding: false
+		enableHiding: false,
 	},
 	{
 		accessorKey: 'username',
@@ -63,11 +63,11 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.user_username(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'familyName',
@@ -76,19 +76,19 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.user_full_name(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		cell: ({ row }) => {
 			return displayUserName(row.original, true);
 		},
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'email',
 		columnName: m.user_email(),
-		header: m.user_email()
+		header: m.user_email(),
 	},
 	{
 		accessorKey: 'createdAt',
@@ -97,14 +97,14 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.course_item_term_user_signedinat(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		cell: ({ row }) => {
 			return renderComponent(DataTableDate, {
-				dateTime: row.original.createdAt
+				dateTime: row.original.createdAt,
 			});
-		}
-	}
+		},
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
@@ -114,5 +114,5 @@ export const tableConfig: TableConfig = $state({
 	paginationMode: DataTableActionMode.BACKEND,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND,
-	columnHidingSave: 'listing_test_generator'
+	columnHidingSave: 'listing_test_generator',
 });

@@ -11,7 +11,7 @@
 		disabled = false,
 		readonly = false,
 		required = false,
-		onValueChange
+		onValueChange,
 	}: WithoutChildrenOrChild<TimeField.RootProps> = $props();
 </script>
 

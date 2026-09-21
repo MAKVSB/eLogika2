@@ -17,7 +17,7 @@
 	let {
 		announcements,
 		courseId,
-		userId
+		userId,
 	}: {
 		courseId: number;
 		announcements: CourseAnnouncementDTO[];
@@ -40,7 +40,7 @@
 			courseId: courseId,
 			updatedAt: String(a.updatedAt),
 			announcementId: a.id,
-			userId: userId
+			userId: userId,
 		});
 	}
 </script>

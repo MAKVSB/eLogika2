@@ -22,29 +22,29 @@ export const CodeBlockLowlight = CodeBlock.extend<Partial<CodeBlockLowlightOptio
 				// How it's rendered in the HTML
 				renderHTML: (attributes) => undefined,
 				// How it's parsed from loaded HTML
-				parseHTML: (element) => undefined
+				parseHTML: (element) => undefined,
 			},
 			filename: {
 				default: undefined,
 				// How it's rendered in the HTML
 				renderHTML: (attributes) => undefined,
 				// How it's parsed from loaded HTML
-				parseHTML: (element) => undefined
+				parseHTML: (element) => undefined,
 			},
 			hash: {
 				default: undefined,
 				// How it's rendered in the HTML
 				renderHTML: (attributes) => undefined,
 				// How it's parsed from loaded HTML
-				parseHTML: (element) => undefined
+				parseHTML: (element) => undefined,
 			},
 			id: {
 				default: 0,
 				// How it's rendered in the HTML
 				renderHTML: (attributes) => undefined,
 				// How it's parsed from loaded HTML
-				parseHTML: (element) => undefined
-			}
+				parseHTML: (element) => undefined,
+			},
 		};
 	},
 
@@ -56,7 +56,7 @@ export const CodeBlockLowlight = CodeBlock.extend<Partial<CodeBlockLowlightOptio
 			exitOnTripleEnter: true,
 			exitOnArrowDown: true,
 			defaultLanguage: null,
-			HTMLAttributes: {}
+			HTMLAttributes: {},
 		};
 	},
 
@@ -66,8 +66,8 @@ export const CodeBlockLowlight = CodeBlock.extend<Partial<CodeBlockLowlightOptio
 			LowlightPlugin({
 				name: this.name,
 				lowlight: this.options.lowlight,
-				defaultLanguage: this.options.defaultLanguage
-			})
+				defaultLanguage: this.options.defaultLanguage,
+			}),
 		];
-	}
+	},
 });

@@ -55,7 +55,7 @@
 						stylesheet.nonce = page.data.nonce;
 						return stylesheet;
 					},
-					autocapture: false
+					autocapture: false,
 				});
 			}
 		}

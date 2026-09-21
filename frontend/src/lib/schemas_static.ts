@@ -12,7 +12,7 @@ export const UserChangePassRequestSchemaStatic = z
 	.object({
 		oldPassword: z.string(),
 		newPassword: z.string(),
-		newPasswordRep: z.string()
+		newPasswordRep: z.string(),
 	})
 	.refine(({ newPassword, newPasswordRep }) => {
 		if (newPassword !== newPasswordRep) {
@@ -20,13 +20,13 @@ export const UserChangePassRequestSchemaStatic = z
 				{
 					code: 'custom',
 					message: 'Passwords must match',
-					path: ['newPassword']
+					path: ['newPassword'],
 				},
 				{
 					code: 'custom',
 					message: 'Passwords must match',
-					path: ['newPasswordRep']
-				}
+					path: ['newPasswordRep'],
+				},
 			];
 		}
 		return true;
@@ -44,7 +44,7 @@ export const TermsInsertRequestSchema = z.object({
 	signOutTo: z.iso.datetime(),
 	classroom: z.string(),
 	studentsMax: z.number(),
-	tries: z.number()
+	tries: z.number(),
 });
 export type TermsInsertRequest = z.infer<typeof TermsInsertRequestSchema>;
 
@@ -52,11 +52,11 @@ export const TermGradeExportRequestSchema = z.object({
 	courseItems: z.string().array(),
 	sumUp: z.boolean(),
 	roundMode: z.string(),
-	termId: z.number()
+	termId: z.number(),
 });
 export type TermGradeExportRequest = z.infer<typeof TermGradeExportRequestSchema>;
 
 export const AutoBonusSetCourseItemsRequestSchema = z.object({
-	courseItemIds: z.string().array().nullable()
+	courseItemIds: z.string().array().nullable(),
 });
 export type AutoBonusSetCourseItemsRequest = z.infer<typeof AutoBonusSetCourseItemsRequestSchema>;

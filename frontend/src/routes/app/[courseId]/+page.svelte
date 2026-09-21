@@ -3,13 +3,12 @@
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import TiptapRenderer from '$lib/components/tiptap-renderer/tiptap-renderer.svelte';
-	import { page } from '$app/state';
 
-	let { data } = $props();
+	let { data, params } = $props();
 
 	$effect(() => {
 		if (data.course) {
-			data.course.catch((err) => {
+			data.course.catch(() => {
 				toast.error('Failed to load course info');
 			});
 		}
@@ -40,7 +39,7 @@
 				{#if staticResourceData.data.content}
 					<TiptapRenderer
 						jsonContent={staticResourceData.data.content}
-						courseId={page.params.courseId}
+						courseId={params.courseId}
 						filesToken={staticResourceData.data.filesToken}
 					></TiptapRenderer>
 				{:else}

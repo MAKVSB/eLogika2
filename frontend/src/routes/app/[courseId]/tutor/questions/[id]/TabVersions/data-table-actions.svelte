@@ -7,7 +7,7 @@
 	let {
 		id,
 		isArchive,
-		meta
+		meta,
 	}: {
 		id: number | string;
 		isArchive: boolean;

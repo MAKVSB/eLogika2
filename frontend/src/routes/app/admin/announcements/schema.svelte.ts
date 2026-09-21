@@ -2,7 +2,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import DataTableByUser from '$lib/components/ui/data-table/data-table-by-user.svelte';
@@ -16,8 +16,8 @@ export const searchParam = 'search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const columns: ColDef<AnnouncementListItemDTO>[] = $state([
@@ -31,7 +31,7 @@ export const columns: ColDef<AnnouncementListItemDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -58,12 +58,12 @@ export const columns: ColDef<AnnouncementListItemDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.announcement_title(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
 			type: FilterTypeEnum.STRING,
-			placeholder: m.filter_title()
-		}
+			placeholder: m.filter_title(),
+		},
 	},
 	{
 		accessorKey: 'createdBy',
@@ -72,9 +72,9 @@ export const columns: ColDef<AnnouncementListItemDTO>[] = $state([
 		cell: ({ row }) => {
 			return renderComponent(DataTableByUser, {
 				user: row.original.createdBy,
-				time: row.original.createdAt
+				time: row.original.createdAt,
 			});
-		}
+		},
 	},
 	{
 		accessorKey: 'updatedBy',
@@ -83,9 +83,9 @@ export const columns: ColDef<AnnouncementListItemDTO>[] = $state([
 		cell: ({ row }) => {
 			return renderComponent(DataTableByUser, {
 				user: row.original.updatedBy,
-				time: row.original.updatedAt
+				time: row.original.updatedAt,
 			});
-		}
+		},
 	},
 	{
 		header: m.actions(),
@@ -93,17 +93,17 @@ export const columns: ColDef<AnnouncementListItemDTO>[] = $state([
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
 	searchParam,
-	columnHidingSave: 'listing_admin_announcements'
+	columnHidingSave: 'listing_admin_announcements',
 });

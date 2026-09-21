@@ -3,7 +3,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import DataTableCheckedBy from './data-table-checked-by.svelte';
@@ -20,8 +20,8 @@ export const searchParam = 'search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const filters: Filter[] = $state([]);
@@ -37,7 +37,7 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -64,11 +64,11 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.question_title(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'chapterId',
@@ -80,8 +80,8 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 		filter: {
 			type: FilterTypeEnum.SELECT,
 			values: [],
-			emptyValue: m.no_filter()
-		}
+			emptyValue: m.no_filter(),
+		},
 	},
 	{
 		accessorKey: 'categoryId',
@@ -93,8 +93,8 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 		filter: {
 			type: FilterTypeEnum.SELECT,
 			values: [],
-			emptyValue: m.no_filter()
-		}
+			emptyValue: m.no_filter(),
+		},
 	},
 	{
 		accessorKey: 'questionType',
@@ -106,8 +106,8 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 		filter: {
 			type: FilterTypeEnum.SELECT,
 			values: enumToOptions(QuestionTypeEnum, m.question_type_enum),
-			emptyValue: m.no_filter()
-		}
+			emptyValue: m.no_filter(),
+		},
 	},
 	{
 		accessorKey: 'questionFormat',
@@ -119,8 +119,8 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 		filter: {
 			type: FilterTypeEnum.SELECT,
 			values: enumToOptions(QuestionFormatEnum, m.question_format_enum),
-			emptyValue: m.no_filter()
-		}
+			emptyValue: m.no_filter(),
+		},
 	},
 	{
 		accessorKey: 'active',
@@ -130,7 +130,7 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 			return renderComponent(DataTableCheck, {
 				checked: row.original.active,
 				meta: column.columnDef.meta,
-				id: row.original.id
+				id: row.original.id,
 			});
 		},
 		id: 'active',
@@ -139,15 +139,15 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 			values: [
 				{
 					value: '1',
-					display: m.yes_no({ value: 'true' })
+					display: m.yes_no({ value: 'true' }),
 				},
 				{
 					value: '0',
-					display: m.yes_no({ value: 'false' })
-				}
+					display: m.yes_no({ value: 'false' }),
+				},
 			],
-			emptyValue: m.no_filter()
-		}
+			emptyValue: m.no_filter(),
+		},
 	},
 	{
 		accessorKey: 'checkedBy',
@@ -159,8 +159,8 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 		filter: {
 			type: FilterTypeEnum.SELECT,
 			values: enumToOptions(QuestionCheckedByFilterEnum),
-			emptyValue: m.no_filter()
-		}
+			emptyValue: m.no_filter(),
+		},
 	},
 	{
 		accessorKey: 'createdBy',
@@ -169,9 +169,9 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 		cell: ({ row }) => {
 			return renderComponent(DataTableByUser, {
 				user: row.original.createdBy,
-				time: row.original.createdAt
+				time: row.original.createdAt,
 			});
-		}
+		},
 	},
 	{
 		accessorKey: 'updatedBy',
@@ -180,14 +180,14 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 		cell: ({ row }) => {
 			return renderComponent(DataTableByUser, {
 				user: row.original.updatedBy,
-				time: row.original.updatedAt
+				time: row.original.updatedAt,
 			});
-		}
+		},
 	},
 	{
 		accessorKey: 'difficulty',
 		columnName: m.difficulty(),
-		header: m.difficulty()
+		header: m.difficulty(),
 	},
 	{
 		header: m.actions(),
@@ -196,12 +196,12 @@ export const columns: ColDef<QuestionListItemDTO>[] = $state([
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
 				checkedBy: row.original.checkedBy,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
@@ -209,5 +209,5 @@ export const tableConfig: TableConfig = $state({
 	filters,
 	initialState,
 	searchParam,
-	columnHidingSave: 'listing_questions'
+	columnHidingSave: 'listing_questions',
 });

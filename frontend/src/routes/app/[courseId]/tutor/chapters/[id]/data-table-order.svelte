@@ -10,7 +10,7 @@
 		order = $bindable(),
 		meta,
 		isFirst,
-		isLast
+		isLast,
 	}: {
 		id: number | string;
 		order: number;

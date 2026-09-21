@@ -19,18 +19,18 @@
 				<div class="mx-auto flex w-full flex-1 flex-col contain-inline-size">
 					<div class="flex flex-col gap-4 bg-red-500 text-white">
 						{#await getTopMaintenances() then maintenanceRecords}
-							{#each maintenanceRecords as maintenanceRecord}
+							{#each maintenanceRecords as maintenanceRecord (maintenanceRecord.description_cs)}
 								<p class="m-1">
 									{#if new Date(maintenanceRecord.schedule.showStart).getTime() < new Date().getTime() && new Date(maintenanceRecord.schedule.end).getTime() > new Date().getTime()}
 										<b>{m.date_range_from()}</b>
 										{new Date(maintenanceRecord.schedule.start).toLocaleString(language, {
 											dateStyle: 'medium',
-											timeStyle: 'short'
+											timeStyle: 'short',
 										})}
 										<b>{m.date_range_to()}</b>
 										{new Date(maintenanceRecord.schedule.end).toLocaleString(language, {
 											dateStyle: 'medium',
-											timeStyle: 'short'
+											timeStyle: 'short',
 										})} ->
 										<b>
 											{#if language == 'en'}

@@ -9,7 +9,7 @@
 	let {
 		question,
 		courseId,
-		filesToken
+		filesToken,
 	}: {
 		question: QuestionUpdateRequest;
 		courseId: string | number;

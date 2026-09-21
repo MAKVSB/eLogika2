@@ -38,7 +38,7 @@
 		default: def,
 		disabled = false,
 		show_title = false,
-		tooltip
+		tooltip,
 	}: TipTapMenuItemDropdown = $props();
 </script>
 

@@ -38,6 +38,7 @@
 	import AlignRight from '@lucide/svelte/icons/align-right';
 	import AlignCenter from '@lucide/svelte/icons/align-center';
 	import AlignJustify from '@lucide/svelte/icons/align-justify';
+	import { m } from '$lib/paraglide/messages';
 
 	type TipTapMenuItemGroup = {
 		type: TiptapMenuItemType.GROUP;
@@ -55,7 +56,7 @@
 		editor = $bindable(),
 		disabled = false,
 		enableFileUpload,
-		enableFileLink
+		enableFileLink,
 	}: WithElementRef<{
 		editor: Readable<Editor>;
 		disabled?: boolean;
@@ -64,7 +65,7 @@
 	}> = $props();
 
 	const isActive = (name: string | null, attrs = {}) => {
-		if (editor) {
+		if ($editor) {
 			if (name) {
 				return $editor.isActive(name, attrs);
 			} else {
@@ -85,7 +86,7 @@
 						$editor?.chain().focus().undo().run();
 					},
 					disabled: !$editor?.can().chain().focus().undo().run(),
-					tooltip: 'Undo last change'
+					tooltip: m.tiptap_menu_undo(),
 				},
 				{
 					type: TiptapMenuItemType.BUTTON,
@@ -94,9 +95,9 @@
 						$editor?.chain().focus().redo().run();
 					},
 					disabled: !$editor?.can().chain().focus().redo().run(),
-					tooltip: 'Redo last change'
-				}
-			]
+					tooltip: m.tiptap_menu_redo(),
+				},
+			],
 		},
 		{
 			type: TiptapMenuItemType.GROUP,
@@ -108,7 +109,7 @@
 						$editor.chain().focus().toggleBold().run();
 					},
 					active: $editor?.isActive('bold'),
-					tooltip: 'Toggle bold text'
+					tooltip: m.tiptap_menu_toggle_bold(),
 				},
 				{
 					type: TiptapMenuItemType.TOGGLE,
@@ -117,7 +118,7 @@
 						$editor.chain().focus().toggleItalic().run();
 					},
 					active: $editor?.isActive('italic'),
-					tooltip: 'Toggle italic text'
+					tooltip: m.tiptap_menu_toggle_italic(),
 				},
 				{
 					type: TiptapMenuItemType.TOGGLE,
@@ -126,7 +127,7 @@
 						$editor.chain().focus().toggleUnderline().run();
 					},
 					active: $editor?.isActive('underline'),
-					tooltip: 'Toggle underline text'
+					tooltip: m.tiptap_menu_toggle_underline(),
 				},
 				{
 					type: TiptapMenuItemType.TOGGLE,
@@ -135,7 +136,7 @@
 						$editor.chain().focus().toggleStrike().run();
 					},
 					active: $editor?.isActive('strike'),
-					tooltip: 'Toggle strike text'
+					tooltip: m.tiptap_menu_toggle_strike(),
 				},
 				{
 					type: TiptapMenuItemType.TOGGLE,
@@ -144,7 +145,7 @@
 						$editor.chain().focus().toggleSubscript().run();
 					},
 					active: $editor?.isActive('subscript'),
-					tooltip: 'Toggle subscript text'
+					tooltip: m.tiptap_menu_toggle_subscript(),
 				},
 				{
 					type: TiptapMenuItemType.TOGGLE,
@@ -153,7 +154,7 @@
 						$editor.chain().focus().toggleSuperscript().run();
 					},
 					active: $editor?.isActive('superscript'),
-					tooltip: 'Toggle superscript text'
+					tooltip: m.tiptap_menu_toggle_superscript(),
 				},
 				{
 					type: TiptapMenuItemType.TOGGLE,
@@ -162,66 +163,66 @@
 						$editor.chain().focus().toggleHighlight().run();
 					},
 					active: $editor?.isActive('highlight'),
-					tooltip: 'Highlight text'
-				}
-			]
+					tooltip: m.tiptap_menu_toggle_highlight(),
+				},
+			],
 		},
 		{
 			type: TiptapMenuItemType.DROPDOWN,
 			active: isActive('paragraph') || isActive('heading'),
-			tooltip: 'Change text heading/paragraph type',
+			tooltip: m.tiptap_menu_heading_tooltip(),
 			default: {
 				type: TiptapMenuItemType.DROPDOWN_ITEM,
 				icon: PilcrowIcon,
-				disabled: !isActive('paragraph') && !isActive('heading')
+				disabled: !isActive('paragraph') && !isActive('heading'),
 			},
 			items: [
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
 					icon: H1Icon,
-					title: 'Heading level 1',
+					title: m.tiptap_menu_heading_1(),
 					title_class: 'text-2xl',
 					command: () => {
 						$editor?.chain().focus().toggleHeading({ level: 1 }).run();
 					},
-					active: isActive('heading', { level: 1 })
+					active: isActive('heading', { level: 1 }),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
 					icon: H2Icon,
-					title: 'Heading level 2',
+					title: m.tiptap_menu_heading_2(),
 					title_class: 'text-xl',
 					command: () => {
 						$editor?.chain().focus().toggleHeading({ level: 2 }).run();
 					},
-					active: isActive('heading', { level: 2 })
+					active: isActive('heading', { level: 2 }),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
 					icon: H3Icon,
-					title: 'Heading level 3',
+					title: m.tiptap_menu_heading_3(),
 					title_class: 'text-lg',
 					command: () => {
 						$editor?.chain().focus().toggleHeading({ level: 3 }).run();
 					},
-					active: isActive('heading', { level: 3 })
+					active: isActive('heading', { level: 3 }),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
 					icon: PilcrowIcon,
-					title: 'Paragraph',
+					title: m.tiptap_menu_heading_paragraph(),
 					title_class: '',
 					command: () => {
 						$editor?.chain().focus().setParagraph().run();
 					},
-					active: isActive('paragraph')
-				}
-			]
+					active: isActive('paragraph'),
+				},
+			],
 		},
 		{
 			type: TiptapMenuItemType.TOGGLE,
 			icon: LinkIcon,
-			tooltip: 'Create or update a link',
+			tooltip: m.tiptap_menu_toggle_link(),
 			command: () => {
 				const url = prompt('Link:', $editor.getAttributes('link').href);
 
@@ -236,7 +237,7 @@
 
 				$editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
 			},
-			active: $editor.isActive('link')
+			active: $editor.isActive('link'),
 		},
 		{
 			type: TiptapMenuItemType.DROPDOWN,
@@ -245,10 +246,10 @@
 				isActive(null, { textAlign: 'right' }) ||
 				isActive(null, { textAlign: 'center' }) ||
 				isActive(null, { textAlign: 'justify' }),
-			tooltip: 'Change text alignment',
+			tooltip: m.tiptap_menu_alignment(),
 			default: {
 				type: TiptapMenuItemType.DROPDOWN_ITEM,
-				icon: AlignLeft
+				icon: AlignLeft,
 			},
 			items: [
 				{
@@ -257,7 +258,7 @@
 					command: () => {
 						$editor?.chain().focus().toggleTextAlign('left').run();
 					},
-					active: isActive(null, { textAlign: 'left' })
+					active: isActive(null, { textAlign: 'left' }),
 				},
 
 				{
@@ -266,7 +267,7 @@
 					command: () => {
 						$editor?.chain().focus().toggleTextAlign('right').run();
 					},
-					active: isActive(null, { textAlign: 'right' })
+					active: isActive(null, { textAlign: 'right' }),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
@@ -274,7 +275,7 @@
 					command: () => {
 						$editor?.chain().focus().toggleTextAlign('center').run();
 					},
-					active: isActive(null, { textAlign: 'center' })
+					active: isActive(null, { textAlign: 'center' }),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
@@ -282,39 +283,39 @@
 					command: () => {
 						$editor?.chain().focus().toggleTextAlign('justify').run();
 					},
-					active: isActive(null, { textAlign: 'justify' })
-				}
-			]
+					active: isActive(null, { textAlign: 'justify' }),
+				},
+			],
 		},
 		{
 			type: TiptapMenuItemType.DROPDOWN,
 			active: isActive('bulletList') || isActive('orderedList'),
-			tooltip: 'Add/Remove list',
+			tooltip: m.tiptap_menu_toggle_list(),
 			default: {
 				type: TiptapMenuItemType.DROPDOWN_ITEM,
-				title: 'Bullet list',
-				icon: ListIcon
+				title: m.tiptap_menu_toggle_list_bullet(),
+				icon: ListIcon,
 			},
 			items: [
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Bullet list',
+					title: m.tiptap_menu_toggle_list_bullet(),
 					icon: ListIcon,
 					command: () => {
 						$editor?.chain().focus().toggleBulletList().run();
 					},
-					active: isActive('bulletList')
+					active: isActive('bulletList'),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Ordered List',
+					title: m.tiptap_menu_toggle_list_ordered(),
 					icon: OListIcon,
 					command: () => {
 						$editor?.chain().focus().toggleOrderedList().run();
 					},
-					active: isActive('orderedList')
-				}
-			]
+					active: isActive('orderedList'),
+				},
+			],
 		},
 		{
 			type: TiptapMenuItemType.GROUP,
@@ -329,25 +330,25 @@
 							$editor?.chain().focus().setDetails().run();
 						}
 					},
-					tooltip: 'Wrap detail',
-					active: isActive('detailsContent') || isActive('detailsSummary')
-				}
-			]
+					tooltip: m.tiptap_menu_toggle_detail(),
+					active: isActive('detailsContent') || isActive('detailsSummary'),
+				},
+			],
 		},
 		{
 			type: TiptapMenuItemType.DROPDOWN,
 			active: isActive('math'),
-			tooltip: 'Add math',
+			tooltip: m.tiptap_menu_toggle_math_tooltip(),
 			show_title: true,
 			default: {
 				type: TiptapMenuItemType.DROPDOWN_ITEM,
 				icon: PiIcon,
-				title: 'Math'
+				title: m.tiptap_menu_toggle_math(),
 			},
 			items: [
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Insert inline math',
+					title: m.tiptap_menu_toggle_math_inline(),
 					command: () => {
 						const latex = prompt('Enter block math expression:', '');
 
@@ -361,11 +362,11 @@
 
 						$editor.chain().insertInlineMath({ latex }).focus().run();
 					},
-					disabled: !$editor.state.selection.empty
+					disabled: !$editor.state.selection.empty,
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Insert block math',
+					title: m.tiptap_menu_toggle_math_block(),
 					command: () => {
 						const latex = prompt('Enter block math expression:', '');
 
@@ -380,151 +381,151 @@
 
 						$editor.chain().insertBlockMath({ latex }).focus().run();
 					},
-					disabled: !$editor.state.selection.empty
-				}
-			]
+					disabled: !$editor.state.selection.empty,
+				},
+			],
 		},
 		{
 			type: TiptapMenuItemType.GROUP,
 			items: [
 				{
 					type: TiptapMenuItemType.TOGGLE,
-					title: 'Code block',
+					title: m.tiptap_menu_toggle_code(),
 					icon: CodeIcon,
 					command: () => {
 						$editor.chain().focus().toggleCodeBlock({ language: '' }).run();
 					},
-					tooltip: 'Add code block',
-					active: isActive('codeBlock') && !isActive('codeBlock', { language: 'latex' })
+					tooltip: m.tiptap_menu_toggle_code_tooltip(),
+					active: isActive('codeBlock') && !isActive('codeBlock', { language: 'latex' }),
 				},
 				{
 					type: TiptapMenuItemType.TOGGLE,
-					title: 'Latex block',
+					title: m.tiptap_menu_toggle_latex(),
 					icon: CodePenIcon,
 					command: () => {
 						$editor.chain().focus().toggleCodeBlock({ language: 'latex' }).run();
 					},
-					tooltip: 'Add latex block',
+					tooltip: m.tiptap_menu_toggle_latex_tooltip(),
 					disabled: !enableFileLink,
-					active: isActive('codeBlock', { language: 'latex' })
-				}
-			]
+					active: isActive('codeBlock', { language: 'latex' }),
+				},
+			],
 		},
 		{
 			type: TiptapMenuItemType.DROPDOWN,
 			active: isActive('table'),
-			tooltip: 'Add or edit table',
+			tooltip: m.tiptap_menu_toggle_table_tooltip(),
 			show_title: true,
 			default: {
 				type: TiptapMenuItemType.DROPDOWN_ITEM,
 				icon: TableIcon,
-				title: 'Table'
+				title: m.tiptap_menu_toggle_table(),
 			},
 			items: [
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Insert table',
+					title: m.tiptap_menu_toggle_table_insert(),
 					command: () => {
 						$editor?.chain().focus().insertTable({ rows: 3, cols: 3 }).run();
 					},
-					disabled: isActive('table')
+					disabled: isActive('table'),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Add column before',
+					title: m.tiptap_menu_toggle_table_column_add_before(),
 					command: () => {
 						$editor?.chain().focus().addColumnBefore().run();
 					},
-					disabled: !isActive('table')
+					disabled: !isActive('table'),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Add column after',
+					title: m.tiptap_menu_toggle_table_column_add_after(),
 					command: () => {
 						$editor?.chain().focus().addColumnBefore().run();
 					},
-					disabled: !isActive('table')
+					disabled: !isActive('table'),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Toggle header column',
+					title: m.tiptap_menu_toggle_table_column_header(),
 					command: () => {
 						$editor?.chain().focus().toggleHeaderColumn().run();
 					},
-					disabled: !isActive('table')
+					disabled: !isActive('table'),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Delete column',
+					title: m.tiptap_menu_toggle_table_column_delete(),
 					command: () => {
 						$editor?.chain().focus().deleteColumn().run();
 					},
-					disabled: !isActive('table')
+					disabled: !isActive('table'),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Add row before',
+					title: m.tiptap_menu_toggle_table_row_add_before(),
 					command: () => {
 						$editor?.chain().focus().addRowBefore().run();
 					},
-					disabled: !isActive('table')
+					disabled: !isActive('table'),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Add row after',
+					title: m.tiptap_menu_toggle_table_row_add_after(),
 					command: () => {
 						$editor?.chain().focus().addRowAfter().run();
 					},
-					disabled: !isActive('table')
+					disabled: !isActive('table'),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Toggle header row',
+					title: m.tiptap_menu_toggle_table_row_header(),
 					command: () => {
 						$editor?.chain().focus().toggleHeaderRow().run();
 					},
-					disabled: !isActive('table')
+					disabled: !isActive('table'),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Delete row',
+					title: m.tiptap_menu_toggle_table_row_delete(),
 					command: () => {
 						$editor?.chain().focus().deleteRow().run();
 					},
-					disabled: !isActive('table')
+					disabled: !isActive('table'),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Delete table',
+					title: m.tiptap_menu_toggle_table_delete(),
 					command: () => {
 						$editor?.chain().focus().deleteTable().run();
 					},
-					disabled: !isActive('table')
+					disabled: !isActive('table'),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Merge or split',
+					title: m.tiptap_menu_toggle_table_merge(),
 					command: () => {
 						$editor?.chain().focus().mergeOrSplit().run();
 					},
-					disabled: !isActive('table')
+					disabled: !isActive('table'),
 				},
 				{
 					type: TiptapMenuItemType.DROPDOWN_ITEM,
-					title: 'Fix tables',
+					title: m.tiptap_menu_toggle_table_fix(),
 					command: () => {
 						$editor?.chain().focus().fixTables().run();
 					},
-					disabled: !isActive('table')
-				}
-			]
+					disabled: !isActive('table'),
+				},
+			],
 		},
 		{
 			type: TiptapMenuItemType.GROUP,
 			items: [
 				{
 					type: TiptapMenuItemType.BUTTON,
-					title: 'Link file url',
+					title: m.tiptap_menu_toggle_filelink(),
 					icon: ImageIcon,
 					command: () => {
 						const url = prompt('Enter url:', '');
@@ -540,15 +541,15 @@
 								mode: 'url',
 								type: 'unknown',
 								src: url,
-								originalFilename: url
+								originalFilename: url,
 							})
 							.run();
 					},
 					tooltip: 'Add image',
-					disabled: !enableFileLink
-				}
-			]
-		}
+					disabled: !enableFileLink,
+				},
+			],
+		},
 	]);
 </script>
 
@@ -556,9 +557,9 @@
 	<div
 		class={cn('flex rounded-md rounded-b-none', disabled ? 'cursor-not-allowed opacity-50' : '')}
 	>
-		{#each menuItems as menuItem}
+		{#each menuItems as menuItem, i (i)}
 			{#if menuItem.type == TiptapMenuItemType.GROUP}
-				{#each menuItem.items as menuItem2}
+				{#each menuItem.items as menuItem2, j (j)}
 					{#if menuItem2.type == TiptapMenuItemType.TOGGLE}
 						<Toggle {...menuItem2} disabled={disabled || menuItem2.disabled}></Toggle>
 					{:else if menuItem2.type == TiptapMenuItemType.BUTTON}

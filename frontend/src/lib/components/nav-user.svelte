@@ -17,7 +17,7 @@
 	import { onMount } from 'svelte';
 
 	let {
-		user = $bindable(undefined)
+		user = $bindable(undefined),
 	}: {
 		user: LoggedUserDTO | undefined;
 	} = $props();
@@ -37,11 +37,11 @@
 				icon: '/icons/icon-192x192.png',
 				actions: [
 					{ action: 'view', title: 'View Now' },
-					{ action: 'close', title: 'Dismiss' }
+					{ action: 'close', title: 'Dismiss' },
 				],
 				data: {
-					url: payload.data?.click_action || payload.data?.url || '/'
-				}
+					url: payload.data?.click_action || payload.data?.url || '/',
+				},
 			};
 
 			// Show notification via service worker

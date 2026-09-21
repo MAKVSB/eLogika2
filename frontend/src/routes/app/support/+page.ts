@@ -12,10 +12,10 @@ export async function load({ fetch, params, url }) {
 		`/api/v2/support`,
 		{
 			searchParams: {
-				search
-			}
+				search,
+			},
 		},
-		fetch
+		fetch,
 	);
 
 	return { data };

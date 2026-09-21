@@ -11,8 +11,8 @@ export const searchParam = 'eventSearch';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const columns: ColDef<TestInstanceEventDTO>[] = $state([
@@ -26,7 +26,7 @@ export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -49,7 +49,7 @@ export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 	{
 		accessorKey: 'id',
 		columnName: m.instanceevent_eventid(),
-		header: m.instanceevent_eventid()
+		header: m.instanceevent_eventid(),
 	},
 	{
 		accessorKey: 'user',
@@ -57,7 +57,7 @@ export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 		header: m.instanceevent_user(),
 		cell: ({ row }) => {
 			return `${displayUserName(row.original.user)} (${row.original.user.username})`;
-		}
+		},
 	},
 	{
 		accessorKey: 'occuredAt',
@@ -65,7 +65,7 @@ export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 		header: m.instanceevent_occuredat(),
 		cell: ({ row }) => {
 			return new Date(row.original.occuredAt).toLocaleString(getLocale());
-		}
+		},
 	},
 	{
 		accessorKey: 'recievedAt',
@@ -73,12 +73,12 @@ export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 		header: m.instanceevent_receivedat(),
 		cell: ({ row }) => {
 			return new Date(row.original.receivedAt).toLocaleString(getLocale());
-		}
+		},
 	},
 	{
 		accessorKey: 'eventSource',
 		columnName: m.instanceevent_source(),
-		header: m.instanceevent_source()
+		header: m.instanceevent_source(),
 	},
 	{
 		accessorKey: 'eventType',
@@ -86,7 +86,7 @@ export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 		header: m.instanceevent_eventtype(),
 		cell: ({ row }) => {
 			return m.test_instance_event_type_enum({ value: row.original.eventType });
-		}
+		},
 	},
 	{
 		accessorKey: 'eventData',
@@ -94,18 +94,18 @@ export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 		header: m.instanceevent_data(),
 		cell: ({ row }) => {
 			return JSON.stringify(row.original.eventData);
-		}
+		},
 	},
 	{
 		accessorKey: 'pageId',
 		columnName: m.instanceevent_pageid(),
-		header: m.instanceevent_pageid()
-	}
+		header: m.instanceevent_pageid(),
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
 	searchParam,
-	columnHidingSave: 'listing_test_instances'
+	columnHidingSave: 'listing_test_instances',
 });

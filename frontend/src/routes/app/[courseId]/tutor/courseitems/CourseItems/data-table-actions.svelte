@@ -10,7 +10,7 @@
 		meta,
 		type,
 		editable,
-		managable
+		managable,
 	}: {
 		id: number | string;
 		meta: any;

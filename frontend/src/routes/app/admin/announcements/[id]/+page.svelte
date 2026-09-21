@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { API } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
@@ -11,14 +10,14 @@
 		type AnnouncementGetByIdResponse,
 		type AnnouncementInsertResponse,
 		type AnnouncementUpdateResponse,
-		type AnnouncementDTO
+		type AnnouncementDTO,
 	} from '$lib/api_types';
 	import { TipTapDefaultContent } from '$lib/constants';
 	import { m } from '$lib/paraglide/messages';
 	import { AnnouncementInsertRequestSchema } from '$lib/schemas';
 	import { ColorOptions } from '$lib/components/ui/announcements/index.js';
 
-	let { data } = $props();
+	let { data, params } = $props();
 
 	let isLoaded = $state(false);
 
@@ -42,37 +41,38 @@
 		title: '',
 		content: TipTapDefaultContent,
 		color: 'red',
-		active: true
+		active: true,
 	};
 	let form = $state(Form.createForm(AnnouncementInsertRequestSchema, defaultFormData));
 
 	function setResult(
-		res: AnnouncementGetByIdResponse | AnnouncementInsertResponse | AnnouncementUpdateResponse
+		res: AnnouncementGetByIdResponse | AnnouncementInsertResponse | AnnouncementUpdateResponse,
 	): void {
 		form.fields = res.data;
 		isLoaded = true;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		goto(String(res.data.id), {
-			replaceState: true
+			replaceState: true,
 		});
 	}
 
-	async function handleSubmit(e: any) {
+	async function handleSubmit() {
 		let request;
 		if (data.creating) {
 			request = API.request<AnnouncementInsertRequest, AnnouncementInsertResponse>(
-				`/api/v2/courses/${page.params.courseId}/announcements`,
+				`/api/v2/courses/0/announcements`,
 				{
 					method: 'POST',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		} else {
 			request = API.request<AnnouncementUpdateRequest, AnnouncementUpdateResponse>(
-				`/api/v2/courses/${page.params.courseId}/announcements/${page.params.id}`,
+				`/api/v2/courses/0/announcements/${params.id}`,
 				{
 					method: 'PUT',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		}
 

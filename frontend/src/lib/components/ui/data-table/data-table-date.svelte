@@ -5,7 +5,7 @@
 
 	let {
 		dateTime,
-		showTime = true
+		showTime = true,
 	}: {
 		dateTime?: StringDate;
 		showTime?: boolean;
@@ -19,7 +19,7 @@
 				<p>
 					{new Date(dateTime).toLocaleString('cs', {
 						dateStyle: 'short',
-						timeStyle: showTime ? 'short' : undefined
+						timeStyle: showTime ? 'short' : undefined,
 					})}
 				</p>
 			</Tooltip.Trigger>

@@ -7,7 +7,7 @@
 		type PrintTestRequest,
 		type TestEvaluationRequest,
 		type TestEvaluationResponse,
-		type TestListItemDTO
+		type TestListItemDTO,
 	} from '$lib/api_types';
 	import { type TableState } from '@tanstack/table-core';
 	import { page } from '$app/state';
@@ -37,7 +37,7 @@
 
 	let printRunning = $state(false);
 
-	let { data } = $props();
+	let { data, params } = $props();
 
 	let dialogOpen = $state(false);
 	let printAnswerSheets = $state(true);
@@ -48,22 +48,22 @@
 	if (actionsColumn) {
 		actionsColumn.meta = {
 			...(actionsColumn.meta ?? {}),
-			clickEventHandler: async (event: string, id: number, otherParams: any) => {
+			clickEventHandler: async (event: string, id: number) => {
 				switch (event) {
 					case 'print':
 						API.request<PrintTestRequest, Blob>(
-							`/api/v2/courses/${page.params.courseId}/print/tests`,
+							`/api/v2/courses/${params.courseId}/print/tests`,
 							{
 								method: 'POST',
 								body: {
-									courseItemId: Number(page.params.itemId),
+									courseItemId: Number(params.itemId),
 									printAnswerSheets: printAnswerSheets,
 									separateAnswerSheets: separateAnswerSheets,
 									testId: Number(id),
-									order: printOrder
-								}
+									order: printOrder,
+								},
 							},
-							fetch
+							fetch,
 						)
 							.then((res) => {
 								const url = URL.createObjectURL(res);
@@ -73,15 +73,15 @@
 						break;
 					case 'reevaluate':
 						API.request<TestEvaluationRequest, TestEvaluationResponse>(
-							`/api/v2/courses/${page.params.courseId}/tests/evaluate`,
+							`/api/v2/courses/${params.courseId}/tests/evaluate`,
 							{
 								method: 'POST',
 								body: {
-									courseItemId: Number(page.params.itemId),
-									testId: Number(id)
-								}
+									courseItemId: Number(params.itemId),
+									testId: Number(id),
+								},
 							},
-							fetch
+							fetch,
 						)
 							.then((res) => {
 								if (res.success) {
@@ -92,20 +92,21 @@
 							.catch((err) => {
 								console.log(err);
 							});
+						break;
 					case 'delete':
 						if (!keys.has('Shift')) {
 							if (!confirm(m.test_delete_confirm())) {
 								return;
 							}
 						}
-						API.request<any, Blob>(
-							`/api/v2/courses/${page.params.courseId}/tests/${page.params.itemId}/instances/${id}`,
+						API.request<null, Blob>(
+							`/api/v2/courses/${params.courseId}/tests/${params.itemId}/instances/${id}`,
 							{
-								method: 'DELETE'
+								method: 'DELETE',
 							},
-							fetch
+							fetch,
 						)
-							.then((res) => {
+							.then(() => {
 								invalidateAll();
 							})
 							.catch(() => {});
@@ -113,7 +114,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 
@@ -132,7 +133,7 @@
 				const termOptions: SelectOptions = res.items.map((term) => {
 					return {
 						value: term.id,
-						display: term.name
+						display: term.name,
 					};
 				});
 
@@ -162,18 +163,18 @@
 	function print() {
 		printRunning = true;
 		API.request<PrintTestRequest, Blob>(
-			`/api/v2/courses/${page.params.courseId}/print/tests`,
+			`/api/v2/courses/${params.courseId}/print/tests`,
 			{
 				method: 'POST',
 				body: {
 					termId: Number(termIdFilter),
-					courseItemId: Number(page.params.itemId),
+					courseItemId: Number(params.itemId),
 					printAnswerSheets: printAnswerSheets,
 					separateAnswerSheets: separateAnswerSheets,
-					order: printOrder
-				}
+					order: printOrder,
+				},
 			},
-			fetch
+			fetch,
 		)
 			.then((res) => {
 				const url = URL.createObjectURL(res);
@@ -187,15 +188,15 @@
 
 	function reevaluate() {
 		API.request<TestEvaluationRequest, TestEvaluationResponse>(
-			`/api/v2/courses/${page.params.courseId}/tests/evaluate`,
+			`/api/v2/courses/${params.courseId}/tests/evaluate`,
 			{
 				method: 'POST',
 				body: {
 					termId: Number(termIdFilter),
-					courseItemId: Number(page.params.itemId)
-				}
+					courseItemId: Number(params.itemId),
+				},
 			},
-			fetch
+			fetch,
 		)
 			.then((res) => {
 				if (res.success) {

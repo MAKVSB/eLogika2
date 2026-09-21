@@ -5,7 +5,7 @@
 	let {
 		id,
 		initialValue,
-		meta
+		meta,
 	}: {
 		id: number | string;
 		initialValue: number;

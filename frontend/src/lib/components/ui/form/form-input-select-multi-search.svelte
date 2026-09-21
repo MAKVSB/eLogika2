@@ -25,7 +25,7 @@
 		disabled,
 		searchable,
 		onValueChange,
-		class: className
+		class: className,
 	}: {
 		value: T[];
 		title?: string;
@@ -47,7 +47,7 @@
 
 	function findRecursive(
 		options: SelectOptions,
-		searchedValue: T | undefined
+		searchedValue: T | undefined,
 	): SelectOption | undefined {
 		for (const option of options) {
 			if (option.value == searchedValue) {

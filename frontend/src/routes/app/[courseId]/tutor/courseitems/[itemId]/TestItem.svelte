@@ -10,7 +10,7 @@
 	let {
 		fields = $bindable(),
 		errors,
-		disabled
+		disabled,
 	}: {
 		fields: any;
 		errors?: any;
@@ -25,7 +25,7 @@
 				templates = res.items.map((t) => {
 					return {
 						value: t.id,
-						display: t.title
+						display: t.title,
 					};
 				});
 			})

@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { QuestionFormatEnum, type TestInstanceQuestionDTO } from '$lib/api_types';
 	import { m } from '$lib/paraglide/messages';
 	import TiptapRenderer from '../tiptap-renderer/tiptap-renderer.svelte';
@@ -14,7 +13,7 @@
 		showCorrect,
 		editable,
 		courseId,
-		filesToken
+		filesToken,
 	}: {
 		question: TestInstanceQuestionDTO;
 		showCorrect: boolean;
@@ -37,7 +36,10 @@
 	<div>
 		<h2 class="text-xl">
 			<a
-				href="{base}/app/{page.params.courseId}/tutor/questions/{question.questionId}"
+				href={resolve('/app/[courseId]/tutor/questions/[id]', {
+					courseId: courseId,
+					id: String(question.questionId),
+				})}
 				class="underline"
 			>
 				{m.question()}
@@ -69,7 +71,7 @@
 			<h2 class="text-xl">{m.answers()}</h2>
 			<Table.Root>
 				<Table.Body>
-					{#each question.answers as answer}
+					{#each question.answers as answer (answer.id)}
 						<Table.Row>
 							<Table.Cell style="width: 60px;">
 								<Form.Checkbox
@@ -118,7 +120,7 @@
 			<div class="relative">
 				<h2 class="text-xl">{m.testinstance_editor_answers_correct()}</h2>
 				<ol class="ml-8 list-decimal">
-					{#each question.openAnswers?.filter((a) => a.correct) ?? [] as correctAnswer}
+					{#each question.openAnswers?.filter((a) => a.correct) ?? [] as correctAnswer (correctAnswer.id)}
 						{#if correctAnswer.content}
 							<li>
 								<TiptapRenderer jsonContent={correctAnswer.content} {courseId} {filesToken}
@@ -131,10 +133,10 @@
 			<div>
 				<h2 class="text-xl">{m.testinstance_editor_answers_incorrect()}</h2>
 				<ol class="ml-8 list-decimal">
-					{#each question.openAnswers?.filter((a) => a.correct) ?? [] as correctAnswer}
-						{#if correctAnswer.content}
+					{#each question.openAnswers?.filter((a) => a.correct) ?? [] as incorrectAnswer (incorrectAnswer.id)}
+						{#if incorrectAnswer.content}
 							<li>
-								<TiptapRenderer jsonContent={correctAnswer.content} {courseId} {filesToken}
+								<TiptapRenderer jsonContent={incorrectAnswer.content} {courseId} {filesToken}
 								></TiptapRenderer>
 							</li>
 						{/if}

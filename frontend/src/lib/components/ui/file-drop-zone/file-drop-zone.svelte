@@ -22,7 +22,7 @@
 
 	if (maxFiles !== undefined && fileCount === undefined) {
 		console.warn(
-			'Make sure to provide FileDropZone with `fileCount` when using the `maxFiles` prompt'
+			'Make sure to provide FileDropZone with `fileCount` when using the `maxFiles` prompt',
 		);
 	}
 
@@ -31,7 +31,7 @@
 	const drop = async (
 		e: DragEvent & {
 			currentTarget: EventTarget & HTMLLabelElement;
-		}
+		},
 	) => {
 		if (disabled || !canUploadFiles) return;
 
@@ -45,7 +45,7 @@
 	const change = async (
 		e: Event & {
 			currentTarget: EventTarget & HTMLInputElement;
-		}
+		},
 	) => {
 		if (disabled) return;
 
@@ -117,7 +117,7 @@
 	const canUploadFiles = $derived(
 		!disabled &&
 			!uploading &&
-			!(maxFiles !== undefined && fileCount !== undefined && fileCount >= maxFiles)
+			!(maxFiles !== undefined && fileCount !== undefined && fileCount >= maxFiles),
 	);
 </script>
 
@@ -128,32 +128,34 @@
 	aria-disabled={!canUploadFiles}
 	class={cn(
 		'border-border hover:bg-accent/25 flex h-48 w-full place-items-center justify-center rounded-lg border-2 border-dashed p-6 transition-all hover:cursor-pointer aria-disabled:opacity-50 aria-disabled:hover:cursor-not-allowed',
-		className
+		className,
 	)}
 >
 	{#if children}
 		{@render children()}
 	{:else}
-		<div class="flex flex-col justify-center gap-2 place-items-center">
+		<div class="flex flex-col place-items-center justify-center gap-2">
 			<div
-				class="flex justify-center border border-dashed rounded-full border-border text-muted-foreground size-14 place-items-center"
+				class="border-border text-muted-foreground flex size-14 place-items-center justify-center rounded-full border border-dashed"
 			>
 				<UploadIcon class="size-7" />
 			</div>
 			<div class="flex flex-col gap-0.5 text-center">
-				<span class="font-medium text-muted-foreground">
+				<span class="text-muted-foreground font-medium">
 					{m.fileupload_dragndrop()}
 				</span>
 				{#if maxFiles || maxFileSize}
-					<span class="text-sm text-muted-foreground/75">
+					<span class="text-muted-foreground/75 text-sm">
 						{#if maxFiles}
-							<span>{m.fileupload_msg_maxfiles({maxFiles})}</span>
+							<span>{m.fileupload_msg_maxfiles({ maxFiles })}</span>
 						{/if}
 						{#if maxFiles && maxFileSize}
-							<span>{m.fileupload_msg_maxsize({maxFileSize: displaySize(maxFileSize)})}</span>
+							<span>{m.fileupload_msg_maxsize({ maxFileSize: displaySize(maxFileSize) })}</span>
 						{/if}
 						{#if maxFileSize && !maxFiles}
-							<span>{m.fileupload_msg_maxsizealone({maxFileSize: displaySize(maxFileSize)})}</span>
+							<span>
+								{m.fileupload_msg_maxsizealone({ maxFileSize: displaySize(maxFileSize) })}
+							</span>
 						{/if}
 					</span>
 				{/if}

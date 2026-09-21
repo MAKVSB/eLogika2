@@ -2,7 +2,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import type { JoinedStudentDTO } from '$lib/api_types';
 import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
@@ -20,8 +20,8 @@ export const searchParam = 'search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const columns: ColDef<JoinedStudentDTO>[] = $state([
@@ -46,12 +46,12 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 							);
 						},
 						enableHiding: false,
-						size: 0
+						size: 0,
 					},
 					{
 						accessorKey: 'courseItemName',
 						columnName: m.courseitem(),
-						header: m.courseitem()
+						header: m.courseitem(),
 					},
 					{
 						accessorKey: 'startedAt',
@@ -59,8 +59,8 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 						header: m.test_instance_time(),
 						cell: ({ row }) =>
 							renderComponent(DataTableDate, {
-								dateTime: row.original.startedAt
-							})
+								dateTime: row.original.startedAt,
+							}),
 					},
 					{
 						accessorKey: 'points',
@@ -72,7 +72,7 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 							} else {
 								return row.original.points + '*';
 							}
-						}
+						},
 					},
 					{
 						header: m.actions(),
@@ -83,28 +83,28 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 								activityInstanceId: row.original.activityInstanceId,
 								courseItemId: row.original.courseItemId,
 								testId: row.original.testId,
-								meta: column.columnDef.meta
+								meta: column.columnDef.meta,
 							});
 						},
 						enableHiding: false,
-						id: 'actions'
-					}
+						id: 'actions',
+					},
 				],
 				filters: [],
 				initialState: {},
 				paginationMode: DataTableActionMode.DISABLED,
 				sortingMode: DataTableActionMode.DISABLED,
 				filterMode: DataTableActionMode.DISABLED,
-				columnHiding: false
-			}
+				columnHiding: false,
+			},
 		},
 		cell: ({ row, table }) =>
 			renderComponent(DataTableExpandableToggle, {
 				row,
-				index: String(table.getRowModel().rows.findIndex((r) => r.id === row.id) + 1)
+				index: String(table.getRowModel().rows.findIndex((r) => r.id === row.id) + 1),
 			}),
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -131,11 +131,11 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.user_username(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'familyName',
@@ -144,14 +144,14 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.user_full_name(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		cell: ({ row }) => {
 			return displayUserName(row.original, true);
 		},
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'createdAt',
@@ -160,13 +160,13 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.course_item_term_user_signedinat(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		cell: ({ row }) => {
 			return renderComponent(DataTableDate, {
-				dateTime: row.original.createdAt
+				dateTime: row.original.createdAt,
 			});
-		}
+		},
 	},
 	{
 		accessorKey: 'deletedAt',
@@ -174,9 +174,9 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 		header: m.course_item_term_user_signedoutat(),
 		cell: ({ row }) => {
 			return renderComponent(DataTableDate, {
-				dateTime: row.original.deletedAt
+				dateTime: row.original.deletedAt,
 			});
-		}
+		},
 	},
 	{
 		accessorKey: 'points',
@@ -185,8 +185,8 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.points_real(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
-			})
+				onclick: column.getToggleSortingHandler(),
+			}),
 	},
 	{
 		accessorKey: 'solved',
@@ -194,7 +194,7 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 		header: m.course_item_passed(),
 		cell: ({ row }) => {
 			return m.yes_no({ value: String(row.original.passed) });
-		}
+		},
 	},
 	{
 		header: m.actions(),
@@ -202,17 +202,17 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 		cell: ({ row }) => {
 			return renderComponent(DataTableActions, {
 				userId: row.original.userId,
-				isJoined: row.original.deletedAt == null
+				isJoined: row.original.deletedAt == null,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
 	searchParam,
-	columnHidingSave: 'listing_courseitem_term_students'
+	columnHidingSave: 'listing_courseitem_term_students',
 });

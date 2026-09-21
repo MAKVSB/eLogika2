@@ -28,7 +28,7 @@ export {
 	Wrapper,
 	type SelectOptions,
 	type SelectOption,
-	type ErrorObject
+	type ErrorObject,
 };
 
 export type FormData<T extends z.ZodType<any, any, any>> = {
@@ -40,12 +40,12 @@ export type FormData<T extends z.ZodType<any, any, any>> = {
 
 export function createForm<T extends z.ZodType<any, any, any>>(
 	schema: T,
-	defaultFormData: z.infer<T>
+	defaultFormData: z.infer<T>,
 ): FormData<T> {
 	return {
 		schema: schema,
 		fields: defaultFormData,
 		errors: {} as ErrorObject,
-		isSubmitting: false
+		isSubmitting: false,
 	};
 }

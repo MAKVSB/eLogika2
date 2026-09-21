@@ -11,7 +11,7 @@
 	import {
 		type EmailGetRecipientsRequest,
 		type EmailGetRecipientsResponse,
-		type EmailRecipientDTO
+		type EmailRecipientDTO,
 	} from '$lib/api_types';
 	import { API } from '$lib/services/api.svelte';
 	import Recipient from './Recipient.svelte';
@@ -19,7 +19,7 @@
 	let {
 		form = $bindable(),
 		courseId,
-		messageId
+		messageId,
 	}: {
 		form: Form.FormData<typeof EmailInsertRequestSchema>;
 		courseId: number;
@@ -41,13 +41,13 @@
 	enum EntityTypeEnum {
 		USER = 'USER',
 		CLASS = 'CLASS',
-		COURSE = 'COURSE'
+		COURSE = 'COURSE',
 	}
 	async function fetchRecipientsData(
 		entityType: EntityTypeEnum,
 		courseId?: number,
 		classId?: number,
-		userLogin?: string
+		userLogin?: string,
 	): Promise<EmailRecipientDTO[]> {
 		let body: EmailGetRecipientsRequest = {};
 		switch (entityType) {
@@ -68,8 +68,8 @@
 			'/api/v2/emails/' + courseId + '/recipients',
 			{
 				method: 'POST',
-				body
-			}
+				body,
+			},
 		)
 			.then((res) => {
 				return res.recipients;
@@ -82,7 +82,7 @@
 	function getSearchParamOrDefault<T>(
 		paramName: string,
 		defaulVal: T,
-		convertFunc?: (s: string) => T
+		convertFunc?: (s: string) => T,
 	): T {
 		const val = page.url.searchParams.get(paramName);
 		if (val == null) {
@@ -145,7 +145,7 @@
 				del={() => {
 					if (form.fields.recipients) {
 						form.fields.recipients = form.fields.recipients?.filter(
-							(f) => !(f.id == recipient.id && f.recipientId == recipient.recipientId)
+							(f) => !(f.id == recipient.id && f.recipientId == recipient.recipientId),
 						);
 					}
 				}}

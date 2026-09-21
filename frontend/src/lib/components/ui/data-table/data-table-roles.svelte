@@ -6,7 +6,7 @@
 		id,
 		meta,
 		roles,
-		showButtons = false
+		showButtons = false,
 	}: {
 		id: number | string;
 		meta: any;
@@ -21,13 +21,13 @@
 
 			// If both roles are found, compare them numerically.
 			return orderA - orderB;
-		})
+		}),
 	);
 
 	const roleOrder: Record<string, number> = {
 		STUDENT: 1,
 		TUTOR: 2,
-		GARANT: 3
+		GARANT: 3,
 	};
 
 	function handleActionClick(event: string, params?: any) {

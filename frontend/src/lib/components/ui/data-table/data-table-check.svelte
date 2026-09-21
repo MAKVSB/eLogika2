@@ -4,7 +4,7 @@
 	let {
 		checked,
 		meta,
-		id
+		id,
 	}: {
 		checked: boolean;
 		meta?: any;

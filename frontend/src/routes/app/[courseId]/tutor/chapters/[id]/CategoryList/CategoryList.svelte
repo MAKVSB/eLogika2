@@ -6,7 +6,7 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import type { CategoryListItemDTO, CategoryListResponse } from '$lib/api_types';
 	import { m } from '$lib/paraglide/messages';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { DataTableSearchParams } from '$lib/api_types_static';
 
 	let rowItems: CategoryListItemDTO[] = $state([]);
@@ -21,9 +21,9 @@
 			`/api/v2/courses/${page.params.courseId}/chapters/${page.params.id}/categories`,
 			{
 				searchParams: {
-					...(search ? { search } : {})
-				}
-			}
+					...(search ? { search } : {}),
+				},
+			},
 		)
 			.then((res) => {
 				rowItems = res.items;
@@ -36,7 +36,12 @@
 <div class="flex flex-row justify-between">
 	<h1 class="mb-8 text-2xl">Categories</h1>
 	<div class="flex gap-2">
-		<Button href="{base}/app/{page.params.courseId}/tutor/categories/0">{m.category_add()}</Button>
+		<Button
+			href={resolve('/app/[courseId]/tutor/categories/[id]', {
+				courseId: page.params.courseId!,
+				id: '0',
+			})}>{m.category_add()}</Button
+		>
 	</div>
 </div>
 

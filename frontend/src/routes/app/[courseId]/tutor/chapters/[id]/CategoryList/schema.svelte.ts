@@ -2,7 +2,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
@@ -15,8 +15,8 @@ export const searchParam = 'category_search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const columns: ColDef<CategoryListItemDTO>[] = $state([
@@ -30,7 +30,7 @@ export const columns: ColDef<CategoryListItemDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -57,33 +57,33 @@ export const columns: ColDef<CategoryListItemDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.category_name(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'stepsCount',
 		columnName: m.category_steps_count(),
-		header: m.category_steps_count()
+		header: m.category_steps_count(),
 	},
 	{
 		header: m.actions(),
 		columnName: m.actions(),
 		cell: ({ row }) => {
 			return renderComponent(DataTableActions, {
-				id: row.original.id
+				id: row.original.id,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
 	searchParam,
-	columnHidingSave: 'listing_chapter_categories'
+	columnHidingSave: 'listing_chapter_categories',
 });

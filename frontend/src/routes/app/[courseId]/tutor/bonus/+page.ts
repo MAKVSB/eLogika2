@@ -1,7 +1,7 @@
 import type {
 	AutoBonusAssignmentListsResponse,
 	AutoBonusGetCourseItemsResponse,
-	CourseItemListResponse
+	CourseItemListResponse,
 } from '$lib/api_types.js';
 import { API } from '$lib/services/api.svelte.js';
 
@@ -9,7 +9,7 @@ export async function load({ fetch, params }) {
 	const data = API.request<null, AutoBonusAssignmentListsResponse>(
 		`/api/v2/courses/${params.courseId}/autobonus`,
 		{},
-		fetch
+		fetch,
 	);
 
 	const courseItems = API.request<null, CourseItemListResponse>(
@@ -17,21 +17,21 @@ export async function load({ fetch, params }) {
 		{
 			searchParams: {
 				recursive: 'true',
-				parentId: 'NULL'
-			}
+				parentId: 'NULL',
+			},
 		},
-		fetch
+		fetch,
 	);
 
 	const settings = API.request<null, AutoBonusGetCourseItemsResponse>(
 		`/api/v2/courses/${params.courseId}/autobonus/settings`,
 		{},
-		fetch
+		fetch,
 	);
 
 	return {
 		bonusPoints: data,
 		courseItems,
-		settings
+		settings,
 	};
 }

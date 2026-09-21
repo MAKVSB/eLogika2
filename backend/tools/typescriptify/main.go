@@ -147,6 +147,7 @@ func main() {
 		Add(termsHandlers.TermsLeaveMultiRequest{}).
 		Add(termsHandlers.TermsLeaveMultiResponse{}).
 		Add(termsHandlers.TermsJoinRequest{}).
+		Add(termsHandlers.TermsLeaveRequest{}).
 		Add(testHandlers.ListAvailableTestsResponse{}).
 		Add(testHandlers.TestInstancePrepareRequest{}).
 		Add(testHandlers.TestInstancePrepareResponse{}).
@@ -161,6 +162,7 @@ func main() {
 		Add(testHandlers.TestInstanceSaveRequest{}).
 		Add(testHandlers.TestInstanceFinishRequest{}).
 		Add(testHandlers.TestInstanceFinishResponse{}).
+		Add(testHandlers.TestInstanceDeleteResponse{}).
 		Add(testHandlers.TestGeneratorRequest{}).
 		Add(testHandlers.TestGeneratorResponse{}).
 		Add(testHandlers.TestInstanceCreateRequest{}).

@@ -11,7 +11,7 @@
 		questions,
 		editable,
 		showCorrect,
-		recognizerFiles
+		recognizerFiles,
 	}: {
 		instanceId: number;
 		questions: TestInstanceQuestionDTO[];
@@ -48,7 +48,7 @@
 			const offsetPosition = el.getBoundingClientRect().top + window.pageYOffset - 100;
 			window.scrollTo({
 				top: offsetPosition,
-				behavior: 'smooth'
+				behavior: 'smooth',
 			});
 		}
 	}
@@ -66,7 +66,7 @@
 					{m.instanceeditor_percentage()}
 				</Table.Cell>
 			{:else}
-				{#each { length: maxAnswerCount } as _, i}
+				{#each { length: maxAnswerCount }, i}
 					<Table.Cell>
 						{intToLabel(i)}
 					</Table.Cell>
@@ -75,7 +75,7 @@
 		</Table.Row>
 	</Table.Header>
 	<Table.Body>
-		{#each questions as question}
+		{#each questions as question (question.id)}
 			<Table.Row>
 				<Table.Cell onclick={() => scrollToQuestion(question.id)}>
 					{question.order + 1}
@@ -97,7 +97,7 @@
 						></Form.TextInput>
 					</Table.Cell>
 				{:else if question.questionFormat == QuestionFormatEnum.ABCD}
-					{#each { length: maxAnswerCount } as _, i}
+					{#each { length: maxAnswerCount }, i}
 						<Table.Cell>
 							<Form.Checkbox
 								innerClass={showCorrect && question.answers[i].correct
@@ -118,12 +118,10 @@
 				<Table.Cell>{m.no_questions()}</Table.Cell>
 			</Table.Row>
 		{/each}
-		<!-- {#if recognizerFiles.length != 0} -->
 		<Table.Row>
 			<Table.Cell colspan={50}>
 				<RecognizerFiles {recognizerFiles} {instanceId}></RecognizerFiles>
 			</Table.Cell>
 		</Table.Row>
-		<!-- {/if} -->
 	</Table.Body>
 </Table.Root>

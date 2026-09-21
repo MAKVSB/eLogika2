@@ -5,7 +5,7 @@
 	import { toast } from 'svelte-sonner';
 	import {
 		type SupportTicketCommentInsertRequest,
-		type SupportTicketCommentInsertResponse
+		type SupportTicketCommentInsertResponse,
 	} from '$lib/api_types';
 	import { TipTapDefaultContent } from '$lib/constants';
 	import { m } from '$lib/paraglide/messages';
@@ -13,17 +13,17 @@
 	import { invalidate } from '$app/navigation';
 
 	const defaultFormData: SupportTicketCommentInsertRequest = {
-		content: TipTapDefaultContent
+		content: TipTapDefaultContent,
 	};
 	let form = $state(Form.createForm(SupportTicketCommentInsertRequestSchema, defaultFormData));
 
-	async function handleSubmit(e: any) {
+	async function handleSubmit() {
 		let request = API.request<
 			SupportTicketCommentInsertRequest,
 			SupportTicketCommentInsertResponse
 		>(`/api/v2/support/${page.params.id}/comment`, {
 			method: 'PUT',
-			body: form.fields
+			body: form.fields,
 		});
 
 		await request

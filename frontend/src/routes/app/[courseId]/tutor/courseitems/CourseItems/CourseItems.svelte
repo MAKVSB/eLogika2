@@ -3,7 +3,7 @@
 		StudyFormEnum,
 		CourseItemTypeEnum,
 		type CourseItemDTO,
-		type CourseItemListResponse
+		type CourseItemListResponse,
 	} from '$lib/api_types';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { DataTable } from '$lib/components/ui/data-table';
@@ -12,7 +12,7 @@
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
 	import { API } from '$lib/services/api.svelte';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { DataTableSearchParams } from '$lib/api_types_static';
 	import { PressedKeys } from 'runed';
 
@@ -24,7 +24,7 @@
 		courseId,
 		parentId,
 		canGroup = false,
-		isManagable = true
+		isManagable = true,
 	}: {
 		mode: StudyFormEnum;
 		parentId?: number;
@@ -49,14 +49,14 @@
 								return;
 							}
 						}
-						API.request<any, Blob>(
+						API.request<null, Blob>(
 							`/api/v2/courses/${page.params.courseId}/items/${id}`,
 							{
-								method: 'DELETE'
+								method: 'DELETE',
 							},
-							fetch
+							fetch,
 						)
-							.then((res) => {
+							.then(() => {
 								invalidateAll();
 							})
 							.catch(() => {});
@@ -64,7 +64,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 
@@ -78,13 +78,13 @@
 				search,
 				...(parentId
 					? {
-							parentId: String(parentId)
+							parentId: String(parentId),
 						}
 					: {
 							studyForm: mode,
-							parentId: 'NULL'
-						})
-			}
+							parentId: 'NULL',
+						}),
+			},
 		})
 			.then((res) => {
 				data = res.items;
@@ -105,20 +105,38 @@
 	<div class="flex-1"></div>
 	{#if canGroup}
 		<Button
-			href={`${base}/app/${courseId}/tutor/courseitems/0?studyForm=${mode}&type=${CourseItemTypeEnum.GROUP}${parentId ? `&parentId=${parentId}` : ''}`}
+			href={resolve(
+				`/app/[courseId]/tutor/courseitems/[itemId]?studyForm=${mode}&type=${CourseItemTypeEnum.GROUP}${parentId ? `&parentId=${parentId}` : ''}`,
+				{
+					courseId: courseId,
+					itemId: '0',
+				},
+			)}
 			disabled={!isManagable}
 		>
 			{m.course_add_group()}
 		</Button>
 	{/if}
 	<Button
-		href={`${base}/app/${courseId}/tutor/courseitems/0?studyForm=${mode}&type=${CourseItemTypeEnum.ACTIVITY}${parentId ? `&parentId=${parentId}` : ''}`}
+		href={resolve(
+			`/app/[courseId]/tutor/courseitems/[itemId]?studyForm=${mode}&type=${CourseItemTypeEnum.ACTIVITY}${parentId ? `&parentId=${parentId}` : ''}`,
+			{
+				courseId: courseId,
+				itemId: '0',
+			},
+		)}
 		disabled={!isManagable}
 	>
 		{m.course_add_activity()}
 	</Button>
 	<Button
-		href={`${base}/app/${courseId}/tutor/courseitems/0?studyForm=${mode}&type=${CourseItemTypeEnum.TEST}${parentId ? `&parentId=${parentId}` : ''}`}
+		href={resolve(
+			`/app/[courseId]/tutor/courseitems/[itemId]?studyForm=${mode}&type=${CourseItemTypeEnum.TEST}${parentId ? `&parentId=${parentId}` : ''}`,
+			{
+				courseId: courseId,
+				itemId: '0',
+			},
+		)}
 		disabled={!isManagable}
 	>
 		{m.course_add_test()}

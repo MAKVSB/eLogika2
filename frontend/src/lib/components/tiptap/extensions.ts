@@ -141,5 +141,5 @@ export const defaultAllowedExtensions = [
 	'toml',
 	'application/toml',
 	'pl',
-	'application/prolog'
+	'application/prolog',
 ];

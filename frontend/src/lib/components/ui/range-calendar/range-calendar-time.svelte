@@ -11,7 +11,7 @@
 		disabled = false,
 		readonly = false,
 		required = false,
-		onValueChange
+		onValueChange,
 	}: WithoutChildrenOrChild<TimeRangeField.RootProps> = $props();
 </script>
 
@@ -46,7 +46,7 @@
 				{/snippet}
 			</TimeRangeField.Input>
 			{#if type === 'start'}
-				<div aria-hidden="true" class="pl-1 pr-2 text-muted-foreground">to</div>
+				<div aria-hidden="true" class="text-muted-foreground pr-2 pl-1">to</div>
 			{/if}
 		{/each}
 	</div>

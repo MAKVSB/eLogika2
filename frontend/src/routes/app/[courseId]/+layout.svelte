@@ -1,15 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
 	import GlobalState from '$lib/shared.svelte';
 	import { toast } from 'svelte-sonner';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { Announcements } from '$lib/components/ui/announcements';
 
-	let { children } = $props();
+	let { children, params } = $props();
 
 	let valid = $derived.by(() => {
-		const courseId = Number(page.params.courseId);
+		const courseId = Number(params.courseId);
 		if (!isNaN(courseId)) {
 			const found = GlobalState.loggedUser?.courses.find((course) => course.id == courseId);
 			if (found) {
@@ -18,19 +17,17 @@
 		}
 		toast.error('Missing permissions to access course');
 		console.log('Transfering 16');
-		goto(base + '/app/');
+		goto(resolve('/app/'));
 		return false;
 	});
 
 	$effect(() => {
 		if (
+			params.courseId &&
 			GlobalState.activeCourse &&
-			page.params.courseId &&
-			GlobalState.activeCourse.id != Number(page.params.courseId)
+			GlobalState.activeCourse.id != Number(params.courseId)
 		) {
-			const findCourse = GlobalState.availableCourses.find(
-				(c) => c.id == Number(page.params.courseId)
-			);
+			const findCourse = GlobalState.availableCourses.find((c) => c.id == Number(params.courseId));
 			if (findCourse) {
 				GlobalState.activeCourse = findCourse;
 			}
@@ -41,7 +38,7 @@
 {#if valid}
 	{#if GlobalState.activeCourse}
 		<Announcements
-			courseId={Number(page.params.courseId ?? 0)}
+			courseId={Number(params.courseId ?? 0)}
 			announcements={GlobalState.activeCourse.announcements}
 			userId={GlobalState.loggedUser?.id ?? 0}
 		></Announcements>

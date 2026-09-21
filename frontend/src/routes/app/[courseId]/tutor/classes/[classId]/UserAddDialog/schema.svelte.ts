@@ -2,11 +2,11 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import { CourseUserRoleEnum, type CourseUserDTO } from '$lib/api_types';
-import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import { displayUserName, enumToOptions } from '$lib/utils';
 import type { InitialTableState } from '@tanstack/table-core';
@@ -16,8 +16,8 @@ export const searchParam = 'classuseradd';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const columns: ColDef<CourseUserDTO>[] = $state([
@@ -31,7 +31,7 @@ export const columns: ColDef<CourseUserDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -59,11 +59,11 @@ export const columns: ColDef<CourseUserDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.user_username(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'familyName',
@@ -72,19 +72,19 @@ export const columns: ColDef<CourseUserDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.user_full_name(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
+			type: FilterTypeEnum.STRING,
 		},
 		cell: ({ row }) => {
 			return displayUserName(row.original, true);
-		}
+		},
 	},
 	{
 		accessorKey: 'email',
 		columnName: m.user_email(),
-		header: m.user_email()
+		header: m.user_email(),
 	},
 	{
 		accessorKey: 'roles',
@@ -96,8 +96,8 @@ export const columns: ColDef<CourseUserDTO>[] = $state([
 		filter: {
 			type: FilterTypeEnum.SELECT,
 			values: enumToOptions(CourseUserRoleEnum, m.course_user_role_enum),
-			emptyValue: m.no_filter()
-		}
+			emptyValue: m.no_filter(),
+		},
 	},
 	{
 		header: m.actions(),
@@ -105,17 +105,17 @@ export const columns: ColDef<CourseUserDTO>[] = $state([
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
 	searchParam,
-	columnHidingSave: 'listing_class_adddialog'
+	columnHidingSave: 'listing_class_adddialog',
 });

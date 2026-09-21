@@ -6,14 +6,13 @@
 	import { Label } from '$lib/components/ui/label';
 	import { m } from '$lib/paraglide/messages';
 	import { enumToOptions } from '$lib/utils';
-	import { formatError } from 'zod/v4';
 	import QuestionSelectModal from './QuestionSelectModal.svelte';
 
 	let {
 		fields = $bindable(),
 		errors = $bindable({}),
 		templateCreatorData,
-		delete: deleteChapter
+		delete: deleteChapter,
 	}: {
 		fields: any;
 		errors?: any;
@@ -28,7 +27,7 @@
 		return templateCreatorData.map((v) => {
 			return {
 				display: v.name,
-				value: v.id
+				value: v.id,
 			};
 		});
 	});
@@ -39,7 +38,7 @@
 			return chapterData.categories.map((v) => {
 				return {
 					display: v.name,
-					value: v.id
+					value: v.id,
 				};
 			});
 		} else {
@@ -72,7 +71,7 @@
 				value: value,
 				display: m.block_category_filter_steps_enum({ value: value }),
 				enabled,
-				...(!enabled ? { tooltip: 'Select chapter and category to enable this option' } : {})
+				...(!enabled ? { tooltip: 'Select chapter and category to enable this option' } : {}),
 			};
 		});
 	});

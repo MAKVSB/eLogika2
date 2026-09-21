@@ -9,7 +9,7 @@
 	let {
 		id,
 		checkedBy,
-		meta
+		meta,
 	}: {
 		id: number | string;
 		checkedBy: QuestionCheckedByDTO[];
@@ -29,7 +29,7 @@
 		class="relative"
 		href={resolve(`/app/[courseId]/tutor/questions/[id]`, {
 			courseId: String(page.params.courseId),
-			id: String(id)
+			id: String(id),
 		})}
 	>
 		<span>{m.edit()}</span>

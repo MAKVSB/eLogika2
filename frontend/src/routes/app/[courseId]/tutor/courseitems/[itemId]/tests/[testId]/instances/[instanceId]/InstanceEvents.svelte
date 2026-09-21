@@ -18,9 +18,9 @@
 			`/api/v2/courses/${page.params.courseId}/tests/${page.params.itemId}/instance/${page.params.instanceId}/telemetry`,
 			{
 				searchParams: {
-					search
-				}
-			}
+					search,
+				},
+			},
 		)
 			.then((res) => {
 				rowItems = res.items;

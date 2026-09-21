@@ -15,7 +15,7 @@
 	let locale = getLocale();
 
 	let {
-		openState = $bindable()
+		openState = $bindable(),
 	}: {
 		openState: boolean;
 	} = $props();
@@ -24,7 +24,7 @@
 
 	const defaultFormData: TokenCreateRequest = {
 		name: '',
-		expiresAt: new Date()
+		expiresAt: new Date(),
 	};
 	let form = $state(Form.createForm(TokenCreateRequestSchema, defaultFormData));
 
@@ -43,9 +43,9 @@
 			`/api/v2/users/self/tokens`,
 			{
 				method: 'POST',
-				body: form.fields
+				body: form.fields,
 			},
-			fetch
+			fetch,
 		);
 
 		return request

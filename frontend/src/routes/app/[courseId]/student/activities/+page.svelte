@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 
 	import * as Table from '$lib/components/ui/table/index.js';
@@ -11,10 +10,10 @@
 
 	let isLoading = $state(true);
 
-	let { data } = $props();
+	let { data, params } = $props();
 	let lastData: ListAvailableActivitiesResponse = $state({
 		instances: [],
-		items: []
+		items: [],
 	});
 
 	$effect(() => {
@@ -68,7 +67,7 @@
 								<Table.Cell>
 									{new Date(item.editableUntil).toLocaleString('cs', {
 										dateStyle: 'short',
-										timeStyle: 'short'
+										timeStyle: 'short',
 									})}
 								</Table.Cell>
 								<Table.Cell>
@@ -76,10 +75,10 @@
 										href={resolve(
 											'/app/[courseId]/student/activities/[courseItemId]/[instanceId]',
 											{
-												courseId: page.params.courseId!,
+												courseId: params.courseId,
 												courseItemId: String(item.courseItemId),
-												instanceId: String(item.id)
-											}
+												instanceId: String(item.id),
+											},
 										)}>{m.activity_modify()}</Button
 									>
 								</Table.Cell>
@@ -123,10 +122,10 @@
 										href={resolve(
 											'/app/[courseId]/student/activities/[courseItemId]/[instanceId]?termId={item.termId}',
 											{
-												courseId: page.params.courseId!,
+												courseId: params.courseId,
 												courseItemId: String(item.courseItemId),
-												instanceId: '0'
-											}
+												instanceId: '0',
+											},
 										)}
 									>
 										{m.activity_view_assignment()}

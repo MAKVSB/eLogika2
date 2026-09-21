@@ -10,7 +10,7 @@
 	let {
 		item,
 		tabCount = 1,
-		open = $bindable(false)
+		open = $bindable(false),
 	}: {
 		item: StudentCourseItemDTO;
 		tabCount?: number;

@@ -60,7 +60,7 @@
 	{disableDaysOutsideMonth}
 	class={cn(
 		'bg-background group/calendar p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent',
-		className
+		className,
 	)}
 	{locale}
 	{monthFormat}
@@ -103,13 +103,13 @@
 						</RangeCalendar.GridHead>
 						<RangeCalendar.GridBody>
 							{#each month.weeks as weekDates (weekDates)}
-								<RangeCalendar.GridRow class="w-full mt-2">
+								<RangeCalendar.GridRow class="mt-2 w-full">
 									{#each weekDates as date (date)}
 										<RangeCalendar.Cell {date} month={month.value}>
 											{#if day}
 												{@render day({
 													day: date,
-													outsideMonth: !isEqualMonth(date, month.value)
+													outsideMonth: !isEqualMonth(date, month.value),
 												})}
 											{:else}
 												<RangeCalendar.Day />

@@ -20,9 +20,9 @@
 					method: 'POST',
 					body: {
 						provider: IdentityProviderEnum.VSB,
-						token: ticket
+						token: ticket,
 					},
-					credentials: 'include'
+					credentials: 'include',
 				});
 				if (res.accessToken) {
 					GlobalState.accessToken = res.accessToken;

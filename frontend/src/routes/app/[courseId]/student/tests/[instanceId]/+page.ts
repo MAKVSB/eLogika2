@@ -5,10 +5,10 @@ export async function load({ fetch, params }) {
 	const test = API.request<null, TestInstanceTutorGetResponse>(
 		`/api/v2/tests/${params.instanceId}`,
 		{},
-		fetch
+		fetch,
 	);
 
 	return {
-		test
+		test,
 	};
 }

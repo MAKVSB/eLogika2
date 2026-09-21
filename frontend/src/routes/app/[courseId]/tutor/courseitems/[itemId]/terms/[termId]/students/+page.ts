@@ -14,14 +14,14 @@ export async function load({ fetch, params, url }) {
 		{
 			searchParams: {
 				...(search ? { search } : {}),
-				...(showHistory ? { showHistory } : {})
-			}
+				...(showHistory ? { showHistory } : {}),
+			},
 		},
-		fetch
+		fetch,
 	);
 
 	return {
 		students: data,
-		showHistory: showHistory != null
+		showHistory: showHistory != null,
 	};
 }

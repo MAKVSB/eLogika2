@@ -2,7 +2,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import DataTableByUser from '$lib/components/ui/data-table/data-table-by-user.svelte';
@@ -17,8 +17,8 @@ export const searchParam = 'search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
@@ -32,7 +32,7 @@ export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -59,11 +59,11 @@ export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.ticket_title(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'createdBy',
@@ -72,9 +72,9 @@ export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 		cell: ({ row }) => {
 			return renderComponent(DataTableByUser, {
 				user: row.original.createdBy,
-				time: row.original.createdAt
+				time: row.original.createdAt,
 			});
-		}
+		},
 	},
 	{
 		accessorKey: 'solved',
@@ -82,7 +82,7 @@ export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 		header: m.ticket_solved(),
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableCheck, {
-				checked: row.original.solved
+				checked: row.original.solved,
 			});
 		},
 		filter: {
@@ -90,15 +90,15 @@ export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 			values: [
 				{
 					value: '1',
-					display: m.yes_no({ value: 'true' })
+					display: m.yes_no({ value: 'true' }),
 				},
 				{
 					value: '0',
-					display: m.yes_no({ value: 'false' })
-				}
+					display: m.yes_no({ value: 'false' }),
+				},
 			],
-			emptyValue: m.no_filter()
-		}
+			emptyValue: m.no_filter(),
+		},
 	},
 	{
 		header: m.actions(),
@@ -106,17 +106,17 @@ export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
 	searchParam,
-	columnHidingSave: 'listing_tickets'
+	columnHidingSave: 'listing_tickets',
 });

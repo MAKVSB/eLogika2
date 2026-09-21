@@ -30,7 +30,7 @@
 		onpointerleave: box.with(() => onpointerleave),
 		onpointercancel: box.with(() => onpointercancel),
 		onclick: box.with(() => onclick),
-		disabled: box.with(() => disabled)
+		disabled: box.with(() => disabled),
 	});
 
 	onDestroy(() => buttonState.destroy());

@@ -13,6 +13,7 @@ type StudentCourseItemResultDTO struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 	UpdatedBy string    `json:"updatedBy"`
 
+	CourseItemID        uint   `json:"courseItemId"`
 	CourseItemName      string `json:"courseItemName"`
 	CourseItemGroupName string `json:"courseItemGroupName"`
 
@@ -43,6 +44,7 @@ func (m StudentCourseItemResultDTO) From(d *models.CourseItemResult) StudentCour
 		TermName:           d.Term.Name,
 		TermActiveFrom:     d.Term.ActiveFrom,
 		TermActiveTo:       d.Term.ActiveTo,
+		CourseItemID:       d.CourseItem.ID,
 		CourseItemName:     d.CourseItem.Name,
 	}
 

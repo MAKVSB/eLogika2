@@ -4,7 +4,7 @@
 	import {
 		TermLeaveMultiModeEnum,
 		type TermsLeaveMultiRequest,
-		type TermsLeaveMultiResponse
+		type TermsLeaveMultiResponse,
 	} from '$lib/api_types';
 	import { enumToOptions } from '$lib/utils';
 	import { API } from '$lib/services/api.svelte';
@@ -15,7 +15,7 @@
 	let {
 		courseId,
 		itemId,
-		termId
+		termId,
 	}: {
 		courseId: string;
 		itemId: string;
@@ -24,22 +24,22 @@
 
 	const defaultFormData: TermsLeaveMultiRequest = {
 		mode: TermLeaveMultiModeEnum.REQUIREMENTS_NOT_MET,
-		points: 0
+		points: 0,
 	};
 	let form = $state(Form.createForm(TermsLeaveMultiRequestSchema, defaultFormData));
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request = API.request<TermsLeaveMultiRequest, TermsLeaveMultiResponse>(
 			`/api/v2/courses/${courseId}/items/${itemId}/terms/${termId}/students/multi`,
 			{
 				method: 'DELETE',
 				body: {
-					...form.fields
-				}
-			}
+					...form.fields,
+				},
+			},
 		);
 
-		return request.then((res) => {
+		return request.then(() => {
 			toast.success(m.toast_success_term_signout());
 			invalidate((url) => {
 				return (

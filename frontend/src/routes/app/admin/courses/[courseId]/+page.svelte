@@ -5,7 +5,7 @@
 		type CourseInsertResponse,
 		SemesterEnum,
 		type CourseDTO,
-		type UserCourseListResponse
+		type UserCourseListResponse,
 	} from '$lib/api_types';
 	import * as Form from '$lib/components/ui/form';
 	import { toast } from 'svelte-sonner';
@@ -31,32 +31,32 @@
 		pointsMin: 51,
 		importOptions: {
 			date: '',
-			code: ''
+			code: '',
 		},
-		filesToken: ''
+		filesToken: '',
 	};
 	let form = $state(Form.createForm(CourseInsertRequestSchema, defaultFormData));
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request = API.request<CourseInsertRequest, CourseInsertResponse>(`/api/v2/courses`, {
 			method: 'POST',
-			body: form.fields
+			body: form.fields,
 		});
 
 		return request.then(async (res) => {
-			await API.refreshAccessToken(null);
+			await API.refreshAccessToken();
 			await API.request<null, UserCourseListResponse>(`/api/v2/courses/user`, {}, fetch)
 				.then((res) => {
 					GlobalState.availableCourses = res.items;
 				})
-				.catch((err) => {
+				.catch(() => {
 					toast.error('Failed to load available courses');
 				});
 			toast.success(m.toast_success_created());
 			goto(
 				resolve(`/app/[courseId]/tutor/course`, {
-					courseId: String(res.data.id)
-				})
+					courseId: String(res.data.id),
+				}),
 			);
 		});
 	}

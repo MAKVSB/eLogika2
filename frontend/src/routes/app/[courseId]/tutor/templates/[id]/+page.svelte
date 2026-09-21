@@ -1,16 +1,14 @@
 <script lang="ts">
-	import { API, ApiError } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
+	import { API } from '$lib/services/api.svelte';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 	import {
-		type TemplateDTO,
 		type TemplateGetByIdResponse,
 		type TemplateUpdateRequest,
 		type TemplateUpdateResponse,
 		type TemplateInsertResponse,
-		type TemplateInsertRequest
+		type TemplateInsertRequest,
 	} from '$lib/api_types';
 	import Blocks from './Blocks.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -19,8 +17,7 @@
 	import { toast } from 'svelte-sonner';
 	import PreviewButton from './PreviewButton.svelte';
 
-	let courseId = $derived<string | null>(page.params.courseId);
-	let { data } = $props();
+	let { data, params } = $props();
 
 	$effect(() => {
 		if (data.template) {
@@ -38,37 +35,37 @@
 		mixBlocks: false,
 		mixEverything: false,
 		blocks: [],
-		createdBy: GlobalState.loggedUser!
+		createdBy: GlobalState.loggedUser!,
 	};
 	let form = $state(Form.createForm(TemplateInsertRequestSchema, defaultFormData));
 
 	function setResult(
-		res: TemplateGetByIdResponse | TemplateInsertResponse | TemplateUpdateResponse
+		res: TemplateGetByIdResponse | TemplateInsertResponse | TemplateUpdateResponse,
 	) {
 		form.fields = res.data;
 		console.log('Transfering 31');
 		goto(String(res.data.id), {
-			replaceState: true
+			replaceState: true,
 		});
 	}
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request;
 		if (data.creating) {
 			request = API.request<TemplateInsertRequest, TemplateInsertResponse>(
-				`/api/v2/courses/${courseId}/templates`,
+				`/api/v2/courses/${params.courseId}/templates`,
 				{
 					method: 'POST',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		} else {
 			request = API.request<TemplateUpdateRequest, TemplateUpdateResponse>(
-				`/api/v2/courses/${courseId}/templates/${page.params.id}`,
+				`/api/v2/courses/${params.courseId}/templates/${params.id}`,
 				{
 					method: 'PUT',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		}
 		return request.then((res) => {
@@ -83,7 +80,7 @@
 </script>
 
 {#snippet CustomButton()}
-	<PreviewButton courseId={page.params.courseId} {form}></PreviewButton>
+	<PreviewButton courseId={params.courseId} {form}></PreviewButton>
 {/snippet}
 
 {#await data.template}

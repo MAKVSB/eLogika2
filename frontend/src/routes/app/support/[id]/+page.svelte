@@ -11,7 +11,7 @@
 		type SupportTicketGetByIdResponse,
 		type SupportTicketUpdateResponse,
 		type SupportTicketUpdateRequest,
-		FileIntentEnum
+		FileIntentEnum,
 	} from '$lib/api_types';
 	import { TipTapDefaultContent } from '$lib/constants';
 	import { m } from '$lib/paraglide/messages';
@@ -19,7 +19,7 @@
 	import Comment from './Comment.svelte';
 	import NewComment from './NewComment.svelte';
 
-	let { data } = $props();
+	let { data, params } = $props();
 
 	let isLoaded = $state(false);
 
@@ -43,37 +43,38 @@
 		solved: false,
 		url: page.url.searchParams.get('origin')
 			? decodeURIComponent(page.url.searchParams.get('origin')!)
-			: ''
+			: '',
 	};
 	let form = $state(Form.createForm(SupportTicketInsertRequestSchema, defaultFormData));
 
 	function setResult(
-		res: SupportTicketGetByIdResponse | SupportTicketInsertResponse | SupportTicketUpdateResponse
+		res: SupportTicketGetByIdResponse | SupportTicketInsertResponse | SupportTicketUpdateResponse,
 	) {
 		form.fields = res.data;
 		isLoaded = true;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		goto(String(res.data.id), {
-			replaceState: true
+			replaceState: true,
 		});
 	}
 
-	async function handleSubmit(e: any) {
+	async function handleSubmit() {
 		let request;
 		if (data.creating) {
 			request = API.request<SupportTicketInsertRequest, SupportTicketInsertResponse>(
 				`/api/v2/support`,
 				{
 					method: 'POST',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		} else {
 			request = API.request<SupportTicketUpdateRequest, SupportTicketUpdateResponse>(
-				`/api/v2/support/${page.params.id}`,
+				`/api/v2/support/${params.id}`,
 				{
 					method: 'PUT',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		}
 
@@ -157,7 +158,7 @@
 	{#if staticResourceData}
 		<div class="mt-8 flex flex-col gap-4">
 			<h2 class="text-lg">{m.support_comments()}:</h2>
-			{#each staticResourceData.data.comments as comment}
+			{#each staticResourceData.data.comments as comment (comment.id)}
 				<Comment {comment} filesToken={staticResourceData.data.filesToken}></Comment>
 			{/each}
 			<NewComment></NewComment>

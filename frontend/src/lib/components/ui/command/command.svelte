@@ -22,7 +22,7 @@
 	data-slot="command"
 	class={cn(
 		'bg-popover text-popover-foreground flex size-full flex-col overflow-hidden rounded-xl! p-1',
-		className
+		className,
 	)}
 	{...restProps}
 />

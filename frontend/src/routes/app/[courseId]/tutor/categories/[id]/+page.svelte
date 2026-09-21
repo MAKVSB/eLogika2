@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { API, ApiError } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
+	import { API } from '$lib/services/api.svelte';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
@@ -14,7 +13,7 @@
 		CategoryUpdateResponse,
 		ChapterListRequest,
 		ChapterListResponse,
-		StepDTO
+		StepDTO,
 	} from '$lib/api_types';
 	import { Button } from '$lib/components/ui/button';
 	import { m } from '$lib/paraglide/messages';
@@ -22,8 +21,9 @@
 	import type { ErrorObject } from '$lib/components/ui/form/types';
 	import { CategoryUpdateRequestSchema } from '$lib/schemas';
 
-	let courseId = $derived<string | null>(page.params.courseId);
-	let { data } = $props();
+	let { data, params } = $props();
+
+	let courseId = $derived<string | null>(params.courseId);
 
 	$effect(() => {
 		if (data.category) {
@@ -40,7 +40,7 @@
 		name: '',
 		steps: [] as StepDTO[],
 		chapterId: 0,
-		version: 0
+		version: 0,
 	};
 
 	let form = $state(Form.createForm(CategoryUpdateRequestSchema, defaultFormData));
@@ -51,7 +51,7 @@
 				chapters = res.items.map((c) => {
 					return {
 						value: c.id,
-						display: c.name
+						display: c.name,
 					};
 				});
 			})
@@ -59,33 +59,34 @@
 	});
 
 	function setResult(
-		res: CategoryGetByIdResponse | CategoryInsertResponse | CategoryUpdateResponse
+		res: CategoryGetByIdResponse | CategoryInsertResponse | CategoryUpdateResponse,
 	) {
 		form.fields = res.data;
 		changeCounter += 1;
 		console.log('Transfering 19');
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		goto(String(res.data.id), {
-			replaceState: true
+			replaceState: true,
 		});
 	}
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request;
 		if (data.creating) {
 			request = API.request<CategoryInsertRequest, CategoryInsertResponse>(
 				`/api/v2/courses/${courseId}/categories`,
 				{
 					method: 'POST',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		} else {
 			request = API.request<CategoryUpdateRequest, CategoryUpdateResponse>(
-				`/api/v2/courses/${courseId}/categories/${page.params.id}`,
+				`/api/v2/courses/${courseId}/categories/${params.id}`,
 				{
 					method: 'PUT',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		}
 
@@ -109,7 +110,7 @@
 			id: 0,
 			name: '',
 			difficulty: 1,
-			deleted: false
+			deleted: false,
 		});
 		changeCounter += 1;
 	}
@@ -156,7 +157,7 @@
 
 				<div class="relative flex flex-col gap-4 rounded-md border p-4">
 					{#key changeCounter}
-						{#each form.fields.steps.filter((ans) => !ans.deleted) as answer, index}
+						{#each form.fields.steps.filter((ans) => !ans.deleted) as answer, index (answer.id + '_' + index)}
 							{@const stepsErrors = (form.errors.steps as ErrorObject) ?? {}}
 							{@const stepErrors = (stepsErrors[String(index)] as ErrorObject) ?? ''}
 

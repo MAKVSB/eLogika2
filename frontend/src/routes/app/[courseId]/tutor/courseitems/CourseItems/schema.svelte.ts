@@ -1,7 +1,7 @@
 import {
 	renderComponent,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import { type CourseItemDTO } from '$lib/api_types';
@@ -23,7 +23,7 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -46,7 +46,7 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 	{
 		accessorKey: 'name',
 		columnName: m.course_item_name(),
-		header: m.course_item_name()
+		header: m.course_item_name(),
 	},
 	{
 		accessorKey: 'type',
@@ -54,7 +54,7 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 		header: m.course_item_type(),
 		cell: ({ row }) => {
 			return m.course_item_type_enum({ value: row.original.type });
-		}
+		},
 	},
 	{
 		accessorKey: 'pointsMin',
@@ -62,7 +62,7 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 		header: m.course_item_points_min_max(),
 		cell: ({ row }) => {
 			return `${row.original.pointsMin}/${row.original.pointsMax}`;
-		}
+		},
 	},
 	{
 		accessorKey: 'mandatory',
@@ -70,9 +70,9 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 		header: m.course_item_mandatory(),
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableCheck, {
-				checked: row.original.mandatory
+				checked: row.original.mandatory,
 			});
-		}
+		},
 	},
 	{
 		accessorKey: 'createdByRole',
@@ -80,7 +80,7 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 		header: m.course_item_createdByRole(),
 		cell: ({ row, column }) => {
 			return m.course_user_role_enum({ value: row.original.createdByRole });
-		}
+		},
 	},
 	{
 		accessorKey: 'managedBy',
@@ -88,7 +88,7 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 		header: m.course_item_managedby(),
 		cell: ({ row, column }) => {
 			return m.course_user_role_enum({ value: row.original.managedBy });
-		}
+		},
 	},
 	{
 		header: m.actions(),
@@ -99,12 +99,12 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 				meta: column.columnDef.meta,
 				type: row.original.type,
 				editable: row.original.isEditable,
-				managable: row.original.isManagable
+				managable: row.original.isManagable,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
@@ -112,5 +112,5 @@ export const tableConfig: TableConfig = $state({
 	paginationMode: DataTableActionMode.DISABLED,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND,
-	columnHidingSave: 'listing_courseitems'
+	columnHidingSave: 'listing_courseitems',
 });

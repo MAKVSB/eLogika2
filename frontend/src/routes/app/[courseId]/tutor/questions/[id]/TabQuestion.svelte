@@ -6,7 +6,7 @@
 
 	let {
 		form = $bindable(),
-		courseId
+		courseId,
 	}: {
 		form: any;
 		courseId: string;

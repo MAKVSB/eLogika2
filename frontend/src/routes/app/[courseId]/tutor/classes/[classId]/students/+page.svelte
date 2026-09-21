@@ -7,20 +7,19 @@
 		ClassUserDTO,
 		ImportClassStudentsRequest,
 		RemoveStudentRequest,
-		RemoveStudentResponse
+		RemoveStudentResponse,
 	} from '$lib/api_types';
-	import { page } from '$app/state';
 	import { Button, buttonVariants } from '$lib/components/ui/button/index.js';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import UserAddDialog from '../UserAddDialog/UserAddDialog.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { invalidate } from '$app/navigation';
 
+	let { data, params } = $props();
+
 	let rowItems: ClassUserDTO[] = $state([]);
 	let rowCount: number = $state(0);
 	let dialogOpen = $state(false);
-
-	let { data } = $props();
 
 	$effect(() => {
 		data.data
@@ -37,13 +36,13 @@
 			...(actionsColumn.meta ?? {}),
 			clickEventHandler: async (id: number) => {
 				await API.request<RemoveStudentRequest, RemoveStudentResponse>(
-					`api/v2/courses/${page.params.courseId}/classes/${page.params.classId}/students`,
+					`api/v2/courses/${params.courseId}/classes/${params.classId}/students`,
 					{
 						method: 'DELETE',
 						body: {
-							userId: id
-						}
-					}
+							userId: id,
+						},
+					},
 				)
 					.then((res) => {
 						rowItems = res.students;
@@ -52,24 +51,24 @@
 					.catch(() => {});
 
 				return true;
-			}
+			},
 		};
 	}
 
 	async function importStudents() {
 		await API.request<ImportClassStudentsRequest, ClassImportStudentsResponse>(
-			`api/v2/courses/${page.params.courseId}/classes/${page.params.classId}/students/import`,
+			`api/v2/courses/${params.courseId}/classes/${params.classId}/students/import`,
 			{
 				method: 'POST',
 				body: {
-					force: true
-				}
-			}
+					force: true,
+				},
+			},
 		)
-			.then((res) => {
+			.then(() => {
 				invalidate((url) => {
 					return url.href.endsWith(
-						`/api/v2/courses/${page.params.courseId}/classes/${page.params.classId}/students`
+						`/api/v2/courses/${params.courseId}/classes/${params.classId}/students`,
 					);
 				});
 			})
@@ -92,7 +91,7 @@
 			{#if dialogOpen}
 				<UserAddDialog
 					defaultRole="STUDENT"
-					endpoint={`api/v2/courses/${page.params.courseId}/classes/${page.params.classId}/students`}
+					endpoint={`api/v2/courses/${params.courseId}/classes/${params.classId}/students`}
 				></UserAddDialog>
 			{/if}
 		</Dialog.Root>

@@ -38,15 +38,15 @@
 								return;
 							}
 						}
-						API.request<any, Blob>(
+						API.request<null, Blob>(
 							`/api/v2/courses/${id}`,
 							{
-								method: 'DELETE'
+								method: 'DELETE',
 							},
-							fetch
+							fetch,
 						)
 							.then(async () => {
-								await API.refreshAccessToken(null);
+								await API.refreshAccessToken();
 								await invalidateAll();
 							})
 							.catch(() => {});
@@ -55,7 +55,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 </script>

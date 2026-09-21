@@ -4,378 +4,378 @@ const rules = [
 	{
 		from: '@forall',
 		to: '∀',
-		description: 'Universal quantifier'
+		description: 'Universal quantifier',
 	},
 	{
 		from: '@exists',
 		to: '∃',
-		description: 'Existential quantifier'
+		description: 'Existential quantifier',
 	},
 	{
 		from: '@notexists',
 		to: '∄',
-		description: 'There does not exist'
+		description: 'There does not exist',
 	},
 	{
 		from: '@not',
 		to: '¬',
-		description: 'Logical NOT'
+		description: 'Logical NOT',
 	},
 	{
 		from: '@and',
 		to: '∧',
-		description: 'Logical AND'
+		description: 'Logical AND',
 	},
 	{
 		from: '@or',
 		to: '∨',
-		description: 'Logical OR'
+		description: 'Logical OR',
 	},
 	{
 		from: '@xor',
 		to: '⊻',
-		description: 'Exclusive OR'
+		description: 'Exclusive OR',
 	},
 	{
 		from: '@implies',
 		to: '→',
-		description: 'Implies'
+		description: 'Implies',
 	},
 	{
 		from: '@iff',
 		to: '↔',
-		description: 'If and only if'
+		description: 'If and only if',
 	},
 	{
 		from: '@true',
 		to: '⊤',
-		description: 'Logical truth'
+		description: 'Logical truth',
 	},
 	{
 		from: '@false',
 		to: '⊥',
-		description: 'Logical falsehood'
+		description: 'Logical falsehood',
 	},
 	{
 		from: '@entails',
 		to: '⊢',
-		description: 'Syntactic entailment'
+		description: 'Syntactic entailment',
 	},
 	{
 		from: '@models',
 		to: '⊨',
-		description: 'Semantic entailment'
+		description: 'Semantic entailment',
 	},
 	{
 		from: '@forces',
 		to: '⊩',
-		description: 'Forcing (set theory)'
+		description: 'Forcing (set theory)',
 	},
 	{
 		from: '@in',
 		to: '∈',
-		description: 'Element of'
+		description: 'Element of',
 	},
 	{
 		from: '@notin',
 		to: '∉',
-		description: 'Not an element of'
+		description: 'Not an element of',
 	},
 	{
 		from: '@ni',
 		to: '∋',
-		description: 'Contains as member'
+		description: 'Contains as member',
 	},
 	{
 		from: '@notni',
 		to: '∌',
-		description: 'Does not contain as member'
+		description: 'Does not contain as member',
 	},
 	{
 		from: '@empty',
 		to: '∅',
-		description: 'Empty set'
+		description: 'Empty set',
 	},
 	{
 		from: '@intersect',
 		to: '∩',
-		description: 'Set intersection'
+		description: 'Set intersection',
 	},
 	{
 		from: '@union',
 		to: '∪',
-		description: 'Set union'
+		description: 'Set union',
 	},
 	{
 		from: '@subset',
 		to: '⊂',
-		description: 'Proper subset'
+		description: 'Proper subset',
 	},
 	{
 		from: '@subseteq',
 		to: '⊆',
-		description: 'Subset or equal'
+		description: 'Subset or equal',
 	},
 	{
 		from: '@notsubset',
 		to: '⊄',
-		description: 'Not a subset'
+		description: 'Not a subset',
 	},
 	{
 		from: '@supset',
 		to: '⊃',
-		description: 'Superset'
+		description: 'Superset',
 	},
 	{
 		from: '@supseteq',
 		to: '⊇',
-		description: 'Superset or equal'
+		description: 'Superset or equal',
 	},
 	{
 		from: '@plus',
 		to: '+',
-		description: 'Addition'
+		description: 'Addition',
 	},
 	{
 		from: '@minus',
 		to: '−',
-		description: 'Subtraction'
+		description: 'Subtraction',
 	},
 	{
 		from: '@times',
 		to: '×',
-		description: 'Multiplication'
+		description: 'Multiplication',
 	},
 	{
 		from: '@divide',
 		to: '÷',
-		description: 'Division'
+		description: 'Division',
 	},
 	{
 		from: '@asterisk',
 		to: '∗',
-		description: 'Asterisk operator'
+		description: 'Asterisk operator',
 	},
 	{
 		from: '@dot',
 		to: '⋅',
-		description: 'Dot operator'
+		description: 'Dot operator',
 	},
 	{
 		from: '@slash',
 		to: '∕',
-		description: 'Division slash'
+		description: 'Division slash',
 	},
 	{
 		from: '@sum',
 		to: '∑',
-		description: 'Summation'
+		description: 'Summation',
 	},
 	{
 		from: '@product',
 		to: '∏',
-		description: 'Product'
+		description: 'Product',
 	},
 	{
 		from: '@sqrt',
 		to: '√',
-		description: 'Square root'
+		description: 'Square root',
 	},
 	{
 		from: '@cuberoot',
 		to: '∛',
-		description: 'Cube root'
+		description: 'Cube root',
 	},
 	{
 		from: '@fourthroot',
 		to: '∜',
-		description: 'Fourth root'
+		description: 'Fourth root',
 	},
 	{
 		from: '@infinity',
 		to: '∞',
-		description: 'Infinity'
+		description: 'Infinity',
 	},
 	{
 		from: '@proportional',
 		to: '∝',
-		description: 'Proportional to'
+		description: 'Proportional to',
 	},
 	{
 		from: '@setminus',
 		to: '∖',
-		description: 'Set difference'
+		description: 'Set difference',
 	},
 	{
 		from: '@neq',
 		to: '≠',
-		description: 'Not equal'
+		description: 'Not equal',
 	},
 	{
 		from: '@eq',
 		to: '=',
-		description: 'Equal'
+		description: 'Equal',
 	},
 	{
 		from: '@sim',
 		to: '∼',
-		description: 'Similar'
+		description: 'Similar',
 	},
 	{
 		from: '@equiv',
 		to: '≡',
-		description: 'Equivalent'
+		description: 'Equivalent',
 	},
 	{
 		from: '@congruent',
 		to: '≅',
-		description: 'Congruent'
+		description: 'Congruent',
 	},
 	{
 		from: '@xor',
 		to: '⊕',
-		description: 'Exclusive OR'
+		description: 'Exclusive OR',
 	},
 	{
 		from: '@oplux',
 		to: '⊕',
-		description: 'Direct sum'
+		description: 'Direct sum',
 	},
 	{
 		from: '@partial',
 		to: '∂',
-		description: 'Partial derivative'
+		description: 'Partial derivative',
 	},
 	{
 		from: '@nabla',
 		to: '∇',
-		description: 'Nabla operator (gradient)'
+		description: 'Nabla operator (gradient)',
 	},
 	{
 		from: '@integral',
 		to: '∫',
-		description: 'Integral'
+		description: 'Integral',
 	},
 	{
 		from: '@doubleintegral',
 		to: '∬',
-		description: 'Double integral'
+		description: 'Double integral',
 	},
 	{
 		from: '@tripleintegral',
 		to: '∭',
-		description: 'Triple integral'
+		description: 'Triple integral',
 	},
 	{
 		from: '@contourintegral',
 		to: '∮',
-		description: 'Contour integral'
+		description: 'Contour integral',
 	},
 	{
 		from: '@surfaceintegral',
 		to: '∯',
-		description: 'Surface integral'
+		description: 'Surface integral',
 	},
 	{
 		from: '@volumeintegral',
 		to: '∰',
-		description: 'Volume integral'
+		description: 'Volume integral',
 	},
 	{
 		from: '@equal',
 		to: '=',
-		description: 'Equal to'
+		description: 'Equal to',
 	},
 	{
 		from: '@approx',
 		to: '≈',
-		description: 'Approximately equal to'
+		description: 'Approximately equal to',
 	},
 	{
 		from: '@leq',
 		to: '≤',
-		description: 'Less than or equal to'
+		description: 'Less than or equal to',
 	},
 	{
 		from: '@geq',
 		to: '≥',
-		description: 'Greater than or equal to'
+		description: 'Greater than or equal to',
 	},
 	{
 		from: '@lt',
 		to: '<',
-		description: 'Less than'
+		description: 'Less than',
 	},
 	{
 		from: '@gt',
 		to: '>',
-		description: 'Greater than'
+		description: 'Greater than',
 	},
 	{
 		from: '@angle',
 		to: '∠',
-		description: 'Angle'
+		description: 'Angle',
 	},
 	{
 		from: '@therefore',
 		to: '∴',
-		description: 'Therefore'
+		description: 'Therefore',
 	},
 	{
 		from: '@because',
 		to: '∵',
-		description: 'Because'
+		description: 'Because',
 	},
 	{
 		from: '@parallel',
 		to: '∥',
-		description: 'Parallel to'
+		description: 'Parallel to',
 	},
 	{
 		from: '@otimes',
 		to: '⊗',
-		description: 'Tensor product'
+		description: 'Tensor product',
 	},
 	{
 		from: '@boxplus',
 		to: '⊞',
-		description: 'Box plus'
+		description: 'Box plus',
 	},
 	{
 		from: '@boxminus',
 		to: '⊟',
-		description: 'Box minus'
+		description: 'Box minus',
 	},
 	{
 		from: '@boxtimes',
 		to: '⊠',
-		description: 'Box times'
+		description: 'Box times',
 	},
 	{
 		from: '@boxdot',
 		to: '⊡',
-		description: 'Box dot'
+		description: 'Box dot',
 	},
 	{
 		from: '@circledcirc',
 		to: '⊚',
-		description: 'Circled circle'
+		description: 'Circled circle',
 	},
 	{
 		from: '@circledast',
 		to: '⊛',
-		description: 'Circled asterisk'
+		description: 'Circled asterisk',
 	},
 	{
 		from: '@circleeq',
 		to: '⊜',
-		description: 'Circle equals'
+		description: 'Circle equals',
 	},
 	{
 		from: '@circleddash',
 		to: '⊝',
-		description: 'Circled dash'
-	}
+		description: 'Circled dash',
+	},
 ];
 
 function escapeRegExp(str: string) {
@@ -393,13 +393,13 @@ export const MathReplacer = Extension.create({
 			inputrules.push(
 				textInputRule({
 					find: new RegExp(`${escapeRegExp(rule.from)}\\s?$`),
-					replace: rule.to
-				})
+					replace: rule.to,
+				}),
 			);
 		}
 
 		return inputrules;
-	}
+	},
 });
 
 export default MathReplacer;

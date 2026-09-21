@@ -13,7 +13,7 @@ export const CustomInlineMath = InlineMath.extend({
 					const end = range.to;
 
 					tr.replaceWith(start, end, this.type.create({ latex }));
-				}
+				},
 			}),
 			new InputRule({
 				find: /(?<!\$)\$([^$\n]+)\$(?!\$)$/,
@@ -24,8 +24,8 @@ export const CustomInlineMath = InlineMath.extend({
 					const end = range.to;
 
 					tr.replaceWith(start, end, this.type.create({ latex }));
-				}
-			})
+				},
+			}),
 		];
 	},
 
@@ -40,7 +40,7 @@ export const CustomInlineMath = InlineMath.extend({
 					const end = range.to;
 
 					tr.replaceWith(start, end, this.type.create({ latex }));
-				}
+				},
 			}),
 			new PasteRule({
 				find: /(?<!\$)\$([^$\n]+)\$(?!\$)/g,
@@ -51,14 +51,14 @@ export const CustomInlineMath = InlineMath.extend({
 					const end = range.to;
 
 					tr.replaceWith(start, end, this.type.create({ latex }));
-				}
-			})
+				},
+			}),
 		];
 	},
 
 	renderText({ node }) {
 		return `$${node.attrs.latex}$`;
-	}
+	},
 });
 
 export default CustomInlineMath;

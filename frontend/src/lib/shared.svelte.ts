@@ -2,7 +2,7 @@ import {
 	CourseUserRoleEnum,
 	UserTypeEnum,
 	type LoggedUserCourseDTO2,
-	type LoggedUserDTO
+	type LoggedUserDTO,
 } from './api_types';
 import { jwtDecode } from 'jwt-decode';
 import { API } from '$lib/services/api.svelte';
@@ -117,8 +117,8 @@ class GlobalState {
 		if (this.activeCourse) {
 			goto(
 				resolve('/app/[courseId]', {
-					courseId: String(this.activeCourse.id)
-				})
+					courseId: String(this.activeCourse.id),
+				}),
 			);
 		} else {
 			goto(resolve('/app/'));

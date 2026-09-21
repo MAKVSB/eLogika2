@@ -18,11 +18,11 @@
 	const defaultFormData: AuthRequest = {
 		provider: IdentityProviderEnum.INT,
 		email: '',
-		password: ''
+		password: '',
 	};
 	let form = $state(Form.createForm(AuthRequestSchema, defaultFormData));
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		return API.login(form.fields)
 			.then((res) => {
 				if (res) {
@@ -41,8 +41,8 @@
 		await API.request<AuthRequest, AuthResponse>(`/api/v2/auth/login`, {
 			method: 'POST',
 			body: {
-				provider
-			}
+				provider,
+			},
 		})
 			.then((res) => {
 				if (res.redirectUrl) {
@@ -65,7 +65,7 @@
 
 <div class="flex h-screen w-full flex-col justify-center gap-4 px-4">
 	{#await getMaintenances() then maintenanceRecords}
-		{#each maintenanceRecords as maintenanceRecord}
+		{#each maintenanceRecords as maintenanceRecord, i (i)}
 			{#if new Date(maintenanceRecord.schedule.showStart).getTime() < new Date().getTime() && new Date(maintenanceRecord.schedule.end).getTime() > new Date().getTime()}
 				<Card.Root
 					class="mx-auto w-full max-w-md {maintenanceRecord.critical

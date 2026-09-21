@@ -2,7 +2,7 @@
 	export enum DataTableActionMode {
 		BACKEND,
 		FRONTEND,
-		DISABLED
+		DISABLED,
 	}
 </script>
 
@@ -22,14 +22,14 @@
 		type TableOptions,
 		type VisibilityState,
 		getExpandedRowModel,
-		type ExpandedState
+		type ExpandedState,
 	} from '@tanstack/table-core';
 	import {
 		createSvelteTable,
 		DataTable,
 		FlexRender,
 		type ColDef,
-		type ExpandableRowConfig
+		type ExpandableRowConfig,
 	} from '$lib/components/ui/data-table/index.js';
 	import * as Table from '$lib/components/ui/table/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -37,7 +37,7 @@
 		type Filter,
 		type FilterSelect,
 		FilterTypeEnum,
-		type InlineFilterSelect
+		type InlineFilterSelect,
 	} from './filter';
 	import { m } from '$lib/paraglide/messages';
 	import { page } from '$app/state';
@@ -63,7 +63,7 @@
 		selectionChange?: (
 			rowSelection: RowSelectionState,
 			all: boolean,
-			rowsCopy: Map<string, TData>
+			rowsCopy: Map<string, TData>,
 		) => void;
 		initialState?: InitialTableState;
 		paginationMode?: DataTableActionMode;
@@ -89,12 +89,12 @@
 		columnHiding = true,
 		columnHidingSave,
 		searchParam,
-		replaceState = false
+		replaceState = false,
 	}: DataTableProps<TData, TValue> = $props();
 
 	let paginationState = $state<PaginationState>({
 		pageIndex: 0,
-		pageSize: 30
+		pageSize: 30,
 	});
 	let rowSelectionState = $state<RowSelectionState>({});
 	let selectedRowsCopies = $state(new Map<string, any>());
@@ -159,7 +159,7 @@
 			if (encodedParams) {
 				initialState = {
 					...initialState,
-					...decodeBase64UrlToJson(encodedParams)
+					...decodeBase64UrlToJson(encodedParams),
 				};
 			}
 		}
@@ -174,7 +174,7 @@
 			if (initialState.pagination) {
 				paginationState = {
 					...paginationState,
-					...initialState.pagination
+					...initialState.pagination,
 				};
 			}
 			if (initialState.columnVisibility) {
@@ -229,8 +229,8 @@
 				},
 				get expanded() {
 					return expandedState;
-				}
-			}
+				},
+			},
 		};
 
 		for (const column of columns) {
@@ -567,7 +567,7 @@
 						<p class="w-full">
 							{m.page_number({
 								current: table.getState().pagination.pageIndex + 1,
-								total: Math.ceil(rc / paginationState.pageSize)
+								total: Math.ceil(rc / paginationState.pageSize),
 							})}
 						</p>
 					{/if}

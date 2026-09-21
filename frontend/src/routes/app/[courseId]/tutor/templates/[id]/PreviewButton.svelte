@@ -5,10 +5,10 @@
 	import { type TemplatePreviewRequest, type TemplatePreviewResponse } from '$lib/api_types';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import * as Form from '$lib/components/ui/form';
 	import { watch } from 'runed';
-	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 
 	type ExtendedSegment = TemplatePreviewResponse['blocks'][number]['segments'][number] & {
 		failEnough?: boolean;
@@ -25,7 +25,7 @@
 
 	let {
 		courseId,
-		form
+		form,
 	}: {
 		courseId: string;
 		form: any;
@@ -65,8 +65,8 @@
 					`/api/v2/courses/${courseId}/templates/preview`,
 					{
 						method: 'POST',
-						body: form.fields
-					}
+						body: form.fields,
+					},
 				).then((res) => {
 					data = res;
 					loading = false;
@@ -88,13 +88,13 @@
 					error=""
 				></Form.TextInput>
 
-				{#each data.blocks as block, b_i}
+				{#each data.blocks as block, b_i (b_i)}
 					<h2 class="text-2xl {block.failEnough ? 'text-red-500' : ''}">
 						{m.template_preview_block()}
 						{b_i + 1}:
 					</h2>
 					<div class="pl-4">
-						{#each block.segments as segment, s_i}
+						{#each block.segments as segment, s_i (s_i)}
 							<div class={segment.failEnough ? 'text-red-500' : ''}>
 								<h3 class="text-xl">{m.template_preview_segment()} {s_i + 1}:</h3>
 								<div class="pl-4">
@@ -107,9 +107,15 @@
 										{segment.questionPool.length}
 									</p>
 									<ul class="gap-4 pl-4">
-										{#each segment.questionPool as qp}
+										{#each segment.questionPool as qp (qp.id)}
 											<li>
-												<a target="_blank" href="{base}/app/1/tutor/questions/{qp.id}">
+												<a
+													target="_blank"
+													href={resolve('/app/[courseId]/tutor/questions/[id]', {
+														courseId: String(page.params.courseId),
+														id: String(qp.id),
+													})}
+												>
 													({qp.id}) {qp.title}
 												</a>
 											</li>

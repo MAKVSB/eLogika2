@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { API, ApiError } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
+	import { API } from '$lib/services/api.svelte';
 	import {
 		StudyFormEnum,
 		type ClassDTO,
@@ -12,7 +10,7 @@
 		type ClassUpdateRequest,
 		type ClassInsertResponse,
 		type ClassUpdateResponse,
-		type ClassGetByIdResponse
+		type ClassGetByIdResponse,
 	} from '$lib/api_types';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
@@ -26,11 +24,9 @@
 	import UserAddDialog from './UserAddDialog/UserAddDialog.svelte';
 	import { buttonVariants } from '$lib/components/ui/button';
 
-	let courseId = $derived<string>(page.params.courseId);
-	let itemId = $derived<string>(page.params.itemId);
-	let dialogOpen = $state(false);
+	let { data, params } = $props();
 
-	let { data } = $props();
+	let dialogOpen = $state(false);
 	$effect(() => {
 		if (data.courseItem) {
 			data.courseItem.then((data) => setResult(data)).catch(() => {});
@@ -53,36 +49,37 @@
 		studentLimit: 0,
 		tutors: [],
 		importOptions: {
-			code: ''
-		}
+			code: '',
+		},
 	};
 	let form = $state(Form.createForm(ClassUpdateRequestSchema, defaultFormData));
 
 	function setResult(res: ClassGetByIdResponse | ClassInsertResponse | ClassUpdateResponse) {
 		form.fields = res.data;
 		console.log('Transfering 22');
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		goto(String(res.data.id), {
-			replaceState: true
+			replaceState: true,
 		});
 	}
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request;
 		if (data.creating) {
 			request = API.request<ClassInsertRequest, ClassInsertResponse>(
-				`/api/v2/courses/${page.params.courseId}/classes`,
+				`/api/v2/courses/${params.courseId}/classes`,
 				{
 					method: 'POST',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		} else {
 			request = API.request<ClassUpdateRequest, ClassUpdateResponse>(
-				`/api/v2/courses/${page.params.courseId}/classes/${page.params.classId}`,
+				`/api/v2/courses/${params.courseId}/classes/${params.classId}`,
 				{
 					method: 'PUT',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		}
 		return request.then((res) => {
@@ -209,7 +206,7 @@
 							{#if dialogOpen}
 								<UserAddDialog
 									defaultRole="TUTOR"
-									endpoint={`api/v2/courses/${page.params.courseId}/classes/${page.params.classId}/tutors`}
+									endpoint={`api/v2/courses/${params.courseId}/classes/${params.classId}/tutors`}
 								></UserAddDialog>
 							{/if}
 						</Dialog.Root>

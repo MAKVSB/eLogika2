@@ -14,10 +14,9 @@
 		type TestInstanceQuestionDTO,
 		type TestInstanceSaveRequest,
 		type TestInstanceSaveResponse,
-		type TestInstanceStartResponse
+		type TestInstanceStartResponse,
 	} from '$lib/api_types';
 	import { API } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
 	import ExamLogger from './ExamLogger';
 	import Loader from '$lib/components/ui/loader/loader.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -32,6 +31,8 @@
 	import { dev } from '$app/environment';
 	import GlobalState from '$lib/shared.svelte';
 
+	let { params } = $props();
+
 	let instanceData: TestInstanceDTO | undefined = $state();
 	let instanceDataLoading: boolean = $state(true);
 
@@ -40,15 +41,15 @@
 	let isSessionValid = $derived(instanceData?.sessionToken != '');
 
 	let logger: ExamLogger = new ExamLogger({
-		instanceId: page.params.instanceId,
+		instanceId: params.instanceId,
 		includeDebugWidget: dev,
-		endpoint: import.meta.env.VITE_API_URL + `/api/v2/tests/${page.params.instanceId}/telemetry`,
-		testedUserId: GlobalState.loggedUser!.id
+		endpoint: import.meta.env.VITE_API_URL + `/api/v2/tests/${params.instanceId}/telemetry`,
+		testedUserId: GlobalState.loggedUser!.id,
 	});
 
 	async function LoadTestInstance() {
 		instanceDataLoading = true;
-		API.request<null, TestInstanceGetResponse>(`/api/v2/tests/${page.params.instanceId}`)
+		API.request<null, TestInstanceGetResponse>(`/api/v2/tests/${params.instanceId}`)
 			.then(async (res) => {
 				if (
 					res.instanceData.state == TestInstanceStateEnum.ACTIVE ||
@@ -122,12 +123,9 @@
 
 	const startTest = async () => {
 		logger.record(TestInstanceEventTypeEnum.TESTSTART);
-		await API.request<null, TestInstanceStartResponse>(
-			`/api/v2/tests/${page.params.instanceId}/start`,
-			{
-				method: 'PUT'
-			}
-		)
+		await API.request<null, TestInstanceStartResponse>(`/api/v2/tests/${params.instanceId}/start`, {
+			method: 'PUT',
+		})
 			.then(() => LoadTestInstance())
 			.catch(() => {});
 	};
@@ -154,7 +152,7 @@
 
 	const saveAnswers = async (instanceQuestionData: TestInstanceQuestionDTO) => {
 		const res = await API.request<TestInstanceSaveRequest, TestInstanceSaveResponse>(
-			`/api/v2/tests/${page.params.instanceId}/save`,
+			`/api/v2/tests/${params.instanceId}/save`,
 			{
 				method: 'PUT',
 				body: {
@@ -162,13 +160,13 @@
 					answers: instanceQuestionData.answers.map((a: TestInstanceQuestionAnswerDTO) => {
 						return {
 							id: a.id,
-							selected: a.selected
+							selected: a.selected,
 						};
 					}),
 					textAnswer: instanceQuestionData.textAnswer,
-					sessionToken: instanceData?.sessionToken ?? ''
-				}
-			}
+					sessionToken: instanceData?.sessionToken ?? '',
+				},
+			},
 		);
 		if (res.invalidSession) {
 			if (instanceData) {
@@ -180,7 +178,7 @@
 	async function finishTest() {
 		if (instanceData && instanceData.questions) {
 			await API.request<TestInstanceFinishRequest, TestInstanceFinishResponse>(
-				`/api/v2/tests/${page.params.instanceId}/finish`,
+				`/api/v2/tests/${params.instanceId}/finish`,
 				{
 					method: 'PUT',
 					body: {
@@ -191,13 +189,13 @@
 								answers: q.answers.map((a) => {
 									return {
 										id: a.id,
-										selected: a.selected
+										selected: a.selected,
 									};
-								})
+								}),
 							};
-						})
-					}
-				}
+						}),
+					},
+				},
 			)
 				.then(() => {
 					logger.event_stop();
@@ -242,7 +240,7 @@
 			questionIndex = newQuestionIndex % instanceData.questions.length;
 			logger.record(TestInstanceEventTypeEnum.QUESTIONSWITCHED, {
 				questionId: instanceData.questions[questionIndex].id,
-				questionOrder: questionIndex
+				questionOrder: questionIndex,
 			});
 		}
 
@@ -386,7 +384,7 @@
 																					questionOrder: selectedQuestion.order,
 																					answerOrder: answer.order,
 																					answerId: answer.id,
-																					boolvalue: answer.selected
+																					boolvalue: answer.selected,
 																				});
 																			}, 0);
 																		}}
@@ -412,7 +410,7 @@
 														onblur={() => {
 															logger.record(TestInstanceEventTypeEnum.ANSWERCHANGED, {
 																type: selectedQuestion.questionFormat,
-																textvalue: selectedQuestion.textAnswer
+																textvalue: selectedQuestion.textAnswer,
 															});
 														}}
 														courseId="0"

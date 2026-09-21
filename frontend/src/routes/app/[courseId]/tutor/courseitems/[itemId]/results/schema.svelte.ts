@@ -2,7 +2,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import type { CourseItemResultsDTO } from '$lib/api_types';
 import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
@@ -19,8 +19,8 @@ export const searchParam = 'search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const columns: ColDef<CourseItemResultsDTO>[] = $state([
@@ -45,17 +45,17 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 							);
 						},
 						enableHiding: false,
-						size: 0
+						size: 0,
 					},
 					{
 						accessorKey: 'courseItemName',
 						columnName: m.courseitem(),
-						header: m.courseitem()
+						header: m.courseitem(),
 					},
 					{
 						accessorKey: 'termName',
 						columnName: m.term_name(),
-						header: m.term_name()
+						header: m.term_name(),
 					},
 					{
 						accessorKey: 'startedAt',
@@ -63,8 +63,8 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 						header: m.test_instance_time(),
 						cell: ({ row }) =>
 							renderComponent(DataTableDate, {
-								dateTime: row.original.startedAt
-							})
+								dateTime: row.original.startedAt,
+							}),
 					},
 					{
 						accessorKey: 'points',
@@ -76,7 +76,7 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 							} else {
 								return row.original.points + '*';
 							}
-						}
+						},
 					},
 					// {
 					// 	accessorKey: 'passed',
@@ -92,7 +92,7 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 						header: m.result_selected(),
 						cell: ({ row }) => {
 							return m.yes_no({ value: String(row.original.selected) });
-						}
+						},
 					},
 					{
 						header: m.actions(),
@@ -105,28 +105,28 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 								testId: row.original.testId,
 								selected: row.original.selected,
 								resultId: row.original.id,
-								meta: column.columnDef.meta
+								meta: column.columnDef.meta,
 							});
 						},
 						enableHiding: false,
-						id: 'actions'
-					}
+						id: 'actions',
+					},
 				],
 				filters: [],
 				initialState: {},
 				paginationMode: DataTableActionMode.DISABLED,
 				sortingMode: DataTableActionMode.DISABLED,
 				filterMode: DataTableActionMode.DISABLED,
-				columnHiding: false
-			}
+				columnHiding: false,
+			},
 		},
 		cell: ({ row, table }) =>
 			renderComponent(DataTableExpandableToggle, {
 				row,
-				index: String(table.getRowModel().rows.findIndex((r) => r.id === row.id) + 1)
+				index: String(table.getRowModel().rows.findIndex((r) => r.id === row.id) + 1),
 			}),
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	{
 		accessorKey: 'username',
@@ -135,11 +135,11 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.user_username(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'familyName',
@@ -148,14 +148,14 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.user_full_name(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		cell: ({ row }) => {
 			return displayUserName(row.original, true);
 		},
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'points',
@@ -164,8 +164,8 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.points_real(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
-			})
+				onclick: column.getToggleSortingHandler(),
+			}),
 	},
 	{
 		accessorKey: 'solved',
@@ -173,8 +173,8 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 		header: m.course_item_passed(),
 		cell: ({ row }) => {
 			return m.yes_no({ value: String(row.original.passed) });
-		}
-	}
+		},
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
@@ -184,5 +184,5 @@ export const tableConfig: TableConfig = $state({
 	paginationMode: DataTableActionMode.DISABLED,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND,
-	columnHidingSave: 'listing_results'
+	columnHidingSave: 'listing_results',
 });

@@ -28,7 +28,7 @@ type Listener = [
 	EventTarget,
 	string,
 	EventListenerOrEventListenerObject,
-	boolean | AddEventListenerOptions | undefined
+	boolean | AddEventListenerOptions | undefined,
 ];
 
 export default class ExamLogger {
@@ -55,9 +55,9 @@ export default class ExamLogger {
 				eventBatchSize: 50,
 				rrwebBatchSize: 200,
 				includeDebugWidget: false,
-				pageToken: ''
+				pageToken: '',
 			},
-			options
+			options,
 		);
 		this.installListeners();
 		this.flushTimer = setInterval(() => this.maybeFlush(), this.config.sendIntervalMs);
@@ -89,13 +89,13 @@ export default class ExamLogger {
 			maskAllInputs: false,
 			maskInputOptions: {
 				password: true,
-				email: false
+				email: false,
 			},
 			inlineStylesheet: false,
 			slimDOMOptions: {
 				comment: true,
-				script: true
-			}
+				script: true,
+			},
 		});
 	}
 
@@ -123,16 +123,16 @@ export default class ExamLogger {
 	public record(
 		eventType: TestInstanceEventTypeEnum,
 		eventData: Record<string, any> = {},
-		flush?: boolean
+		flush?: boolean,
 	) {
 		if (this.rrweb_running) {
 			this.rrweb_buffer.push({
 				type: 5,
 				data: {
 					tag: eventType,
-					payload: eventData
+					payload: eventData,
 				},
-				timestamp: Date.now()
+				timestamp: Date.now(),
 			});
 		}
 		if (this.event_running) {
@@ -140,7 +140,7 @@ export default class ExamLogger {
 				occuredAt: new Date().toISOString(),
 				eventType,
 				eventData,
-				pageToken: this.config.pageToken
+				pageToken: this.config.pageToken,
 			});
 		}
 		if (flush) {
@@ -166,7 +166,7 @@ export default class ExamLogger {
 			this.rrweb_buffer = [];
 
 			const compressedBlob = await new Response(
-				new Blob([JSON.stringify(batch)]).stream().pipeThrough(new CompressionStream('gzip'))
+				new Blob([JSON.stringify(batch)]).stream().pipeThrough(new CompressionStream('gzip')),
 			).blob();
 			this.rrweb_saveBatch(compressedBlob);
 		}
@@ -199,7 +199,7 @@ export default class ExamLogger {
 				status: 'sending',
 				timestamp: Date.now(),
 				pageToken: this.config.pageToken,
-				userId: this.config.testedUserId
+				userId: this.config.testedUserId,
 			})) as number;
 
 			const formData = new FormData();
@@ -211,8 +211,8 @@ export default class ExamLogger {
 				import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/rrweb`,
 				{
 					method: 'POST',
-					body: formData
-				}
+					body: formData,
+				},
 			);
 
 			if (response && response.success) {
@@ -225,7 +225,7 @@ export default class ExamLogger {
 
 			if (typeof logId! !== 'undefined') {
 				await db.rrweb.update(logId, {
-					status: 'failed'
+					status: 'failed',
 				});
 			}
 		}
@@ -243,9 +243,9 @@ export default class ExamLogger {
 				method: 'POST',
 				body: {
 					events: JSON.parse(payload),
-					pageToken: this.config.pageToken
-				}
-			}
+					pageToken: this.config.pageToken,
+				},
+			},
 		);
 
 		try {
@@ -254,7 +254,7 @@ export default class ExamLogger {
 				status: 'sending',
 				timestamp: timeStamp,
 				pageToken: this.config.pageToken,
-				userId: this.config.testedUserId
+				userId: this.config.testedUserId,
 			})) as number;
 
 			if (response && response.success) {
@@ -267,7 +267,7 @@ export default class ExamLogger {
 
 			if (typeof logId! !== 'undefined') {
 				await db.eventlog.update(logId, {
-					status: 'failed'
+					status: 'failed',
 				});
 			}
 		}
@@ -297,8 +297,8 @@ export default class ExamLogger {
 						import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/rrweb`,
 						{
 							method: 'POST',
-							body: formData
-						}
+							body: formData,
+						},
 					);
 
 					if (response && response.success) {
@@ -349,9 +349,9 @@ export default class ExamLogger {
 							method: 'POST',
 							body: {
 								events: JSON.parse(log.data),
-								pageToken: this.config.pageToken
-							}
-						}
+								pageToken: this.config.pageToken,
+							},
+						},
 					);
 
 					if (response && response.success) {
@@ -405,7 +405,7 @@ export default class ExamLogger {
 			target: EventTarget,
 			type: string,
 			fn: EventListenerOrEventListenerObject,
-			opts?: boolean | AddEventListenerOptions
+			opts?: boolean | AddEventListenerOptions,
 		) => {
 			target.addEventListener(type, fn, opts);
 			this.listeners.push([target, type, fn, opts]);
@@ -423,7 +423,7 @@ export default class ExamLogger {
 					if (!cb) {
 						this.record(TestInstanceEventTypeEnum.CLIPBOARD, {
 							type: e.type,
-							isTipTap: isTipTap
+							isTipTap: isTipTap,
 						});
 						return;
 					}
@@ -453,11 +453,11 @@ export default class ExamLogger {
 					this.record(TestInstanceEventTypeEnum.CLIPBOARD, {
 						type: e.type,
 						isTipTap: isTipTap,
-						content: capturedHtml || capturedText || ''
+						content: capturedHtml || capturedText || '',
 					});
 					return;
 				},
-				true
+				true,
 			);
 		});
 		on(
@@ -466,7 +466,7 @@ export default class ExamLogger {
 			() => {
 				this.record(TestInstanceEventTypeEnum.CONTEXTMENU, {});
 			},
-			true
+			true,
 		);
 		on(
 			document,
@@ -487,10 +487,10 @@ export default class ExamLogger {
 				this.record(TestInstanceEventTypeEnum.DRAGSTART, {
 					type: e.type,
 					isTipTap: isTipTap,
-					content: content
+					content: content,
 				});
 			},
-			true
+			true,
 		);
 		on(
 			document,
@@ -506,10 +506,10 @@ export default class ExamLogger {
 				this.record(TestInstanceEventTypeEnum.DROP, {
 					type: e.type,
 					isTipTap: isTipTap,
-					content: content
+					content: content,
 				});
 			},
-			true
+			true,
 		);
 
 		on(window, 'beforeprint', () => this.record(TestInstanceEventTypeEnum.PRINT, {}));
@@ -524,8 +524,8 @@ export default class ExamLogger {
 		on(window, 'focus', () => this.record(TestInstanceEventTypeEnum.FOCUS, {}));
 		on(document, 'fullscreenchange', () =>
 			this.record(TestInstanceEventTypeEnum.FULLSCREEN, {
-				isFullscreen: !!document.fullscreenElement
-			})
+				isFullscreen: !!document.fullscreenElement,
+			}),
 		);
 		let resizeTimer: any = null;
 		on(window, 'resize', () => {
@@ -536,9 +536,9 @@ export default class ExamLogger {
 						iw: window.innerWidth,
 						ih: window.innerHeight,
 						ow: window.outerWidth,
-						oh: window.outerHeight
+						oh: window.outerHeight,
 					}),
-				150
+				150,
 			);
 		});
 
@@ -553,21 +553,21 @@ export default class ExamLogger {
 		});
 
 		on(window, 'online', () =>
-			this.record(TestInstanceEventTypeEnum.NETWORK, { status: 'online' })
+			this.record(TestInstanceEventTypeEnum.NETWORK, { status: 'online' }),
 		);
 		on(window, 'offline', () =>
-			this.record(TestInstanceEventTypeEnum.NETWORK, { status: 'offline' })
+			this.record(TestInstanceEventTypeEnum.NETWORK, { status: 'offline' }),
 		);
 
 		on(document, 'compositionstart', () =>
 			this.record(TestInstanceEventTypeEnum.COMPOSITION, {
-				status: 'start'
-			})
+				status: 'start',
+			}),
 		);
 		on(document, 'compositionend', () =>
 			this.record(TestInstanceEventTypeEnum.COMPOSITION, {
-				status: 'end'
-			})
+				status: 'end',
+			}),
 		);
 
 		const watched = new Set([
@@ -586,7 +586,7 @@ export default class ExamLogger {
 			'w',
 			'r',
 			'z',
-			'y'
+			'y',
 		]);
 		on(
 			document,
@@ -601,12 +601,12 @@ export default class ExamLogger {
 						ctrl: e.ctrlKey,
 						meta: e.metaKey,
 						alt: e.altKey,
-						shift: e.shiftKey
+						shift: e.shiftKey,
 					});
 				}
 				if (key === 'printscreen') this.record(TestInstanceEventTypeEnum.PRINTSCREEN, {});
 			},
-			true
+			true,
 		);
 	}
 	private removeListeners() {

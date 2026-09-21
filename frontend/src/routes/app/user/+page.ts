@@ -5,6 +5,6 @@ export async function load({ fetch, params }) {
 	const data = API.request<null, UserGetByIdResponse>(`/api/v2/users/self`, {}, fetch);
 
 	return {
-		userData: data
+		userData: data,
 	};
 }

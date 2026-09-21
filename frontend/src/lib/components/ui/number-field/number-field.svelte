@@ -9,18 +9,18 @@
 		min,
 		max,
 		rampSettings = { startDelay: 400, rampUpTime: 0, minFrequency: 35, maxFrequency: 35 },
-		children
+		children,
 	}: NumberFieldRootProps = $props();
 
 	useNumberField({
 		value: box.with(
 			() => value,
-			(v) => (value = v)
+			(v) => (value = v),
 		),
 		step: box.with(() => step),
 		min: box.with(() => min),
 		max: box.with(() => max),
-		rampSettings: box.with(() => rampSettings)
+		rampSettings: box.with(() => rampSettings),
 	});
 </script>
 

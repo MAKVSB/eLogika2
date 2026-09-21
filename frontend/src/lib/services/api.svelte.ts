@@ -44,10 +44,10 @@ class Api {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
-					'X-URL': window.location.href
+					'X-URL': window.location.href,
 				},
 				body: JSON.stringify(formData),
-				credentials: 'include'
+				credentials: 'include',
 			});
 			if (!res.ok) throw new Error('Failed to login');
 			const data = await res.json();
@@ -79,7 +79,7 @@ class Api {
 			if (hasNativeSupport && Notification.permission == 'granted') {
 				// Unregister worker
 				const registration = await navigator.serviceWorker.getRegistration(
-					'/new/firebase-messaging-sw.js'
+					'/new/firebase-messaging-sw.js',
 				);
 				if (registration) {
 					await registration.unregister();
@@ -89,10 +89,10 @@ class Api {
 				onUnregistered(messaging, async (token) => {
 					await this.request<PushTokenDeleteRequest, null>('/api/v2/auth/pushtoken', {
 						body: {
-							token: token
+							token: token,
 						},
 						method: 'DELETE',
-						credentials: 'include'
+						credentials: 'include',
 					});
 				});
 				unregister(messaging);
@@ -103,7 +103,7 @@ class Api {
 
 		await API.request<null, LogoutResponse>(url, {
 			method: 'POST',
-			credentials: 'include'
+			credentials: 'include',
 		});
 		GlobalState.accessToken = null;
 		GlobalState.loggedUser = null;
@@ -135,10 +135,12 @@ class Api {
 				headers: {
 					'Content-Type': 'application/json',
 					'X-URL': window.location.href,
-					...(GlobalState.accessToken ? { Authorization: `Bearer ${GlobalState.accessToken}` } : {})
+					...(GlobalState.accessToken
+						? { Authorization: `Bearer ${GlobalState.accessToken}` }
+						: {}),
 				},
 				body: JSON.stringify({}),
-				credentials: 'include'
+				credentials: 'include',
 			});
 			if (!res.ok) throw new Error('Failed to refresh token');
 			const data = await res.json();
@@ -156,7 +158,7 @@ class Api {
 		url: string,
 		options: RequestOptions<T> = {},
 		fetchFunc?: typeof fetch,
-		download?: boolean
+		download?: boolean,
 	): Promise<U> {
 		let f = fetch;
 		if (fetchFunc) {
@@ -173,7 +175,7 @@ class Api {
 				...(GlobalState.accessToken ? { Authorization: `Bearer ${GlobalState.accessToken}` } : {}),
 				...(options.headers || {}),
 				'X-URL': window.location.href,
-				'X-AS-ROLE': (GlobalState.activeRole ?? 'STUDENT') as unknown as string
+				'X-AS-ROLE': (GlobalState.activeRole ?? 'STUDENT') as unknown as string,
 			},
 			body:
 				options.body instanceof FormData
@@ -182,7 +184,7 @@ class Api {
 						? JSON.stringify(options.body)
 						: undefined,
 			...(options.credentials ? { credentials: options.credentials } : {}),
-			keepalive: options.keepalive
+			keepalive: options.keepalive,
 		};
 
 		const res = await f(fetchUrl, config);
@@ -198,7 +200,7 @@ class Api {
 			const errResBody = await res.json();
 			if ('message' in errResBody) {
 				toast.error(errResBody.message, {
-					description: errResBody.details
+					description: errResBody.details,
 				});
 				throw new ApiError(`API error`, errResBody);
 			} else {
@@ -255,12 +257,14 @@ class Api {
 				method: 'POST',
 				headers: {
 					'X-URL': path ?? window.location.href,
-					...(GlobalState.accessToken ? { Authorization: `Bearer ${GlobalState.accessToken}` } : {})
+					...(GlobalState.accessToken
+						? { Authorization: `Bearer ${GlobalState.accessToken}` }
+						: {}),
 				},
 				body: JSON.stringify({
 					path: path,
-					timestamp: new Date().toISOString()
-				})
+					timestamp: new Date().toISOString(),
+				}),
 			});
 		} catch (err) {
 			console.error('Tracking failed', err);

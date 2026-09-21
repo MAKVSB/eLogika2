@@ -14,7 +14,7 @@
 	keys.onKeys(['Shift'], () => {});
 
 	let {
-		tokens
+		tokens,
 	}: {
 		tokens: any[];
 	} = $props();
@@ -38,12 +38,12 @@
 								return;
 							}
 						}
-						API.request<any, Blob>(
+						API.request<null, Blob>(
 							`/api/v2/users/self/tokens/${id}`,
 							{
-								method: 'DELETE'
+								method: 'DELETE',
 							},
-							fetch
+							fetch,
 						)
 							.then((res) => {
 								invalidateAll();
@@ -53,7 +53,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 

@@ -1,7 +1,7 @@
 import type {
 	CategoryListResponse,
 	ChapterListResponse,
-	QuestionListResponse
+	QuestionListResponse,
 } from '$lib/api_types.js';
 import { DataTableSearchParams } from '$lib/api_types_static';
 import { API } from '$lib/services/api.svelte.js';
@@ -16,10 +16,10 @@ export async function load({ fetch, params, url }) {
 		`/api/v2/courses/${params.courseId}/questions`,
 		{
 			searchParams: {
-				search
-			}
+				search,
+			},
 		},
-		fetch
+		fetch,
 	);
 
 	const chapterData = API.request<null, ChapterListResponse>(
@@ -29,12 +29,12 @@ export async function load({ fetch, params, url }) {
 				search: DataTableSearchParams.fromDataTable({
 					pagination: {
 						pageIndex: 0,
-						pageSize: 1000
-					}
-				}).toURL()
-			}
+						pageSize: 1000,
+					},
+				}).toURL(),
+			},
 		},
-		fetch
+		fetch,
 	);
 
 	const categoryData = API.request<null, CategoryListResponse>(
@@ -44,12 +44,12 @@ export async function load({ fetch, params, url }) {
 				search: DataTableSearchParams.fromDataTable({
 					pagination: {
 						pageIndex: 0,
-						pageSize: 1000
-					}
-				}).toURL()
-			}
+						pageSize: 1000,
+					},
+				}).toURL(),
+			},
 		},
-		fetch
+		fetch,
 	);
 
 	return { data, chapterData, categoryData };

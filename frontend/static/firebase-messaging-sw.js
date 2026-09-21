@@ -12,7 +12,7 @@ firebase.initializeApp({
 	projectId: 'elogika2',
 	storageBucket: 'elogika2.firebasestorage.app',
 	messagingSenderId: '788175504804',
-	appId: '1:788175504804:web:7b0ea284a5aa9696df2d31'
+	appId: '1:788175504804:web:7b0ea284a5aa9696df2d31',
 });
 
 class CustomPushEvent extends Event {
@@ -46,13 +46,13 @@ self.addEventListener('push', (e) => {
 				const newData = oldData.json();
 				newData.data = {
 					...newData.data,
-					...newData.notification
+					...newData.notification,
 				};
 				delete newData.notification;
 				return newData;
-			}
+			},
 		},
-		waitUntil: e.waitUntil.bind(e)
+		waitUntil: e.waitUntil.bind(e),
 	});
 
 	// Stop event propagation
@@ -71,7 +71,7 @@ messaging.onBackgroundMessage((payload) => {
 		body,
 		icon: icon || '/icons/firebase-logo.png', // path to your "fallback" firebase notification logo
 		badge: badge || '/icons/firebase-logo.png', // path to your "fallback" notification badge (Instead of the default bell)
-		data: restPayload
+		data: restPayload,
 	};
 	return self.registration.showNotification(title, notificationOptions);
 });
@@ -113,7 +113,7 @@ self.addEventListener('notificationclick', function (event) {
 async function openOrFocus(url) {
 	const clientList = await clients.matchAll({
 		type: 'window',
-		includeUncontrolled: true
+		includeUncontrolled: true,
 	});
 
 	for (const client of clientList) {

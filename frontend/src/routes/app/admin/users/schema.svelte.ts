@@ -2,7 +2,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
@@ -16,8 +16,8 @@ export const searchParam = 'search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const columns: ColDef<UserListItemDTO>[] = $state([
@@ -30,7 +30,7 @@ export const columns: ColDef<UserListItemDTO>[] = $state([
 				table.getState().pagination.pageIndex * table.getState().pagination.pageSize + row.index + 1
 			);
 		},
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -57,11 +57,11 @@ export const columns: ColDef<UserListItemDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.user_username(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'familyName',
@@ -70,19 +70,19 @@ export const columns: ColDef<UserListItemDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.user_full_name(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		cell: ({ row }) => {
 			return displayUserName(row.original, true);
 		},
 		filter: {
-			type: FilterTypeEnum.STRING
-		}
+			type: FilterTypeEnum.STRING,
+		},
 	},
 	{
 		accessorKey: 'email',
 		columnName: m.user_email(),
-		header: m.user_email()
+		header: m.user_email(),
 	},
 	{
 		header: m.actions(),
@@ -91,13 +91,13 @@ export const columns: ColDef<UserListItemDTO>[] = $state([
 			return renderComponent(DataTableActions, { id: row.original.id });
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
 	columns,
 	initialState,
 	searchParam,
-	columnHidingSave: 'listing_admin_users'
+	columnHidingSave: 'listing_admin_users',
 });

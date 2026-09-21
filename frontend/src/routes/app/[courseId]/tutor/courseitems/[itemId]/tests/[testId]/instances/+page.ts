@@ -12,13 +12,13 @@ export async function load({ fetch, params, url }) {
 		`/api/v2/courses/${params.courseId}/tests/${params.itemId}/instances/${params.testId}`,
 		{
 			searchParams: {
-				search
-			}
+				search,
+			},
 		},
-		fetch
+		fetch,
 	);
 
 	return {
-		tests: testData
+		tests: testData,
 	};
 }

@@ -6,9 +6,8 @@
 		CourseUserRoleEnum,
 		type CourseUserDTO,
 		type RemoveCourseUserRequest,
-		type RemoveCourseUserResponse
+		type RemoveCourseUserResponse,
 	} from '$lib/api_types';
-	import { page } from '$app/state';
 	import { buttonVariants } from '$lib/components/ui/button/index.js';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { m } from '$lib/paraglide/messages';
@@ -18,14 +17,14 @@
 	import { toast } from 'svelte-sonner';
 	import { PressedKeys } from 'runed';
 
+	let { data, params } = $props();
+
 	const keys = new PressedKeys();
 	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: CourseUserDTO[] = $state([]);
 	let rowCount: number = $state(0);
 	let dialogOpen = $state(false);
-
-	let { data } = $props();
 
 	$effect(() => {
 		data.data
@@ -42,24 +41,24 @@
 			...(actionsColumn.meta ?? {}),
 			clickEventHandler: async (id: number) => {
 				await API.request<RemoveCourseUserRequest, RemoveCourseUserResponse>(
-					`api/v2/courses/${page.params.courseId}/users`,
+					`api/v2/courses/${params.courseId}/users`,
 					{
 						method: 'DELETE',
 						body: {
-							userId: id
-						}
-					}
+							userId: id,
+						},
+					},
 				)
-					.then((res) => {
+					.then(() => {
 						invalidate((url) => {
-							return url.pathname.endsWith(`courses/${page.params.courseId}/users`);
+							return url.pathname.endsWith(`courses/${params.courseId}/users`);
 						});
 						toast.success(m.toast_course_user_deleted());
 					})
 					.catch(() => {});
 
 				return true;
-			}
+			},
 		};
 	}
 
@@ -67,11 +66,7 @@
 	if (rolesColumn) {
 		rolesColumn.meta = {
 			...(rolesColumn.meta ?? {}),
-			clickEventHandler: async (
-				event: string,
-				id: number,
-				params: { role: CourseUserRoleEnum }
-			) => {
+			clickEventHandler: async (event: string, id: number, par: { role: CourseUserRoleEnum }) => {
 				switch (event) {
 					case 'remove_role':
 						if (!keys.has('Shift')) {
@@ -80,30 +75,30 @@
 							}
 						}
 						await API.request<RemoveCourseUserRequest, RemoveCourseUserResponse>(
-							`api/v2/courses/${page.params.courseId}/users`,
+							`api/v2/courses/${params.courseId}/users`,
 							{
 								method: 'DELETE',
 								body: {
 									userId: id,
-									role: params.role
-								}
-							}
+									role: par.role,
+								},
+							},
 						)
-							.then((res) => {
+							.then(() => {
 								invalidate((url) => {
-									return url.pathname.endsWith(`courses/${page.params.courseId}/users`);
+									return url.pathname.endsWith(`courses/${params.courseId}/users`);
 								});
 								toast.success(
 									m.toast_course_user_role_removed({
-										role: m.course_user_role_enum({ value: params.role })
-									})
+										role: m.course_user_role_enum({ value: par.role }),
+									}),
 								);
 							})
 							.catch(() => {});
 
 						return true;
 				}
-			}
+			},
 		};
 	}
 </script>
@@ -117,7 +112,7 @@
 					{m.course_user_add()}
 				</Dialog.Trigger>
 				{#if dialogOpen}
-					<UserAddDialog endpoint={`api/v2/courses/${page.params.courseId}/users`}></UserAddDialog>
+					<UserAddDialog endpoint={`api/v2/courses/${params.courseId}/users`}></UserAddDialog>
 				{/if}
 			</Dialog.Root>
 		{/if}

@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { API } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 
 	import * as Table from '$lib/components/ui/table/index.js';
 	import DateRange from '$lib/components/date-range.svelte';
@@ -11,20 +10,21 @@
 		type ListAvailableTestsResponse,
 		type StudentTestDTO,
 		type TestInstancePrepareRequest,
-		type TestInstancePrepareResponse
+		type TestInstancePrepareResponse,
 	} from '$lib/api_types';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { invalidate } from '$app/navigation';
 
-	let courseId = $derived<string>(page.params.courseId);
+	let { data, params } = $props();
+
+	let courseId = $derived<string>(params.courseId);
 	let isLoading = $state(true);
 
-	let { data } = $props();
 	let lastData: ListAvailableTestsResponse = $state({
 		instances: [],
 		items: [],
-		practise: []
+		practise: [],
 	});
 
 	$effect(() => {
@@ -43,9 +43,9 @@
 				method: 'POST',
 				body: {
 					termId: item.termId,
-					courseItemId: item.courseItemId
-				}
-			}
+					courseItemId: item.courseItemId,
+				},
+			},
 		)
 			.then((res) => {
 				invalidate((url) => {
@@ -58,9 +58,11 @@
 
 	const openInstance = async (instanceId: number) => {
 		window.open(
-			`${base}/test/${instanceId}`,
+			resolve('/test/[instanceId]', {
+				instanceId: String(instanceId),
+			}),
 			'_blank',
-			'toolbar=no,menubar=no,scrollbars=no,resizable=yes,width=screen.width,height=screen.height'
+			'toolbar=no,menubar=no,scrollbars=no,resizable=yes,width=screen.width,height=screen.height',
 		);
 	};
 </script>
@@ -114,14 +116,14 @@
 								<Table.Cell>
 									{new Date(item.startUntil).toLocaleString('cs', {
 										dateStyle: 'short',
-										timeStyle: 'short'
+										timeStyle: 'short',
 									})}
 								</Table.Cell>
 								<Table.Cell>
 									{#if item.startedAt && new Date(item.startedAt).getTime() > 0}
 										{new Date(item.startedAt).toLocaleString('cs', {
 											dateStyle: 'short',
-											timeStyle: 'short'
+											timeStyle: 'short',
 										})}
 									{/if}
 								</Table.Cell>
@@ -129,7 +131,7 @@
 									{#if item.endsAt && new Date(item.endsAt).getTime() > 0}
 										{new Date(item.endsAt).toLocaleString('cs', {
 											dateStyle: 'short',
-											timeStyle: 'short'
+											timeStyle: 'short',
 										})}
 									{/if}
 								</Table.Cell>

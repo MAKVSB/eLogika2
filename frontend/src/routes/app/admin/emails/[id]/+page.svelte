@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { API } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
@@ -9,7 +8,7 @@
 		type EmailMessageDTO,
 		type EmailInsertResponse,
 		type EmailUpdateRequest,
-		type EmailUpdateResponse
+		type EmailUpdateResponse,
 	} from '$lib/api_types';
 	import { m } from '$lib/paraglide/messages';
 	import { EmailInsertRequestSchema, type EmailInsertRequest } from '$lib/schemas';
@@ -20,14 +19,14 @@
 		getLocalTimeZone,
 		now,
 		parseAbsoluteToLocal,
-		ZonedDateTime
+		ZonedDateTime,
 	} from '@internationalized/date';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import Recipients from '$lib/components/email/Recipients.svelte';
 
-	let locale = getLocale();
+	let { data, params } = $props();
 
-	let { data } = $props();
+	let locale = getLocale();
 
 	$effect(() => {
 		if (data.template) {
@@ -44,7 +43,7 @@
 		subject: '',
 		body: '',
 		scheduledFor: now(getLocalTimeZone()).add({ minutes: 5 }).toAbsoluteString(),
-		recipients: []
+		recipients: [],
 	};
 	let form = $state(Form.createForm(EmailInsertRequestSchema, defaultFormData));
 
@@ -52,7 +51,7 @@
 		form.fields = res.data;
 		helperFieldScheduledFor = parseAbsoluteToLocal(res.data.scheduledFor);
 		goto(String(res.data.id), {
-			replaceState: true
+			replaceState: true,
 		});
 		isDisabled = res.data.id != 0 && new Date(res.data.scheduledFor).getTime() < Date.now();
 	}
@@ -65,20 +64,20 @@
 		}
 	}
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request;
 		if (data.creating) {
 			request = API.request<EmailInsertRequest, EmailInsertResponse>(`/api/v2/emails/0`, {
 				method: 'POST',
-				body: form.fields
+				body: form.fields,
 			});
 		} else {
 			request = API.request<EmailUpdateRequest, EmailUpdateResponse>(
-				`/api/v2/emails/0/${page.params.id}`,
+				`/api/v2/emails/0/${params.id}`,
 				{
 					method: 'PUT',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		}
 		return request.then((res) => {
@@ -145,11 +144,7 @@
 		</div>
 		<div class="bg-blue col-span-12 flex flex-col gap-4 lg:col-span-4">
 			<h2 class="text-xl">{m.email_recipients()}</h2>
-			<Recipients
-				bind:form
-				courseId={Number(page.params.courseId)}
-				messageId={Number(page.params.id)}
-			></Recipients>
+			<Recipients bind:form courseId={0} messageId={Number(params.id)}></Recipients>
 		</div>
 	</div>
 {/await}

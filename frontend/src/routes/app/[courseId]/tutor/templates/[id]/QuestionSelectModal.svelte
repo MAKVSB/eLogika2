@@ -5,7 +5,7 @@
 		QuestionTypeEnum,
 		type QuestionListItemDTO,
 		type QuestionListRequest,
-		type QuestionListResponse
+		type QuestionListResponse,
 	} from '$lib/api_types';
 	import * as Dialog from '$lib/components/ui/dialog/';
 	import { API, encodeJsonToBase64Url } from '$lib/services/api.svelte';
@@ -17,7 +17,7 @@
 
 	let {
 		isOpen = $bindable(false),
-		selectedQuestions = $bindable()
+		selectedQuestions = $bindable(),
 	}: {
 		isOpen: boolean;
 		selectedQuestions: any[];
@@ -44,36 +44,36 @@
 		const queryParams: RestRequest = {
 			pagination: {
 				pageIndex: 0,
-				pageSize: 5000
+				pageSize: 5000,
 			},
-			columnFilters: []
+			columnFilters: [],
 		};
 
 		if (chapterFilter) {
 			queryParams.columnFilters?.push({
 				id: 'ChapterID',
-				value: chapterFilter
+				value: chapterFilter,
 			});
 		}
 
 		if (categoryFilter) {
 			queryParams.columnFilters?.push({
 				id: 'CategoryID',
-				value: categoryFilter
+				value: categoryFilter,
 			});
 		}
 
 		if (questionTypeFilter) {
 			queryParams.columnFilters?.push({
 				id: 'QuestionType',
-				value: questionTypeFilter
+				value: questionTypeFilter,
 			});
 		}
 
 		if (questionFormatFilter) {
 			queryParams.columnFilters?.push({
 				id: 'QuestionFormat',
-				value: questionFormatFilter
+				value: questionFormatFilter,
 			});
 		}
 
@@ -81,9 +81,9 @@
 			`/api/v2/courses/${page.params.courseId}/questions`,
 			{
 				searchParams: {
-					search: encodeJsonToBase64Url(queryParams)
-				}
-			}
+					search: encodeJsonToBase64Url(queryParams),
+				},
+			},
 		)
 			.then((res) => {
 				questions = res.items;
@@ -124,7 +124,7 @@
 		</div>
 
 		<div class="grid gap-4 md:grid-cols-2">
-			{#each questions as question, index}
+			{#each questions as question (question.id)}
 				<div class="flex items-center gap-4">
 					{#key updateCounter}
 						<Form.Checkbox
@@ -134,7 +134,9 @@
 							error=""
 							onclick={() => {
 								if (selectedQuestions.includes(question.questionGroupId)) {
-									selectedQuestions = selectedQuestions.filter((item) => item != question.questionGroupId);
+									selectedQuestions = selectedQuestions.filter(
+										(item) => item != question.questionGroupId,
+									);
 									updateCounter++;
 								} else {
 									selectedQuestions.push(question.questionGroupId);

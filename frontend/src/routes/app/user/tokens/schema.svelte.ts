@@ -1,7 +1,7 @@
 import {
 	renderComponent,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import type { UserAPiTokenDTO } from '$lib/api_types';
@@ -24,12 +24,12 @@ export const columns: ColDef<UserAPiTokenDTO>[] = $state([
 			);
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	{
 		accessorKey: 'name',
 		columnName: m.token_name(),
-		header: m.token_name()
+		header: m.token_name(),
 	},
 	{
 		accessorKey: 'issuedAt',
@@ -37,7 +37,7 @@ export const columns: ColDef<UserAPiTokenDTO>[] = $state([
 		header: m.token_issued_at(),
 		cell: ({ row }) => {
 			return new Date(row.original.issuedAt).toLocaleString();
-		}
+		},
 	},
 	{
 		accessorKey: 'expiresAt',
@@ -45,7 +45,7 @@ export const columns: ColDef<UserAPiTokenDTO>[] = $state([
 		header: m.token_expires_at(),
 		cell: ({ row }) => {
 			return new Date(row.original.expiresAt).toLocaleString();
-		}
+		},
 	},
 	{
 		header: m.actions(),
@@ -53,12 +53,12 @@ export const columns: ColDef<UserAPiTokenDTO>[] = $state([
 		cell: ({ row, column }) => {
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
 			});
 		},
 		enableHiding: false,
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
@@ -68,5 +68,5 @@ export const tableConfig: TableConfig = $state({
 	paginationMode: DataTableActionMode.DISABLED,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND,
-	columnHiding: false
+	columnHiding: false,
 });

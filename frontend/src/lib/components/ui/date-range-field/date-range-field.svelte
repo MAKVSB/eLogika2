@@ -13,7 +13,7 @@
 		class: className,
 		hideTimeZone = true,
 		onValueChange: onValueChange2,
-		disabled
+		disabled,
 	}: WithoutChildrenOrChild<DateRangeField.RootProps> = $props();
 
 	const onValueChange = (e: any) => {
@@ -24,7 +24,7 @@
 </script>
 
 <DateRangeField.Root
-	class="flex justify-between w-full gap-1 group"
+	class="group flex w-full justify-between gap-1"
 	bind:value
 	{granularity}
 	{locale}
@@ -35,11 +35,11 @@
 >
 	<div
 		class={cn(
-			'selection:bg-primary dark:bg-input/30 selection:text-primary-foreground border-input ring-offset-background placeholder:text-muted-foreground flex sm:h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-sm font-medium shadow-xs transition-[color,box-shadow] outline-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
+			'selection:bg-primary dark:bg-input/30 selection:text-primary-foreground border-input ring-offset-background placeholder:text-muted-foreground flex w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-sm font-medium shadow-xs transition-[color,box-shadow] outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 md:text-sm',
 			'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
 			'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
-			'items-center flex-col sm:flex-row',
-			disabled ? "cursor-not-allowed opacity-50" : "",
+			'flex-col items-center sm:flex-row',
+			disabled ? 'cursor-not-allowed opacity-50' : '',
 			className,
 		)}
 	>
@@ -65,7 +65,7 @@
 				{/snippet}
 			</DateRangeField.Input>
 			{#if type === 'start'}
-				<div aria-hidden="true" class="px-1 text-muted-foreground">–⁠⁠⁠⁠⁠</div>
+				<div aria-hidden="true" class="text-muted-foreground px-1">–⁠⁠⁠⁠⁠</div>
 			{/if}
 		{/each}
 		<div class="flex-1"></div>
@@ -73,7 +73,7 @@
 			<Popover.Trigger class={buttonVariants({ variant: 'ghost', size: 'sm' })}
 				><CalendarIcon /></Popover.Trigger
 			>
-			<Popover.Content class="w-64 p-0 m-0">
+			<Popover.Content class="m-0 w-64 p-0">
 				<RangeCalendar
 					bind:value
 					{locale}

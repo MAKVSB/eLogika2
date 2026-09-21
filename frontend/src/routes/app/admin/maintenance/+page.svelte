@@ -13,8 +13,8 @@
 		const request = API.request<EmailInsertRequest, EmailInsertResponse>(
 			`/api/v2/maintenance/update`,
 			{
-				method: 'POST'
-			}
+				method: 'POST',
+			},
 		);
 		return request.then((res) => {
 			toast.success(m.toast_success_update());

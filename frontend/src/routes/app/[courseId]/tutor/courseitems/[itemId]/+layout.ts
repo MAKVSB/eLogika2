@@ -7,28 +7,28 @@ export async function load({ fetch, params }) {
 		{
 			searchParams: {
 				recursive: 'true',
-				parentId: 'NULL'
-			}
+				parentId: 'NULL',
+			},
 		},
-		fetch
+		fetch,
 	);
 
 	if (params.itemId === '0') {
 		return {
 			creating: true,
-			courseItems: courseItems
+			courseItems: courseItems,
 		};
 	}
 
 	const data = API.request<null, CourseItemGetByIdResponse>(
 		`/api/v2/courses/${params.courseId}/items/${params.itemId}`,
 		{},
-		fetch
+		fetch,
 	);
 
 	return {
 		creating: false,
 		courseItem: data,
-		courseItems: courseItems
+		courseItems: courseItems,
 	};
 }

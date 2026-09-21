@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
 	import * as Form from '$lib/components/ui/form';
 	import * as Table from '$lib/components/ui/table';
 	import { TipTapDefaultContent } from '$lib/constants';
@@ -13,7 +12,7 @@
 	let {
 		form = $bindable(),
 		courseId,
-		filesToken
+		filesToken,
 	}: {
 		form: any;
 		courseId: string;
@@ -22,7 +21,7 @@
 
 	let changeCounter = $state(0);
 	let answerCount = $derived(
-		form.fields.answers.filter((a: QuestionAnswerAdminDTO) => !a.deleted).length
+		form.fields.answers.filter((a: QuestionAnswerAdminDTO) => !a.deleted).length,
 	);
 
 	function deleteAnswer(index: number) {
@@ -40,7 +39,7 @@
 			explanation: TipTapDefaultContent,
 			timeToSolve: 30,
 			correct: false,
-			deleted: false
+			deleted: false,
 		});
 	}
 

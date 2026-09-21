@@ -7,7 +7,6 @@
 
 <script lang="ts">
 	import { API } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
@@ -17,7 +16,7 @@
 		getLocalTimeZone,
 		ZonedDateTime,
 		now,
-		parseAbsoluteToLocal
+		parseAbsoluteToLocal,
 	} from '@internationalized/date';
 	import type {
 		TermDTO,
@@ -25,7 +24,7 @@
 		TermsInsertRequest,
 		TermsInsertResponse,
 		TermsUpdateRequest,
-		TermsUpdateResponse
+		TermsUpdateResponse,
 	} from '$lib/api_types';
 	import DateRangeField from '$lib/components/ui/date-range-field/date-range-field.svelte';
 	import { Label } from '$lib/components/ui/label';
@@ -33,13 +32,14 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import type { DateRange } from 'bits-ui';
 
+	let { data, params } = $props();
+
 	let locale = getLocale();
 
-	let courseId = $derived<string>(page.params.courseId);
-	let itemId = $derived<string>(page.params.itemId);
-	let termId = $derived<string>(page.params.termId);
+	let courseId = $derived<string>(params.courseId);
+	let itemId = $derived<string>(params.itemId);
+	let termId = $derived<string>(params.termId);
 
-	let { data } = $props();
 	$effect(() => {
 		if (data.term) {
 			data.term.then((data) => setResult(data)).catch(() => {});
@@ -55,16 +55,16 @@
 	} = $state({
 		active: {
 			start: now(getLocalTimeZone()),
-			end: now(getLocalTimeZone()).add({ days: 7 })
+			end: now(getLocalTimeZone()).add({ days: 7 }),
 		},
 		signIn: {
 			start: now(getLocalTimeZone()),
-			end: now(getLocalTimeZone()).add({ days: 7 })
+			end: now(getLocalTimeZone()).add({ days: 7 }),
 		},
 		signOut: {
 			start: now(getLocalTimeZone()),
-			end: now(getLocalTimeZone()).add({ days: 7 })
-		}
+			end: now(getLocalTimeZone()).add({ days: 7 }),
+		},
 	});
 
 	function helperFieldChanged() {
@@ -106,8 +106,8 @@
 		return {
 			id: 0,
 			version: 0,
-			courseId: Number(page.params.courseId),
-			courseItemId: Number(page.params.itemId),
+			courseId: Number(params.courseId),
+			courseItemId: Number(params.itemId),
 			name: '',
 
 			activeFrom: new Date().toISOString(),
@@ -124,7 +124,7 @@
 			classroom: '',
 			studentsMax: 0,
 			studentsJoined: 0,
-			tries: 1
+			tries: 1,
 		};
 	}
 	let form = $state(Form.createForm(TermsInsertRequestSchema, defaultFormData()));
@@ -151,37 +151,37 @@
 
 		helperFields.active = {
 			start: parseAbsoluteToLocal(res.data.activeFrom),
-			end: parseAbsoluteToLocal(res.data.activeTo)
+			end: parseAbsoluteToLocal(res.data.activeTo),
 		};
 
 		helperFields.signIn = {
 			start: parseAbsoluteToLocal(res.data.signInFrom),
-			end: parseAbsoluteToLocal(res.data.signInTo)
+			end: parseAbsoluteToLocal(res.data.signInTo),
 		};
 
 		helperFields.signOut = {
 			start: parseAbsoluteToLocal(res.data.signOutFrom),
-			end: parseAbsoluteToLocal(res.data.signOutTo)
+			end: parseAbsoluteToLocal(res.data.signOutTo),
 		};
 	}
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request;
 		if (data.creating) {
 			request = API.request<TermsInsertRequest, TermsInsertResponse>(
 				`/api/v2/courses/${courseId}/items/${itemId}/terms`,
 				{
 					method: 'POST',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		} else {
 			request = API.request<TermsUpdateRequest, TermsUpdateResponse>(
 				`/api/v2/courses/${courseId}/items/${itemId}/terms/${termId}`,
 				{
 					method: 'PUT',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		}
 		return request.then((res) => {
@@ -191,8 +191,9 @@
 			} else {
 				toast.success(m.toast_success_saved());
 			}
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
 			goto(String(res.data.id), {
-				replaceState: true
+				replaceState: true,
 			});
 		});
 	}
@@ -201,7 +202,7 @@
 <div class="flex flex-col gap-8">
 	{#await data.term}
 		<Pageloader></Pageloader>
-	{:then staticResourceData}
+	{:then}
 		<Form.Root bind:form onsubmit={handleSubmit} isCreating={data.creating} {addedValidation}>
 			<div class="flex flex-col gap-4 p-2">
 				<Form.TextInput

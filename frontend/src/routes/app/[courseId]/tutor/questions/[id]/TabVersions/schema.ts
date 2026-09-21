@@ -21,7 +21,7 @@ export const columns: ColDef<QuestionVersionDTO>[] = [
 				table.getState().pagination.pageIndex * table.getState().pagination.pageSize + row.index + 1
 			);
 		},
-		size: 0
+		size: 0,
 	},
 	// {
 	// 	id: 'select',
@@ -48,8 +48,8 @@ export const columns: ColDef<QuestionVersionDTO>[] = [
 			renderComponent(SortButton, {
 				name: m.question_title(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
-			})
+				onclick: column.getToggleSortingHandler(),
+			}),
 	},
 	{
 		accessorKey: 'createdBy',
@@ -58,9 +58,9 @@ export const columns: ColDef<QuestionVersionDTO>[] = [
 		cell: ({ row }) => {
 			return renderComponent(DataTableByUser, {
 				user: row.original.createdBy,
-				time: row.original.createdAt
+				time: row.original.createdAt,
 			});
-		}
+		},
 	},
 	{
 		accessorKey: 'modifiedAt',
@@ -68,9 +68,9 @@ export const columns: ColDef<QuestionVersionDTO>[] = [
 		columnName: m.question_modified_at(),
 		cell: ({ row }) => {
 			return renderComponent(DataTableDate, {
-				dateTime: row.original.updatedAt
+				dateTime: row.original.updatedAt,
 			});
-		}
+		},
 	},
 	{
 		header: m.actions(),
@@ -79,11 +79,11 @@ export const columns: ColDef<QuestionVersionDTO>[] = [
 			return renderComponent(DataTableActions, {
 				id: row.original.id,
 				isArchive: row.original.isArchiveVersion,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
 			});
 		},
-		id: 'actions'
-	}
+		id: 'actions',
+	},
 ];
 
 export const tableConfig = {
@@ -93,5 +93,5 @@ export const tableConfig = {
 	paginationMode: DataTableActionMode.DISABLED,
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND,
-	columnHiding: false
+	columnHiding: false,
 };

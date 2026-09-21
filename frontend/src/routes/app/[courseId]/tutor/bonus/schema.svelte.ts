@@ -2,7 +2,7 @@ import {
 	renderComponent,
 	SortButton,
 	type ColDef,
-	type TableConfig
+	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
 import DataTableByUser from '$lib/components/ui/data-table/data-table-by-user.svelte';
 import type { AutoBonusAsssignmentDTO } from '$lib/api_types';
@@ -18,8 +18,8 @@ export const searchParam = 'points_search';
 export const initialState: InitialTableState = {
 	pagination: {
 		pageIndex: 0,
-		pageSize: 30
-	}
+		pageSize: 30,
+	},
 };
 
 export const columns: ColDef<AutoBonusAsssignmentDTO>[] = $state([
@@ -31,7 +31,7 @@ export const columns: ColDef<AutoBonusAsssignmentDTO>[] = $state([
 			return row.index + 1;
 		},
 		enableHiding: false,
-		size: 0
+		size: 0,
 	},
 	{
 		id: 'student.username',
@@ -41,14 +41,14 @@ export const columns: ColDef<AutoBonusAsssignmentDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.bonus_login(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
+			type: FilterTypeEnum.STRING,
 		},
 		cell: ({ row }) => {
 			return row.original.student.username;
-		}
+		},
 	},
 	{
 		accessorKey: 'student',
@@ -57,15 +57,15 @@ export const columns: ColDef<AutoBonusAsssignmentDTO>[] = $state([
 			renderComponent(SortButton, {
 				name: m.bonus_student_name(),
 				sorted: column.getIsSorted(),
-				onclick: column.getToggleSortingHandler()
+				onclick: column.getToggleSortingHandler(),
 			}),
 		filter: {
-			type: FilterTypeEnum.STRING
+			type: FilterTypeEnum.STRING,
 		},
 		accessorFn: (row) => displayUserName(row.student, true),
 		cell: ({ row }) => {
 			return displayUserName(row.original.student, true);
-		}
+		},
 	},
 	{
 		accessorKey: 'points',
@@ -75,11 +75,11 @@ export const columns: ColDef<AutoBonusAsssignmentDTO>[] = $state([
 			return renderComponent(DataTablePointsInput, {
 				id: row.original.studentId,
 				initialValue: row.original.points,
-				meta: column.columnDef.meta
+				meta: column.columnDef.meta,
 			});
 		},
 		enableHiding: false,
-		id: 'points'
+		id: 'points',
 	},
 	{
 		accessorKey: 'assignedBy',
@@ -88,10 +88,10 @@ export const columns: ColDef<AutoBonusAsssignmentDTO>[] = $state([
 		cell: ({ row }) => {
 			return renderComponent(DataTableByUser, {
 				user: row.original.assignedBy,
-				time: row.original.assignedAt
+				time: row.original.assignedAt,
 			});
-		}
-	}
+		},
+	},
 ]);
 
 export const tableConfig: TableConfig = $state({
@@ -102,5 +102,5 @@ export const tableConfig: TableConfig = $state({
 	sortingMode: DataTableActionMode.FRONTEND,
 	filterMode: DataTableActionMode.FRONTEND,
 	columnHiding: true,
-	columnHidingSave: 'listing_bonus_points'
+	columnHidingSave: 'listing_bonus_points',
 });

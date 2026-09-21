@@ -11,17 +11,18 @@
 		type ActivityInstanceGetResponse,
 		type ActivityInstanceSaveResponse,
 		type TestInstancePrepareRequest,
-		type TestInstancePrepareResponse
+		type TestInstancePrepareResponse,
 	} from '$lib/api_types';
 	import {
 		ActivityInstanceSaveRequestSchema,
-		type ActivityInstanceSaveRequest
+		type ActivityInstanceSaveRequest,
 	} from '$lib/schemas';
 	import TiptapRenderer from '$lib/components/tiptap-renderer/tiptap-renderer.svelte';
 	import { toast } from 'svelte-sonner';
+	import { resolve } from '$app/paths';
 
-	let courseId = $derived<string | null>(page.params.courseId);
-	let { data } = $props();
+	let { data, params } = $props();
+	let courseId = $derived<string | null>(params.courseId);
 
 	$effect(() => {
 		data.activityInstance.then((data) => setResult(data)).catch(() => {});
@@ -31,23 +32,29 @@
 		content: TipTapDefaultContent,
 		points: 0,
 		bonusPoints: 0,
-		bonusPointsReason: ''
+		bonusPointsReason: '',
 	};
 	let form = $state(Form.createForm(ActivityInstanceSaveRequestSchema, defaultFormData));
 
 	function setResult(res: ActivityInstanceGetResponse | ActivityInstanceSaveResponse) {
 		form.fields = res.instanceData;
 		if (res.instanceData.id != 0) {
-			goto(String(res.instanceData.id), {
-				replaceState: true
-			});
+			goto(
+				resolve('/app/[courseId]/student/activities/[courseItemId]/[instanceId]', {
+					...params,
+					instanceId: String(res.instanceData.id),
+				}),
+				{
+					replaceState: true,
+				},
+			);
 		}
 	}
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let instanceData = 0;
 
-		if (page.params.instanceId == '0') {
+		if (params.instanceId == '0') {
 			const newInstanceData = await API.request<
 				TestInstancePrepareRequest,
 				TestInstancePrepareResponse
@@ -55,8 +62,8 @@
 				method: 'PUT',
 				body: {
 					termId: Number(page.url.searchParams.get('termId')),
-					courseItemId: Number(page.params.courseItemId)
-				}
+					courseItemId: Number(params.courseItemId),
+				},
 			});
 			if (newInstanceData) {
 				instanceData = newInstanceData.instanceId;
@@ -64,17 +71,17 @@
 				return;
 			}
 		} else {
-			instanceData = Number(page.params.instanceId);
+			instanceData = Number(params.instanceId);
 		}
 
 		API.request<ActivityInstanceSaveRequest, ActivityInstanceSaveResponse>(
-			`/api/v2/courses/${page.params.courseId}/activities/instance/${instanceData}`,
+			`/api/v2/courses/${params.courseId}/activities/instance/${instanceData}`,
 			{
 				method: 'PUT',
 				body: {
-					...form.fields
-				}
-			}
+					...form.fields,
+				},
+			},
 		).then((res) => {
 			setResult(res);
 			toast.success(m.toast_success_saved());
@@ -86,8 +93,8 @@
 	<Form.Button
 		class="w-30"
 		isSubmitting={form.isSubmitting}
-		text={page.params.instanceId == '0' ? m.activity_submit() : m.save()}
-		textSubmiting={page.params.instanceId == '0' ? m.activity_submit_progress() : m.save_progress()}
+		text={params.instanceId == '0' ? m.activity_submit() : m.save()}
+		textSubmiting={params.instanceId == '0' ? m.activity_submit_progress() : m.save_progress()}
 	></Form.Button>
 {/snippet}
 
@@ -114,7 +121,7 @@
 				{#if staticResourceData.instanceData.assignmentDescription}
 					<TiptapRenderer
 						jsonContent={staticResourceData.instanceData.assignmentDescription}
-						courseId={page.params.courseId}
+						courseId={params.courseId}
 						filesToken={staticResourceData.instanceData.filesToken}
 					></TiptapRenderer>
 				{:else}
@@ -125,7 +132,7 @@
 					<h3 class="text-2xl">{m.activity_instance_expectation()}</h3>
 					<TiptapRenderer
 						jsonContent={staticResourceData.instanceData.assignmentExpectedResult}
-						courseId={page.params.courseId!}
+						courseId={params.courseId}
 						filesToken={staticResourceData.instanceData.filesToken}
 					></TiptapRenderer>
 				{/if}
@@ -139,7 +146,7 @@
 					disabled={!staticResourceData.instanceData.editable}
 					enableFileUpload
 					enableFileLink
-					courseId={page.params.courseId}
+					courseId={params.courseId}
 					fileUploadIntent={FileIntentEnum.ACTIVITYRESULT}
 					fileUploadResourceId={staticResourceData.instanceData.id}
 					filesToken={staticResourceData.instanceData.filesToken}

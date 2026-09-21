@@ -7,7 +7,7 @@
 		type TestInstanceTutorSaveRequest,
 		type TestInstanceTutorSaveResponse,
 		CourseUserRoleEnum,
-		TestInstanceStateEnum
+		TestInstanceStateEnum,
 	} from '$lib/api_types';
 	import { page } from '$app/state';
 	import { Label } from '$lib/components/ui/label';
@@ -26,7 +26,7 @@
 
 	let {
 		instanceData,
-		editable
+		editable,
 	}: {
 		instanceData: TestInstanceDTO;
 		editable: boolean;
@@ -59,15 +59,15 @@
 							answers: q.answers.map((a) => {
 								return {
 									id: a.id,
-									selected: a.selected
+									selected: a.selected,
 								};
-							})
+							}),
 						};
 					}),
 					bonusPoints: instanceData.bonusPoints,
-					bonusPointsReason: instanceData.bonusPointsReason
-				}
-			}
+					bonusPointsReason: instanceData.bonusPointsReason,
+				},
+			},
 		)
 			.then(() => {
 				invalidateAll();
@@ -83,7 +83,7 @@
 		end:
 			instanceData.endedAt || instanceData.endsAt
 				? parseAbsoluteToLocal(instanceData.endedAt ?? instanceData.endsAt)
-				: undefined
+				: undefined,
 	});
 </script>
 

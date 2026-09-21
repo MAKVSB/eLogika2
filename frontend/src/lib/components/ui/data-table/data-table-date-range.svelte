@@ -7,7 +7,7 @@
 		start,
 		end,
 		showTime = true,
-		showLabel = false
+		showLabel = false,
 	}: {
 		start?: StringDate;
 		end?: StringDate;
@@ -24,7 +24,7 @@
 				{#if start}
 					{new Date(start).toLocaleString(getLocale(), {
 						dateStyle: 'short',
-						timeStyle: showTime ? 'short' : undefined
+						timeStyle: showTime ? 'short' : undefined,
 					})}
 				{:else}
 					-
@@ -35,7 +35,7 @@
 				{#if end}
 					{new Date(end).toLocaleString(getLocale(), {
 						dateStyle: 'short',
-						timeStyle: showTime ? 'short' : undefined
+						timeStyle: showTime ? 'short' : undefined,
 					})}
 				{:else}
 					-

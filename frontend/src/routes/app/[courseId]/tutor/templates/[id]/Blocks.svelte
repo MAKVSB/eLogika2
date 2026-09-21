@@ -3,7 +3,7 @@
 		AnswerDistributionEnum,
 		QuestionFormatEnum,
 		type TemplateCreatorDTO,
-		type TemplateCreatorResponse
+		type TemplateCreatorResponse,
 	} from '$lib/api_types';
 	import { Button } from '$lib/components/ui/button';
 	import { type ErrorObject } from '$lib/components/ui/form/types';
@@ -18,7 +18,7 @@
 	import * as NumberField from '$lib/components/ui/number-field';
 
 	let {
-		form = $bindable()
+		form = $bindable(),
 	}: {
 		form: any;
 	} = $props();
@@ -41,7 +41,7 @@
 			allowEmptyAnswers: false,
 			mixInsideBlock: true,
 			segments: [],
-			deleted: false
+			deleted: false,
 		};
 		form.fields.blocks.push(emptyObject);
 	}
@@ -68,7 +68,7 @@
 	let templateCreatorData: TemplateCreatorDTO[] = $state([]);
 	async function LoadTemplateCreatorData(courseId: string) {
 		await API.request<null, TemplateCreatorResponse>(
-			`/api/v2/courses/${courseId}/templates/creator`
+			`/api/v2/courses/${courseId}/templates/creator`,
 		)
 			.then((res) => {
 				templateCreatorData = res.chapters;
@@ -78,7 +78,7 @@
 	}
 
 	onMount(async () => {
-		await LoadTemplateCreatorData(page.params.courseId);
+		await LoadTemplateCreatorData(page.params.courseId!);
 		blocksCount = form.fields.blocks.length;
 	});
 </script>

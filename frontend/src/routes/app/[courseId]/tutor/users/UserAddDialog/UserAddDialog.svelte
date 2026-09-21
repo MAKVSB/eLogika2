@@ -5,7 +5,7 @@
 		type AddCourseUserRequest,
 		type AddCourseUserResponse,
 		type CourseUserDTO,
-		type ListCourseUsersResponse
+		type ListCourseUsersResponse,
 	} from '$lib/api_types';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { API } from '$lib/services/api.svelte';
@@ -21,7 +21,7 @@
 
 	let {
 		defaultRole,
-		endpoint
+		endpoint,
 	}: {
 		defaultRole?: string;
 		endpoint: string;
@@ -43,21 +43,21 @@
 					body: {
 						userId: id,
 						role: newUserRole,
-						...(newUserStudyForm ? { studyForm: newUserStudyForm } : {})
-					}
+						...(newUserStudyForm ? { studyForm: newUserStudyForm } : {}),
+					},
 				})
-					.then((res) => {
+					.then(() => {
 						invalidate((url) => {
 							return url.pathname.endsWith(`courses/${page.params.courseId}/users`);
 						});
 						toast.success(
-							m.toast_course_user_added({ role: m.course_user_role_enum({ value: newUserRole }) })
+							m.toast_course_user_added({ role: m.course_user_role_enum({ value: newUserRole }) }),
 						);
 					})
 					.catch(() => {});
 
 				return true;
-			}
+			},
 		};
 	}
 
@@ -70,10 +70,10 @@
 			`/api/v2/users`,
 			{
 				searchParams: {
-					search
-				}
+					search,
+				},
 			},
-			fetch
+			fetch,
 		)
 			.then((res) => {
 				rowItems = res.items;
@@ -83,7 +83,7 @@
 	});
 </script>
 
-<Dialog.Content class="w-300 max-h-full overflow-scroll sm:max-h-[90%] sm:max-w-[90%]">
+<Dialog.Content class="max-h-full w-300 overflow-scroll sm:max-h-[90%] sm:max-w-[90%]">
 	<Dialog.Header>
 		<Dialog.Title>{m.course_user_add_modal_settings()}</Dialog.Title>
 	</Dialog.Header>

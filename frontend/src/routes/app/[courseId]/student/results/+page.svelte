@@ -6,10 +6,9 @@
 	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import Button from '$lib/components/ui/button/button.svelte';
-	import { page } from '$app/state';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 
-	let { data } = $props();
+	let { data, params } = $props();
 </script>
 
 {#snippet TableHeader()}
@@ -30,7 +29,6 @@
 		<Table.Head>{m.courseitem_result_group()}</Table.Head>
 		<Table.Head>{m.term()}</Table.Head>
 		<Table.Head>{m.points()}</Table.Head>
-		<!-- <Table.Head>Attempt</Table.Head> -->
 		<Table.Head>{m.updatedby()}</Table.Head>
 		<Table.Head>{m.result_selected()}</Table.Head>
 		<Table.Head>{m.actions()}</Table.Head>
@@ -48,7 +46,7 @@
 					{@render TableHeader()}
 				</Table.Header>
 				<Table.Body>
-					{#each staticResourceData.items as item}
+					{#each staticResourceData.items as item (item.id)}
 						<CourseItemDisplay {item}></CourseItemDisplay>
 					{/each}
 				</Table.Body>
@@ -94,7 +92,7 @@
 					{@render TableHeaderResults()}
 				</Table.Header>
 				<Table.Body>
-					{#each staticResourceData.results as result, i}
+					{#each staticResourceData.results as result (result.id)}
 						<Table.TableRow>
 							<Table.Cell>{result.courseItemName}</Table.Cell>
 							<Table.Cell>{result.courseItemGroupName}</Table.Cell>
@@ -123,7 +121,6 @@
 								>{result.points}
 								{#if !result.final}*{/if}
 							</Table.Cell>
-							<!--<Table.Cell>TODO attempt</Table.Cell>-->
 							<Table.Cell>
 								<Tooltip.Provider>
 									<Tooltip.Root>
@@ -141,15 +138,24 @@
 								{#if result.activityInstanceId}
 									<Button
 										variant="default"
-										href="{base}/app/{page.params
-											.courseId}/student/activities/{result.activityInstanceId}"
+										href={resolve(
+											'/app/[courseId]/student/activities/[courseItemId]/[instanceId]',
+											{
+												...params,
+												courseItemId: String(result.courseItemId),
+												instanceId: String(result.activityInstanceId),
+											},
+										)}
 									>
 										{m.view()}
 									</Button>
 								{:else if result.testInstanceId}
 									<Button
 										variant="default"
-										href="{base}/app/{page.params.courseId}/student/tests/{result.testInstanceId}"
+										href={resolve('/app/[courseId]/student/tests/[instanceId]', {
+											...params,
+											instanceId: String(result.testInstanceId),
+										})}
 									>
 										{m.view()}
 									</Button>

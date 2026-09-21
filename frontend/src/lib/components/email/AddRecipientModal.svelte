@@ -2,7 +2,7 @@
 	import {
 		CourseUserRoleEnum,
 		type EmailCreatorResponse,
-		type EmailRecipientDTO
+		type EmailRecipientDTO,
 	} from '$lib/api_types';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
@@ -20,7 +20,7 @@
 		courseId,
 		role,
 		addRecipients,
-		recipientFetchFunc
+		recipientFetchFunc,
 	}: {
 		isOpen: boolean;
 		courseId?: number;
@@ -30,14 +30,14 @@
 			entityType: EntityTypeEnum,
 			courseId?: number,
 			classId?: number,
-			userLogin?: string
+			userLogin?: string,
 		) => Promise<EmailRecipientDTO[]>;
 	} = $props();
 
 	enum EntityTypeEnum {
 		USER = 'USER',
 		CLASS = 'CLASS',
-		COURSE = 'COURSE'
+		COURSE = 'COURSE',
 	}
 	let entityType = $state(EntityTypeEnum.USER);
 	let classId = $state<number | undefined>(undefined);
@@ -63,7 +63,7 @@
 	async function fetchCreatorDataInner() {
 		if (role == CourseUserRoleEnum.ADMIN && (courseId == null || courseId == undefined)) {
 			return await API.request<null, EmailCreatorResponse>('/api/v2/emails/0/creator', {
-				method: 'GET'
+				method: 'GET',
 			})
 				.then((res) => {
 					let coo: Form.SelectOption[] = [];
@@ -72,7 +72,7 @@
 							return {
 								value: course.id,
 								display: course.name,
-								enabled: true
+								enabled: true,
 							};
 						});
 					}
@@ -85,8 +85,8 @@
 			return await API.request<null, EmailCreatorResponse>(
 				'/api/v2/emails/' + courseId + '/creator',
 				{
-					method: 'GET'
-				}
+					method: 'GET',
+				},
 			)
 				.then((res) => {
 					let clo: Form.SelectOption[] = [];
@@ -96,7 +96,7 @@
 							return {
 								value: c.id,
 								display: c.name,
-								enabled: true
+								enabled: true,
 							};
 						});
 					}
@@ -105,7 +105,7 @@
 							return {
 								value: c.id,
 								display: c.name,
-								enabled: true
+								enabled: true,
 							};
 						});
 					}

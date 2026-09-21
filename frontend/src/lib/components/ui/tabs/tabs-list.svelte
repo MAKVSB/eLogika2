@@ -19,7 +19,7 @@
 		'w-full',
 		'text-muted-foreground flex h-9 items-center justify-center',
 		direction == 'down' ? 'border-b' : 'border-t',
-		className
+		className,
 	)}
 	{...restProps}
 />

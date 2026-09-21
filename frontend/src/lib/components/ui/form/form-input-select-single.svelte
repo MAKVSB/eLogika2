@@ -42,7 +42,7 @@
 
 	function findRecursive(
 		options: SelectOptions<string | number>,
-		searchedValue: string | number
+		searchedValue: string | number,
 	): SelectOption | undefined {
 		for (const option of options) {
 			if (option.value == searchedValue) {

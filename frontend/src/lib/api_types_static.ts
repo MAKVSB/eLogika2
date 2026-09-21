@@ -3,7 +3,7 @@ import type {
 	InitialTableState,
 	PaginationState,
 	SortingState,
-	TableState
+	TableState,
 } from '@tanstack/table-core';
 import { encodeJsonToBase64Url } from './services/api.svelte';
 
@@ -21,7 +21,7 @@ export class DataTableSearchParams {
 		return encodeJsonToBase64Url({
 			pagination: this.pagination,
 			sorting: this.sorting,
-			columnFilters: this.columnFilters
+			columnFilters: this.columnFilters,
 		});
 	}
 
@@ -30,7 +30,7 @@ export class DataTableSearchParams {
 		return new DataTableSearchParams({
 			pagination: ts.pagination,
 			sorting: ts.sorting,
-			columnFilters: ts.columnFilters
+			columnFilters: ts.columnFilters,
 		});
 	}
 }

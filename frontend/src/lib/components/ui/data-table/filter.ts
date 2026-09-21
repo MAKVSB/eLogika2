@@ -2,7 +2,7 @@ import type { SelectOptions } from '../form';
 
 export enum FilterTypeEnum {
 	STRING,
-	SELECT
+	SELECT,
 }
 
 export type FilterString = {

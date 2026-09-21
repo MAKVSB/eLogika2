@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
 	import { API } from '$lib/services/api.svelte';
 	import * as Form from '$lib/components/ui/form';
 	import { toast } from 'svelte-sonner';
@@ -10,12 +9,11 @@
 	import type { ActivityInstanceGetResponse, ActivityInstanceSaveResponse } from '$lib/api_types';
 	import {
 		ActivityInstanceSaveRequestSchema,
-		type ActivityInstanceSaveRequest
+		type ActivityInstanceSaveRequest,
 	} from '$lib/schemas';
 	import TiptapRenderer from '$lib/components/tiptap-renderer/tiptap-renderer.svelte';
 
-	let courseId = $derived<string | null>(page.params.courseId);
-	let { data } = $props();
+	let { data, params } = $props();
 
 	$effect(() => {
 		data.activityInstance.then((data) => setResult(data)).catch(() => {});
@@ -25,7 +23,7 @@
 		content: TipTapDefaultContent,
 		points: 0,
 		bonusPoints: 0,
-		bonusPointsReason: ''
+		bonusPointsReason: '',
 	};
 	let form = $state(Form.createForm(ActivityInstanceSaveRequestSchema, defaultFormData));
 
@@ -34,18 +32,19 @@
 		if (!form.fields.points) {
 			form.fields.points = 0;
 		}
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		goto(String(res.instanceData.id), {
-			replaceState: true
+			replaceState: true,
 		});
 	}
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request = API.request<ActivityInstanceSaveRequest, ActivityInstanceSaveResponse>(
-			`/api/v2/courses/${page.params.courseId}/activities/instance/${page.params.instanceId}`,
+			`/api/v2/courses/${params.courseId}/activities/instance/${params.instanceId}`,
 			{
 				method: 'PUT',
-				body: form.fields
-			}
+				body: form.fields,
+			},
 		);
 
 		return request.then((res) => {
@@ -73,7 +72,7 @@
 				{#if staticResourceData.instanceData.assignmentDescription}
 					<TiptapRenderer
 						jsonContent={staticResourceData.instanceData.assignmentDescription}
-						courseId={page.params.courseId}
+						courseId={params.courseId}
 						filesToken={staticResourceData.instanceData.filesToken}
 					></TiptapRenderer>
 				{:else}
@@ -84,7 +83,7 @@
 					<h3 class="text-2xl">{m.activity_instance_expectation()}</h3>
 					<TiptapRenderer
 						jsonContent={staticResourceData.instanceData.assignmentExpectedResult}
-						courseId={page.params.courseId}
+						courseId={params.courseId}
 						filesToken={staticResourceData.instanceData.filesToken}
 					></TiptapRenderer>
 				{/if}
@@ -95,7 +94,7 @@
 					class="col-span-4"
 					bind:value={form.fields.content}
 					error={form.errors.content}
-					courseId={page.params.courseId}
+					courseId={params.courseId}
 					enableFileLink
 					enableFileUpload
 					filesToken={staticResourceData?.instanceData.filesToken ?? ''}
@@ -104,7 +103,7 @@
 					<Form.TextInput
 						title={m.activity_instance_points({
 							min: staticResourceData.instanceData.pointsMin ?? 0,
-							max: staticResourceData.instanceData.pointsMax ?? 0
+							max: staticResourceData.instanceData.pointsMax ?? 0,
 						})}
 						id="pointsTotal"
 						name="pointsTotal"
@@ -121,7 +120,7 @@
 					<Form.TextInput
 						title={m.activity_instance_points({
 							min: staticResourceData.instanceData.pointsMin ?? 0,
-							max: staticResourceData.instanceData.pointsMax ?? 0
+							max: staticResourceData.instanceData.pointsMax ?? 0,
 						})}
 						id="testPoints"
 						name="testPoints"

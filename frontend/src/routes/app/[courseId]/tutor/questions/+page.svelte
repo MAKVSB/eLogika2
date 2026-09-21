@@ -5,7 +5,7 @@
 	import type {
 		QuestionCheckResponse,
 		QuestionListItemDTO,
-		QuestionToggleActiveResponse
+		QuestionToggleActiveResponse,
 	} from '$lib/api_types';
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
@@ -19,6 +19,8 @@
 	import { PressedKeys } from 'runed';
 	import { byDisplay } from '$lib/utils';
 
+	let { data, params } = $props();
+
 	const keys = new PressedKeys();
 	keys.onKeys(['Shift'], () => {});
 
@@ -26,8 +28,6 @@
 	let rowCount: number = $state(0);
 
 	let printRunning = $state(false);
-
-	let { data } = $props();
 
 	$effect(() => {
 		data.data
@@ -47,7 +47,7 @@
 						.map((chapter) => {
 							return {
 								value: chapter.id,
-								display: chapter.name
+								display: chapter.name,
 							};
 						})
 						.sort(byDisplay);
@@ -65,7 +65,7 @@
 						.map((category) => {
 							return {
 								value: category.id,
-								display: category.name
+								display: category.name,
 							};
 						})
 						.sort(byDisplay);
@@ -83,10 +83,10 @@
 					case 'check':
 					case 'uncheck':
 						await API.request<null, QuestionCheckResponse>(
-							`api/v2/courses/${page.params.courseId}/questions/${id}/check`,
+							`api/v2/courses/${params.courseId}/questions/${id}/check`,
 							{
-								method: event == 'check' ? 'POST' : 'DELETE'
-							}
+								method: event == 'check' ? 'POST' : 'DELETE',
+							},
 						)
 							.then((res) => {
 								let row = rowItems.find((val) => val.id == id);
@@ -99,11 +99,11 @@
 						break;
 					case 'print':
 						API.request<null, Blob>(
-							`/api/v2/courses/${page.params.courseId}/print/questions/${id}`,
+							`/api/v2/courses/${params.courseId}/print/questions/${id}`,
 							{
-								method: 'POST'
+								method: 'POST',
 							},
-							fetch
+							fetch,
 						)
 							.then((res) => {
 								const url = URL.createObjectURL(res);
@@ -118,11 +118,11 @@
 							}
 						}
 						API.request<null, Blob>(
-							`/api/v2/courses/${page.params.courseId}/questions/${id}`,
+							`/api/v2/courses/${params.courseId}/questions/${id}`,
 							{
-								method: 'DELETE'
+								method: 'DELETE',
 							},
-							fetch
+							fetch,
 						)
 							.then(() => {
 								invalidateAll();
@@ -132,7 +132,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 
@@ -142,10 +142,10 @@
 			...(activeColumn.meta ?? {}),
 			clickEventHandler: async (id: number) => {
 				await API.request<null, QuestionToggleActiveResponse>(
-					`api/v2/courses/${page.params.courseId}/questions/${id}/toggleActive`,
+					`api/v2/courses/${params.courseId}/questions/${id}/toggleActive`,
 					{
-						method: 'PATCH'
-					}
+						method: 'PATCH',
+					},
 				)
 					.then((res) => {
 						let row = rowItems.find((val) => val.id == id);
@@ -157,7 +157,7 @@
 					.catch(() => {});
 
 				return true;
-			}
+			},
 		};
 	}
 
@@ -167,15 +167,15 @@
 			page.url.searchParams.get(tableConfig.searchParam) ??
 			DataTableSearchParams.fromDataTable(tableConfig.initialState).toURL();
 
-		API.request<any, Blob>(
-			`/api/v2/courses/${page.params.courseId}/print/questions`,
+		API.request<null, Blob>(
+			`/api/v2/courses/${params.courseId}/print/questions`,
 			{
 				method: 'POST',
 				searchParams: {
-					search
-				}
+					search,
+				},
 			},
-			fetch
+			fetch,
 		)
 			.then((res) => {
 				const url = URL.createObjectURL(res);
@@ -193,8 +193,8 @@
 		<h1 class="text-2xl">{m.management_questions({ single: 'false' })}</h1>
 		<Button
 			href={resolve('/app/[courseId]/tutor/questions/[id]', {
-				courseId: String(page.params.courseId),
-				id: '0'
+				courseId: String(params.courseId),
+				id: '0',
 			})}>{m.questions_add()}</Button
 		>
 	</div>

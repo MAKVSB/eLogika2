@@ -10,7 +10,7 @@
 
 	let {
 		id,
-		identityProvider
+		identityProvider,
 	}: {
 		id: number;
 		identityProvider: IdentityProviderEnum;
@@ -19,7 +19,7 @@
 	let emptyPassForm = {
 		oldPassword: '',
 		newPassword: '',
-		newPasswordRep: ''
+		newPasswordRep: '',
 	};
 	let passwordForm = $state(Form.createForm(UserChangePassRequestSchemaStatic, emptyPassForm));
 
@@ -28,8 +28,8 @@
 			method: 'PUT',
 			body: {
 				...passwordForm.fields,
-				generate: false
-			}
+				generate: false,
+			},
 		});
 
 		passwordForm.fields = emptyPassForm;
@@ -41,8 +41,8 @@
 		let request = API.request<UserChangePassRequest, null>(`/api/v2/users/${id}/password`, {
 			method: 'PUT',
 			body: {
-				generate: true
-			}
+				generate: true,
+			},
 		});
 
 		return request.then(() => {

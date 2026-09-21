@@ -7,7 +7,7 @@
 		register,
 		onRegistered,
 		onMessage,
-		isSupported as checkFirebaseSupport
+		isSupported as checkFirebaseSupport,
 	} from 'firebase/messaging';
 	import { onMount } from 'svelte';
 	import { API } from '$lib/services/api.svelte';
@@ -57,7 +57,7 @@
 
 			register(messaging, {
 				vapidKey,
-				serviceWorkerRegistration: registration
+				serviceWorkerRegistration: registration,
 			});
 
 			// Obsluha notifikací, když má uživatel aplikaci aktivně otevřenou
@@ -76,10 +76,10 @@
 			if (newToken) {
 				await API.request<PushTokenPutRequest, null>('/api/v2/auth/pushtoken', {
 					body: {
-						token: newToken
+						token: newToken,
 					},
 					method: 'PUT',
-					credentials: 'include'
+					credentials: 'include',
 				});
 			}
 		} catch (err) {

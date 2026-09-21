@@ -1,5 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"tiptap_menu_toggle_math_block": "Vložit blokovou rovnici",
 	"save": "Uložit",
 	"delete": "Smazat",
 	"edit": "Editovat",
@@ -514,7 +515,7 @@
 			],
 			"match": {
 				"value=true": "Ano",
-				"value=false": "Ne"
+				"value=*": "Ne"
 			}
 		}
 	],
@@ -788,7 +789,7 @@
 				"color=green": "Zelená",
 				"color=blue": "Modrá",
 				"color=yellow": "Žlutá",
-				"color=*": ""
+				"color=*": "{color}"
 			}
 		}
 	],
@@ -1226,5 +1227,49 @@
 	"user_username_tooltip": "Univerzitní login.",
 	"user_sso_status": "Spárováno s SSO",
 	"user_type": "Typ uživatele",
-	"user_email_tooltip": "Zadáním emailu v univerzitní doméně dojde k automatickému spárování uživatele se SSO."
+	"user_email_tooltip": "Zadáním emailu v univerzitní doméně dojde k automatickému spárování uživatele se SSO.",
+	"class_user_add_dialog": "Přidávání tutora do třídy",
+	"tiptap_menu_toggle_strike": "Aktivovat přeškrtnutí",
+    "tiptap_menu_toggle_table": "Tabulka",
+    "tiptap_menu_toggle_table_column_add_after": "Přidat sloupec za",
+    "tiptap_menu_toggle_table_insert": "Vložit tabulku",
+    "tiptap_menu_toggle_latex": "Blok LaTeXu",
+    "tiptap_menu_undo": "Vrátit poslední změnu",
+    "tiptap_menu_toggle_math_inline": "Vložit řádkový vzorec",
+    "tiptap_menu_toggle_table_row_add_after": "Přidat řádek pod",
+    "tiptap_menu_toggle_bold": "Přepnout tučné písmo",
+    "tiptap_menu_toggle_highlight": "Zvýraznit text",
+    "tiptap_menu_link": "Vytvořit nebo upravit odkaz",
+    "tiptap_menu_heading_2": "Nadpis 2. úrovně",
+    "tiptap_menu_toggle_detail": "Rozbalovací detail",
+    "tiptap_menu_toggle_superscript": "Přepnout horní index",
+    "tiptap_menu_toggle_list_bullet": "Odrážkový seznam",
+    "tiptap_menu_toggle_table_delete": "Smazat tabulku",
+    "tiptap_menu_toggle_table_column_delete": "Smazat sloupec",
+    "tiptap_menu_toggle_underline": "Přepnout podtržené písmo",
+    "tiptap_menu_toggle_table_row_add_before": "Přidat řádek nad",
+    "tiptap_menu_toggle_math": "Přidat vzorec",
+    "tiptap_menu_alignment": "Změnit zarovnání textu",
+    "tiptap_menu_toggle_code": "Blok kódu",
+    "tiptap_menu_toggle_table_row_delete": "Smazat řádek",
+    "tiptap_menu_toggle_table_column_add_before": "Přidat sloupec před",
+    "tiptap_menu_toggle_list_ordered": "Číslovaný seznam",
+    "tiptap_menu_toggle_table_tooltip": "Přidat nebo upravit tabulku",
+    "tiptap_menu_toggle_table_row_header": "Přepnout záhlaví řádku",
+    "tiptap_menu_heading_paragraph": "Odstavec",
+    "tiptap_menu_toggle_subscript": "Přepnout dolní index",
+    "tiptap_menu_toggle_italic": "Přepnout kurzívu",
+    "tiptap_menu_redo": "Znovu provést poslední změnu",
+    "tiptap_menu_toggle_list": "Přidat/odebrat seznam",
+    "tiptap_menu_toggle_math_tooltip": "Přidat vzorec",
+    "tiptap_menu_heading_1": "Nadpis 1. úrovně",
+    "tiptap_menu_toggle_latex_tooltip": "Přidat blok LaTeXu",
+    "tiptap_menu_heading_3": "Nadpis 3. úrovně",
+    "tiptap_menu_toggle_code_tooltip": "Přidat blok kódu",
+    "tiptap_menu_toggle_link": "Vytvořit nebo upravit odkaz",
+    "tiptap_menu_heading_tooltip": "Změnit typ nadpisu/odstavce",
+    "tiptap_menu_toggle_table_merge": "Sloučit nebo rozdělit",
+    "tiptap_menu_toggle_table_fix": "Opravit tabulky",
+    "tiptap_menu_toggle_table_column_header": "Přepnout záhlaví sloupce",
+    "tiptap_menu_toggle_filelink": "Vložit odkaz na soubor"
 }

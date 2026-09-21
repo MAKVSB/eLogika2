@@ -6,7 +6,7 @@
 
 	let {
 		row,
-		index
+		index,
 	}: {
 		row: Row<any>;
 		index?: string;

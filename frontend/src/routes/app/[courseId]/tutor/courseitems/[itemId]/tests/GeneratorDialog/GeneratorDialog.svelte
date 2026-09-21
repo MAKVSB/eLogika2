@@ -5,7 +5,7 @@
 		type JoinedStudentDTO,
 		type ListJoinedStudentsResponse,
 		type TestGeneratorRequest,
-		type TestGeneratorResponse
+		type TestGeneratorResponse,
 	} from '$lib/api_types';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
@@ -24,7 +24,7 @@
 
 	let {
 		termId,
-		openState = $bindable()
+		openState = $bindable(),
 	}: {
 		termId: number;
 		openState: boolean;
@@ -52,10 +52,12 @@
 			{
 				searchParams: {
 					search,
-					...(skipUsersWithInstance ? { skipUsersWithInstance: String(skipUsersWithInstance) } : {})
-				}
+					...(skipUsersWithInstance
+						? { skipUsersWithInstance: String(skipUsersWithInstance) }
+						: {}),
+				},
 			},
-			fetch
+			fetch,
 		)
 			.then((res) => {
 				rowItems = res.items;
@@ -67,7 +69,7 @@
 	function selection(
 		state: RowSelectionState,
 		all: boolean,
-		rowsCopy: Map<string, JoinedStudentDTO>
+		rowsCopy: Map<string, JoinedStudentDTO>,
 	) {
 		if (all) {
 			usersAll = true;
@@ -95,9 +97,9 @@
 					form: instanceForm,
 					skipUsersWithInstance: skipUsersWithInstance,
 					forceUnique: forceUnique,
-				}
+				},
 			},
-			fetch
+			fetch,
 		)
 			.then(() => {
 				invalidateAll();
@@ -123,7 +125,7 @@
 
 	<div class="flex gap-2">
 		<Checkbox
-			class="rounded-md h-9 w-9"
+			class="h-9 w-9 rounded-md"
 			name="forceUnique"
 			id="forceUnique"
 			bind:checked={forceUnique}
@@ -133,7 +135,7 @@
 
 	<div class="flex gap-2">
 		<Checkbox
-			class="rounded-md h-9 w-9"
+			class="h-9 w-9 rounded-md"
 			name="generateSigned"
 			id="generateSigned"
 			bind:checked={generateForSigned}
@@ -143,7 +145,7 @@
 	{#if generateForSigned}
 		<div class="flex gap-2">
 			<Checkbox
-				class="rounded-md h-9 w-9"
+				class="h-9 w-9 rounded-md"
 				name="skipUsersWithInstance"
 				id="skipUsersWithInstance"
 				bind:checked={skipUsersWithInstance}

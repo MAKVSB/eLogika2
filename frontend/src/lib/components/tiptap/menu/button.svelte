@@ -19,7 +19,7 @@
 		title,
 		title_class = '',
 		disabled = false,
-		tooltip
+		tooltip,
 	}: TipTapMenuItemButton = $props();
 </script>
 

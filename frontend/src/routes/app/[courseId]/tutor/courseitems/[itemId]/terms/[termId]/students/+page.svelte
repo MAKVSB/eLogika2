@@ -14,11 +14,11 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import CourseitemResultExport from '$lib/components/courseitem-result-export.svelte';
 
+	let { data, params } = $props();
+
 	let rowItems: JoinedStudentDTO[] = $state([]);
 	let rowCount: number = $state(0);
 	let printRunning: boolean = $state(false);
-
-	let { data } = $props();
 
 	let addStudentModalOpen = $state(false);
 	let showHistory = $state(data.showHistory);
@@ -35,12 +35,12 @@
 	function print() {
 		printRunning = true;
 
-		API.request<any, Blob>(
-			`/api/v2/courses/${page.params.courseId}/print/term/${page.params.termId}`,
+		API.request<null, Blob>(
+			`/api/v2/courses/${params.courseId}/print/term/${params.termId}`,
 			{
-				method: 'POST'
+				method: 'POST',
 			},
-			fetch
+			fetch,
 		)
 			.then((res) => {
 				const url = URL.createObjectURL(res);
@@ -97,16 +97,16 @@
 			</div>
 
 			<SignoutMulti
-				courseId={page.params.courseId}
-				itemId={page.params.itemId}
-				termId={page.params.termId}
+				courseId={params.courseId}
+				itemId={params.itemId}
+				termId={params.termId}
 			></SignoutMulti>
 		</div>
 	</div>
 	<DataTable data={rowItems} {rowCount} {...tableConfig} />
 
 	{#await data.courseItems then courseItemTree}
-		<CourseitemResultExport {courseItemTree} preselectItemID={page.params.itemId}
+		<CourseitemResultExport {courseItemTree} preselectItemID={params.itemId}
 		></CourseitemResultExport>
 	{/await}
 </div>

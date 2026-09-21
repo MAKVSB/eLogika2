@@ -8,5 +8,5 @@ export {
 	GridBody,
 	GridHead,
 	//
-	Root as RangeCalendar
+	Root as RangeCalendar,
 };

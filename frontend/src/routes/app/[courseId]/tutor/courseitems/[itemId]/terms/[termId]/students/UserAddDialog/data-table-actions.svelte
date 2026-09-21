@@ -4,7 +4,7 @@
 
 	let {
 		id,
-		meta
+		meta,
 	}: {
 		id: number | string;
 		meta: any;

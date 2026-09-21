@@ -15,7 +15,7 @@
 	import { watch } from 'runed';
 
 	let {
-		courses
+		courses,
 	}: {
 		courses: LoggedUserCourseDTO2[];
 	} = $props();
@@ -29,7 +29,7 @@
 		() => GlobalState.activeCourse?.year,
 		() => {
 			selectedYear = GlobalState.activeCourse?.year ?? defaultYear;
-		}
+		},
 	);
 
 	let years = $derived(
@@ -38,14 +38,14 @@
 			.filter((value: number, index: number, array: number[]) => array.indexOf(value) === index)
 			.sort((a, b) => {
 				return a - b;
-			})
+			}),
 	);
 
 	let coursesInYear = $derived(courses.filter((c) => c.year == selectedYear));
 
 	function getRedirectPathOnCourseChange(
 		currentPath: string,
-		newCourse: LoggedUserCourseDTO2
+		newCourse: LoggedUserCourseDTO2,
 	): string | false {
 		let match;
 

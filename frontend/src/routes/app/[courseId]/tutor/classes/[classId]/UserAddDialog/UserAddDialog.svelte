@@ -4,7 +4,7 @@
 		AddStudentRequest,
 		AddStudentResponse,
 		CourseUserDTO,
-		ListCourseUsersResponse
+		ListCourseUsersResponse,
 	} from '$lib/api_types';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { API } from '$lib/services/api.svelte';
@@ -13,10 +13,11 @@
 	import { invalidateAll } from '$app/navigation';
 	import { DataTableSearchParams } from '$lib/api_types_static';
 	import { toast } from 'svelte-sonner';
+	import { m } from '$lib/paraglide/messages';
 
 	let {
 		defaultRole,
-		endpoint
+		endpoint,
 	}: {
 		defaultRole?: string;
 		endpoint: string;
@@ -35,8 +36,8 @@
 				await API.request<AddStudentRequest, AddStudentResponse>(endpoint, {
 					method: 'POST',
 					body: {
-						userId: id
-					}
+						userId: id,
+					},
 				})
 					.then((res) => {
 						invalidateAll();
@@ -45,7 +46,7 @@
 					.catch(() => {});
 
 				return true;
-			}
+			},
 		};
 	}
 
@@ -58,10 +59,10 @@
 			`/api/v2/courses/${page.params.courseId}/users`,
 			{
 				searchParams: {
-					search
-				}
+					search,
+				},
 			},
-			fetch
+			fetch,
 		)
 			.then((res) => {
 				rowItems = res.items;
@@ -73,7 +74,7 @@
 
 <Dialog.Content class="max-h-full w-300 overflow-scroll sm:max-h-[90%] sm:max-w-[90%]">
 	<Dialog.Header>
-		<Dialog.Title>Add tutor to class</Dialog.Title>
+		<Dialog.Title>{m.class_user_add_dialog()}</Dialog.Title>
 	</Dialog.Header>
 	<DataTable data={rowItems} {rowCount} {...tableConfig} />
 </Dialog.Content>

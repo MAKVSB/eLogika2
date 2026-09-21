@@ -6,12 +6,12 @@ export const handleError: HandleClientError = async ({ error, event, status, mes
 
 	if (status !== 404) {
 		posthog.captureException(error, {
-			errorId
+			errorId,
 		});
 	}
 
 	return {
 		message: 'Whoops!',
-		errorId
+		errorId,
 	};
 };

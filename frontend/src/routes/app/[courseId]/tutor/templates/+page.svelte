@@ -2,21 +2,20 @@
 	import DataTable from '$lib/components/ui/data-table/data-table-component.svelte';
 	import { tableConfig } from './schema.svelte';
 	import { API } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import type { TemplateListItemDTO } from '$lib/api_types';
 	import { m } from '$lib/paraglide/messages';
 	import { invalidateAll } from '$app/navigation';
-	import { base } from '$app/paths';
 	import { PressedKeys } from 'runed';
+	import { resolve } from '$app/paths';
+
+	let { data, params } = $props();
 
 	const keys = new PressedKeys();
 	keys.onKeys(['Shift'], () => {});
 
 	let rowItems: TemplateListItemDTO[] = $state([]);
 	let rowCount: number = $state(0);
-
-	let { data } = $props();
 
 	const actionsColumn = tableConfig.columns.find((c) => c.id == 'actions');
 	if (actionsColumn) {
@@ -30,14 +29,14 @@
 								return;
 							}
 						}
-						API.request<any, Blob>(
-							`/api/v2/courses/${page.params.courseId}/templates/${id}`,
+						API.request<null, null>(
+							`/api/v2/courses/${params.courseId}/templates/${id}`,
 							{
-								method: 'DELETE'
+								method: 'DELETE',
 							},
-							fetch
+							fetch,
 						)
-							.then((res) => {
+							.then(() => {
 								invalidateAll();
 							})
 							.catch(() => {});
@@ -45,7 +44,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 
@@ -62,7 +61,12 @@
 <div class="flex flex-row justify-between">
 	<h1 class="mb-8 text-2xl">{m.management_template({ single: 'false' })}</h1>
 	<div class="flex gap-2">
-		<Button href="{base}/app/{page.params.courseId}/tutor/templates/0">{m.template_add()}</Button>
+		<Button
+			href={resolve('/app/[courseId]/tutor/templates/[id]', {
+				...params,
+				id: '0',
+			})}>{m.template_add()}</Button
+		>
 	</div>
 </div>
 <DataTable data={rowItems} {rowCount} {...tableConfig} />

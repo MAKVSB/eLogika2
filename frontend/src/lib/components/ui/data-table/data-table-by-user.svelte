@@ -6,7 +6,7 @@
 
 	let {
 		user,
-		time
+		time,
 	}: {
 		user?: QuestionCreatedByDTO;
 		time?: StringDate;

@@ -4,7 +4,7 @@
 
 	let {
 		id,
-		meta
+		meta,
 	}: {
 		id: number | string;
 		meta: any;
@@ -18,5 +18,5 @@
 </script>
 
 <div class="flex justify-between gap-2">
-	<Button variant="outline" onclick={() => remove()}>Remove</Button>
+	<Button variant="outline" onclick={() => remove()}>{m.remove()}</Button>
 </div>

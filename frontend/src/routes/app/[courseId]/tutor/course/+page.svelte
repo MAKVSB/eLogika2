@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { API } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
 	import {
 		type CourseInsertRequest,
 		type CourseInsertResponse,
@@ -10,7 +9,7 @@
 		type CourseUpdateResponse,
 		type CourseGetByIdResponse,
 		CourseUserRoleEnum,
-		type UserCourseListResponse
+		type UserCourseListResponse,
 	} from '$lib/api_types';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
@@ -23,7 +22,7 @@
 	import type { ErrorObject } from '$lib/components/ui/form';
 	import GlobalState from '$lib/shared.svelte';
 
-	let { data } = $props();
+	let { data, params } = $props();
 
 	$effect(() => {
 		if (data.course) {
@@ -46,34 +45,35 @@
 		pointsMin: 51,
 		importOptions: {
 			date: '',
-			code: ''
+			code: '',
 		},
-		filesToken: ''
+		filesToken: '',
 	};
 	let form = $state(Form.createForm(CourseUpdateRequestSchema, defaultFormData));
 
 	function setResult(res: CourseGetByIdResponse | CourseInsertResponse | CourseUpdateResponse) {
 		form.fields = res.data;
 		console.log('Transfering 23');
-		goto(page.url, {
-			replaceState: true
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(String(res.data.id), {
+			replaceState: true,
 		});
 	}
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request;
 		if (data.creating) {
 			request = API.request<CourseInsertRequest, CourseInsertResponse>(`/api/v2/courses`, {
 				method: 'POST',
-				body: form.fields
+				body: form.fields,
 			});
 		} else {
 			request = API.request<CourseUpdateRequest, CourseUpdateResponse>(
-				`/api/v2/courses/${page.params.courseId}`,
+				`/api/v2/courses/${params.courseId}`,
 				{
 					method: 'PUT',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		}
 
@@ -84,7 +84,7 @@
 				.then((res) => {
 					GlobalState.availableCourses = res.items;
 				})
-				.catch((err) => {
+				.catch(() => {
 					toast.error('Failed to load available courses');
 				});
 
@@ -98,7 +98,7 @@
 
 	let disabled = $state(
 		GlobalState.activeRole != CourseUserRoleEnum.ADMIN &&
-			GlobalState.activeRole != CourseUserRoleEnum.GARANT
+			GlobalState.activeRole != CourseUserRoleEnum.GARANT,
 	);
 </script>
 
@@ -194,7 +194,7 @@
 						error={form.errors.content}
 						enableFileUpload
 						enableFileLink
-						courseId={page.params.courseId}
+						courseId={params.courseId}
 						filesToken={staticResourceData?.data.filesToken ?? ''}
 					></Form.Tiptap>
 				{/key}

@@ -7,7 +7,7 @@
 		errors,
 		disabled,
 		courseId,
-		filesToken
+		filesToken,
 	}: {
 		fields: any;
 		errors?: any;

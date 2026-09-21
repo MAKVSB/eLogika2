@@ -4,7 +4,7 @@
 	let {
 		width = 24,
 		height = 24,
-		class: className
+		class: className,
 	}: {
 		width?: number;
 		height?: number;

@@ -12,13 +12,13 @@ export async function load({ fetch, url }) {
 		'/api/v2/users',
 		{
 			searchParams: {
-				search
-			}
+				search,
+			},
 		},
-		fetch
+		fetch,
 	);
 
 	return {
-		users: data
+		users: data,
 	};
 }

@@ -3,7 +3,7 @@
 	import {
 		type CourseInsertResponse,
 		SemesterEnum,
-		type CourseDuplicateRequest
+		type CourseDuplicateRequest,
 	} from '$lib/api_types';
 	import * as Form from '$lib/components/ui/form';
 	import { toast } from 'svelte-sonner';
@@ -12,10 +12,9 @@
 	import { m } from '$lib/paraglide/messages';
 	import { CourseDuplicateRequestSchema } from '$lib/schemas';
 	import type { ErrorObject } from '$lib/components/ui/form';
-	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
 
-	let { data } = $props();
+	let { data, params } = $props();
 
 	$effect(() => {
 		if (data.course) {
@@ -36,18 +35,18 @@
 		semester: SemesterEnum.SUMMER,
 		importOptions: {
 			date: '',
-			code: ''
-		}
+			code: '',
+		},
 	};
 	let form = $state(Form.createForm(CourseDuplicateRequestSchema, defaultFormData));
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		const request = API.request<CourseDuplicateRequest, CourseInsertResponse>(
-			`/api/v2/courses/${page.params.courseId}/duplicate`,
+			`/api/v2/courses/${params.courseId}/duplicate`,
 			{
 				method: 'POST',
-				body: form.fields
-			}
+				body: form.fields,
+			},
 		);
 
 		return request.then(() => {

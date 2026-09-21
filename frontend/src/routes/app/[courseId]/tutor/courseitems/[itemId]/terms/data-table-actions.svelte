@@ -2,12 +2,12 @@
 	import { page } from '$app/state';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { m } from '$lib/paraglide/messages.js';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 
 	let {
 		id,
 		courseItemId,
-		meta
+		meta,
 	}: {
 		id: number | string;
 		courseItemId: number | string;
@@ -25,7 +25,11 @@
 	<Button
 		variant="outline"
 		class="relative"
-		href="{base}/app/{page.params.courseId}/tutor/courseitems/{courseItemId}/terms/{id}"
+		href={resolve('/app/[courseId]/tutor/courseitems/[itemId]/terms/[termId]', {
+			courseId: String(page.params.courseId),
+			itemId: String(courseItemId),
+			termId: String(id),
+		})}
 	>
 		<span>{m.edit()}</span>
 	</Button>
@@ -33,7 +37,11 @@
 	<Button
 		variant="outline"
 		class="relative"
-		href="{base}/app/{page.params.courseId}/tutor/courseitems/{courseItemId}/terms/0?duplicate={id}"
+		href={resolve(`/app/[courseId]/tutor/courseitems/[itemId]/terms/[termId]?duplicate=${id}`, {
+			courseId: String(page.params.courseId),
+			itemId: String(courseItemId),
+			termId: '0',
+		})}
 	>
 		<span>{m.duplicate()}</span>
 	</Button>
@@ -41,7 +49,11 @@
 	<Button
 		variant="outline"
 		class="relative"
-		href="{base}/app/{page.params.courseId}/tutor/courseitems/{courseItemId}/terms/{id}/students"
+		href={resolve(`/app/[courseId]/tutor/courseitems/[itemId]/terms/[termId]/students`, {
+			courseId: String(page.params.courseId),
+			itemId: String(courseItemId),
+			termId: String(id),
+		})}
 	>
 		<span>{m.term_signed_students()}</span>
 	</Button>

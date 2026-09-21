@@ -5,7 +5,7 @@
 
 	let {
 		code,
-		languageNames = ['latex']
+		languageNames = ['latex'],
 	}: {
 		code: string;
 		languageNames?: string[];
@@ -165,7 +165,7 @@
 </svelte:head>
 
 <div
-	class="flex flex-col w-full border not-prose border-border bg-card text-card-foreground overflow-clip rounded-xl"
+	class="not-prose border-border bg-card text-card-foreground flex w-full flex-col overflow-clip rounded-xl border"
 >
 	<div class="w-full overflow-x-auto text-[13px] [&>pre]:px-4 [&>pre]:py-4">
 		<pre><code

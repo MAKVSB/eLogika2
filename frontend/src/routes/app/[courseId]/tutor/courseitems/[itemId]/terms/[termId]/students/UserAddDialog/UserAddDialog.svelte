@@ -5,7 +5,7 @@
 		type CourseUserDTO,
 		type ListCourseUsersResponse,
 		type TermsJoinRequest,
-		type TermsJoinResponse
+		type TermsJoinResponse,
 	} from '$lib/api_types';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { API } from '$lib/services/api.svelte';
@@ -35,14 +35,14 @@
 					{
 						method: 'POST',
 						body: {
-							userId: id
-						}
-					}
+							userId: id,
+						},
+					},
 				)
 					.then((res) => {
 						invalidate((url) => {
 							return url.pathname.endsWith(
-								`courses/${page.params.courseId}/items/${page.params.itemId}/terms/${page.params.termId}/students`
+								`courses/${page.params.courseId}/items/${page.params.itemId}/terms/${page.params.termId}/students`,
 							);
 						});
 						toast.success(m.toast_success_term_signin());
@@ -50,7 +50,7 @@
 					.catch(() => {});
 
 				return true;
-			}
+			},
 		};
 	}
 
@@ -63,10 +63,10 @@
 			`/api/v2/courses/${page.params.courseId}/users`,
 			{
 				searchParams: {
-					search
-				}
+					search,
+				},
 			},
-			fetch
+			fetch,
 		)
 			.then((res) => {
 				rowItems = res.items;

@@ -17,7 +17,7 @@ class RRWebDatabase extends Dexie {
 		super('RRWebLogDB');
 		this.version(1).stores({
 			rrweb: '++id, status, timestamp', // indexujeme status pro rychlé hledání failed logů
-			eventlog: '++id, status, timestamp' // indexujeme status pro rychlé hledání failed logů
+			eventlog: '++id, status, timestamp', // indexujeme status pro rychlé hledání failed logů
 		});
 	}
 }

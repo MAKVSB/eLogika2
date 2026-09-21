@@ -5,7 +5,7 @@ import Root, {
 	type AnchorElementProps,
 	type ButtonElementProps,
 	type ButtonPropsWithoutHTML,
-	buttonVariants
+	buttonVariants,
 } from './button.svelte';
 
 export {
@@ -19,5 +19,5 @@ export {
 	type ButtonVariant,
 	type AnchorElementProps,
 	type ButtonElementProps,
-	type ButtonPropsWithoutHTML
+	type ButtonPropsWithoutHTML,
 };

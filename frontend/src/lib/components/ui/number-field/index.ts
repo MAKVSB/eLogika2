@@ -15,5 +15,5 @@ export {
 	Group as NumberFieldGroup,
 	Decrement as NumberFieldDecrement,
 	Increment as NumberFieldIncrement,
-	Input as NumberFieldInput
+	Input as NumberFieldInput,
 };

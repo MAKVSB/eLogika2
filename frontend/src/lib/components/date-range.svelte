@@ -8,7 +8,7 @@
 		start,
 		end,
 		showTime = true,
-		showLabel = false
+		showLabel = false,
 	}: {
 		start: StringDate;
 		end: StringDate;
@@ -26,7 +26,7 @@
 				{/if}
 				{new Date(start).toLocaleString('cs', {
 					dateStyle: 'short',
-					timeStyle: showTime ? 'short' : undefined
+					timeStyle: showTime ? 'short' : undefined,
 				})}
 			</p>
 			<p>
@@ -35,7 +35,7 @@
 				{/if}
 				{new Date(end).toLocaleString('cs', {
 					dateStyle: 'short',
-					timeStyle: showTime ? 'short' : undefined
+					timeStyle: showTime ? 'short' : undefined,
 				})}
 			</p>
 		</Tooltip.Trigger>

@@ -6,7 +6,7 @@
 		type CourseItemDTO,
 		type CourseItemListResponse,
 		type TermGradeExportRequest,
-		type GradeExportRequest
+		type GradeExportRequest,
 	} from '$lib/api_types';
 	import * as Form from '$lib/components/ui/form';
 	import { m } from '$lib/paraglide/messages';
@@ -20,7 +20,7 @@
 	let {
 		courseItemTree,
 		termId,
-		preselectItemID
+		preselectItemID,
 	}: {
 		courseItemTree: CourseItemListResponse;
 		termId?: number | string;
@@ -33,7 +33,7 @@
 			return {
 				value: String(row.id),
 				display: display,
-				childs: recursiveMap(row.children, display)
+				childs: recursiveMap(row.children, display),
 			};
 		});
 	}
@@ -54,14 +54,14 @@
 				value: '',
 				display: m.study_form_enum({ value: StudyFormEnum.FULLTIME }),
 				enabled: false,
-				childs: recursiveMap(fulltime, m.study_form_enum({ value: StudyFormEnum.FULLTIME }))
+				childs: recursiveMap(fulltime, m.study_form_enum({ value: StudyFormEnum.FULLTIME })),
 			},
 			{
 				value: '',
 				display: m.study_form_enum({ value: StudyFormEnum.COMBINED }),
 				enabled: false,
-				childs: recursiveMap(combined, m.study_form_enum({ value: StudyFormEnum.COMBINED }))
-			}
+				childs: recursiveMap(combined, m.study_form_enum({ value: StudyFormEnum.COMBINED })),
+			},
 		];
 	});
 
@@ -76,7 +76,7 @@
 		courseItems: [],
 		sumUp: false,
 		roundMode: RoundingMode.ROUND,
-		termId: 0
+		termId: 0,
 	};
 	let form = $state(Form.createForm(TermGradeExportRequestSchema, defaultFormData));
 
@@ -93,11 +93,11 @@
 							}) ?? [],
 						sumUp: form.fields.sumUp,
 						roundMode: form.fields.roundMode as RoundingMode,
-						termId: Number(termId)
-					}
+						termId: Number(termId),
+					},
 				},
-				null,
-				true
+				fetch,
+				true,
 			).then(() => {
 				toast.success(m.toast_success_export());
 			});
@@ -112,11 +112,11 @@
 								return Number(el);
 							}) ?? [],
 						sumUp: form.fields.sumUp,
-						roundMode: form.fields.roundMode as RoundingMode
-					}
+						roundMode: form.fields.roundMode as RoundingMode,
+					},
 				},
-				null,
-				true
+				fetch,
+				true,
 			).then(() => {
 				toast.success(m.toast_success_export());
 			});
@@ -139,7 +139,7 @@
 	<div
 		class={cn(
 			'flex w-full flex-col gap-4 rounded-lg border px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current',
-			'bg-card border-yellow-500 text-yellow-500 *:data-[slot=alert-description]:text-yellow-500/90 [&>svg]:text-current'
+			'bg-card border-yellow-500 text-yellow-500 *:data-[slot=alert-description]:text-yellow-500/90 [&>svg]:text-current',
 		)}
 	>
 		<div class="flex flex-row justify-between">

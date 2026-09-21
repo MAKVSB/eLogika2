@@ -3,5 +3,5 @@ export enum TiptapMenuItemType {
 	TOGGLE,
 	BUTTON,
 	DROPDOWN,
-	DROPDOWN_ITEM
+	DROPDOWN_ITEM,
 }

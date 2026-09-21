@@ -11,7 +11,7 @@
 		testId,
 		selected,
 		resultId,
-		meta
+		meta,
 	}: {
 		testInstanceId: number | string;
 		activityInstanceId: number | string;
@@ -57,7 +57,7 @@
 			onclick={() =>
 				handleActionClick('toggleSelect', {
 					courseItemId,
-					resultId
+					resultId,
 				})}
 		>
 			{m.result_unselect()}
@@ -69,7 +69,7 @@
 			onclick={() =>
 				handleActionClick('toggleSelect', {
 					courseItemId,
-					resultId
+					resultId,
 				})}
 		>
 			{m.result_select()}

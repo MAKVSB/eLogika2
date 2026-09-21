@@ -5,13 +5,14 @@
 	import type { ActivityListItemDTO } from '$lib/api_types';
 	import { type TableState } from '@tanstack/table-core';
 	import { page } from '$app/state';
-	import { toast } from 'svelte-sonner';
 	import type { SelectOptions } from '$lib/components/ui/form';
 	import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 	import { m } from '$lib/paraglide/messages';
 	import { invalidateAll } from '$app/navigation';
 	import { DataTableSearchParams } from '$lib/api_types_static';
 	import { PressedKeys } from 'runed';
+
+	let { data, params } = $props();
 
 	const keys = new PressedKeys();
 	keys.onKeys(['Shift'], () => {});
@@ -20,8 +21,6 @@
 	let rowCount: number = $state(0);
 
 	let termIdFilter: number | undefined = $state(undefined);
-
-	let { data } = $props();
 
 	const actionsColumn = tableConfig.columns.find((c) => c.id == 'actions');
 	if (actionsColumn) {
@@ -35,14 +34,14 @@
 								return;
 							}
 						}
-						API.request<any, Blob>(
-							`/api/v2/courses/${page.params.courseId}/activities/instance/${id}`,
+						API.request<void, Blob>(
+							`/api/v2/courses/${params.courseId}/activities/instance/${id}`,
 							{
-								method: 'DELETE'
+								method: 'DELETE',
 							},
-							fetch
+							fetch,
 						)
-							.then((res) => {
+							.then(() => {
 								invalidateAll();
 							})
 							.catch(() => {});
@@ -50,7 +49,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 
@@ -69,7 +68,7 @@
 				const termOptions: SelectOptions = res.items.map((term) => {
 					return {
 						value: term.id,
-						display: term.name
+						display: term.name,
 					};
 				});
 

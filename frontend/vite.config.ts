@@ -10,7 +10,7 @@ export default defineConfig({
 	// 	https: {
 	// 		key: fs.readFileSync('./../backend/localhost.key'),
 	// 		cert: fs.readFileSync('./../backend/localhost.crt')
-	// 	}
+	// 	},
 	// },
 	plugins: [
 		tailwindcss(),
@@ -18,8 +18,8 @@ export default defineConfig({
 		paraglideVitePlugin({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
-			strategy: ['localStorage', 'cookie', 'baseLocale']
-		})
+			strategy: ['localStorage', 'cookie', 'baseLocale'],
+		}),
 	],
 	test: {
 		workspace: [
@@ -32,8 +32,8 @@ export default defineConfig({
 					clearMocks: true,
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
 					exclude: ['src/lib/server/**'],
-					setupFiles: ['./vitest-setup-client.ts']
-				}
+					setupFiles: ['./vitest-setup-client.ts'],
+				},
 			},
 			{
 				extends: './vite.config.ts',
@@ -41,12 +41,12 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
-				}
-			}
-		]
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}'],
+				},
+			},
+		],
 	},
 	build: {
-		sourcemap: true
-	}
+		sourcemap: true,
+	},
 });

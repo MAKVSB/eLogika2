@@ -21,7 +21,7 @@
 			data-slot="command-input"
 			class={cn(
 				'w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
-				className
+				className,
 			)}
 			{...restProps}
 		>

@@ -8,7 +8,7 @@
 
 	let {
 		versions = $bindable(),
-		isArchiveVersion = $bindable()
+		isArchiveVersion = $bindable(),
 	}: {
 		versions?: QuestionVersionDTO[];
 		isArchiveVersion: boolean;
@@ -26,8 +26,8 @@
 						await API.request<null, QuestionSelectVersionResponse>(
 							`api/v2/courses/${page.params.courseId}/questions/${id}/selectversion`,
 							{
-								method: 'PATCH'
-							}
+								method: 'PATCH',
+							},
 						)
 							.then((res) => {
 								versions = res.data.versions;
@@ -42,7 +42,7 @@
 				}
 
 				return true;
-			}
+			},
 		};
 	}
 </script>

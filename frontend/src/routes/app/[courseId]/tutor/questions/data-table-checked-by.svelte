@@ -14,7 +14,7 @@
 		<Tooltip.Trigger class="w-full">
 			<table>
 				<tbody>
-					{#each users.slice(0, showItems) as user}
+					{#each users.slice(0, showItems) as user (user.id)}
 						<tr>
 							<td class="pr-2">
 								{displayUserName(user)}
@@ -29,12 +29,12 @@
 
 			{#if users.length > showItems}
 				{m.and_num_more({
-					number: users.length - showItems
+					number: users.length - showItems,
 				})}
 			{/if}
 		</Tooltip.Trigger>
 		<Tooltip.Content class="grid grid-cols-2">
-			{#each users as user}
+			{#each users as user (user.id)}
 				<p>
 					{displayUserName(user)}
 				</p>

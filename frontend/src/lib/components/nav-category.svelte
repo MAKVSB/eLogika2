@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	export enum MenuTreeType {
 		CATEGORY,
-		FLEX_GROW
+		FLEX_GROW,
 	}
 
 	export type SidebarFlex = {
@@ -34,7 +34,8 @@
 
 	const { setOpenMobile } = Sidebar.useSidebar();
 
-	let { name, items, requiredRoles, noCourse }: SidebarCategory = $props();
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	let { name, items, requiredRoles, noCourse, type }: SidebarCategory = $props();
 
 	const canShow = (requiredRoles?: string[]): boolean => {
 		if (!requiredRoles || requiredRoles?.length == 0) {

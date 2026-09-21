@@ -1,7 +1,7 @@
 <script lang="ts">
 	import GlobalState from '$lib/shared.svelte';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { NotificationEventEnum } from '$lib/api_types';
@@ -25,7 +25,7 @@
 						case 'TUTOR':
 							break;
 						case 'STUDENT':
-							goto(base + `/app/${courseId}/student/results`);
+							goto(resolve(`/app/[courseId]/student/results`, { courseId: String(courseId) }));
 							break;
 					}
 					break;
@@ -35,12 +35,24 @@
 						case 'GARANT':
 						case 'TUTOR':
 							goto(
-								base +
-									`/app/${courseId}/tutor/courseitems/${courseItemId}/tests/${testId}/instances/${testInstanceId}`
+								resolve(
+									`/app/[courseId]/tutor/courseitems/[itemId]/tests/[testId]/instances/[instanceId]`,
+									{
+										courseId: String(courseId),
+										itemId: String(courseItemId),
+										testId: String(testId),
+										instanceId: String(testInstanceId),
+									},
+								),
 							);
 							break;
 						case 'STUDENT':
-							goto(base + `/app/${courseId}/student/tests/${testInstanceId}`);
+							goto(
+								resolve(`/app/[courseId]/student/tests/[instanceId]`, {
+									courseId: String(courseId),
+									instanceId: String(testInstanceId),
+								}),
+							);
 							break;
 					}
 					break;

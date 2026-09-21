@@ -26,31 +26,31 @@
 					{
 						title: m.menu_administrator_courses(),
 						url: base + `/app/admin/courses`,
-						icon: GalleryVerticalEndIcon
+						icon: GalleryVerticalEndIcon,
 					},
 					{
 						title: m.menu_administrator_users(),
 						url: base + `/app/admin/users`,
-						icon: UsersIcon
+						icon: UsersIcon,
 					},
 					{
 						title: m.menu_tutor_announcements(),
 						url: base + `/app/admin/announcements`,
-						icon: GalleryVerticalEndIcon
+						icon: GalleryVerticalEndIcon,
 					},
 					{
 						title: m.menu_tutor_emails(),
 						url: base + `/app/admin/emails`,
-						icon: MailOpenIcon
+						icon: MailOpenIcon,
 					},
 					{
 						title: m.menu_tutor_maintenance(),
 						url: base + `/app/admin/maintenance`,
-						icon: SettingsIcon
-					}
+						icon: SettingsIcon,
+					},
 				],
 				requiredRoles: [CourseUserRoleEnum.ADMIN],
-				noCourse: true
+				noCourse: true,
 			},
 			{
 				name: m.menu_course(),
@@ -59,29 +59,29 @@
 					{
 						title: m.menu_tutor_course(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/course`,
-						icon: GalleryVerticalEndIcon
+						icon: GalleryVerticalEndIcon,
 					},
 					{
 						title: m.menu_tutor_courseitems(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/courseitems`,
 						icon: GalleryVerticalEndIcon,
-						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					{
 						title: m.menu_tutor_classes(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/classes`,
-						icon: UsersIcon
+						icon: UsersIcon,
 					},
 					{
 						title: m.menu_tutor_users(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/users`,
-						icon: UsersIcon
+						icon: UsersIcon,
 					},
 					{
 						title: m.menu_tutor_questions(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/questions/`,
 						icon: QuestionIcon,
-						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					{
 						title: m.menu_tutor_chapters(),
@@ -89,38 +89,38 @@
 							base +
 							`/app/${GlobalState.activeCourse?.id}/tutor/chapters/${GlobalState.activeCourse?.chapterId}`,
 						icon: AudioWaveformIcon, //TODO
-						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					{
 						title: m.menu_tutor_categories(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/categories/`,
 						icon: TagsIcon,
-						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					{
 						title: m.menu_tutor_templates(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/templates`,
 						icon: TemplateIcon,
-						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					{
 						title: m.menu_tutor_bonus(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/bonus`,
 						icon: SplitIcon,
-						requiredRoles: [CourseUserRoleEnum.GARANT]
+						requiredRoles: [CourseUserRoleEnum.GARANT],
 					},
 					{
 						title: m.menu_tutor_announcements(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/announcements`,
 						icon: GalleryVerticalEndIcon,
-						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					{
 						title: m.menu_tutor_emails(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/emails`,
 						icon: MailOpenIcon,
-						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR]
-					}
+						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
+					},
 					// {
 					// 	title: m.menu_tutor_consultation(),
 					// 	url: base+`/app/${GlobalState.activeCourse?.id}/tutor/consultation`,
@@ -130,8 +130,8 @@
 				requiredRoles: [
 					CourseUserRoleEnum.GARANT,
 					CourseUserRoleEnum.TUTOR,
-					CourseUserRoleEnum.ADMIN
-				]
+					CourseUserRoleEnum.ADMIN,
+				],
 			},
 			{
 				type: MenuTreeType.CATEGORY,
@@ -140,40 +140,40 @@
 					{
 						title: m.menu_student_results(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/student/results`,
-						icon: NotebookPenIcon //TODO
+						icon: NotebookPenIcon, //TODO
 					},
 					{
 						title: m.menu_student_materials(),
 						url:
 							base +
 							`/app/${GlobalState.activeCourse?.id}/student/materials/${GlobalState.activeCourse?.chapterId}`,
-						icon: AudioWaveformIcon //TODO
+						icon: AudioWaveformIcon, //TODO
 					},
 					{
 						title: m.menu_student_terms(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/student/terms`,
-						icon: CalendarIcon //TODO
+						icon: CalendarIcon, //TODO
 					},
 					{
 						title: m.menu_student_tests(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/student/tests`,
-						icon: PenLineIcon //TODO
+						icon: PenLineIcon, //TODO
 					},
 					{
 						title: m.menu_student_homeworks(),
 						url: base + `/app/${GlobalState.activeCourse?.id}/student/activities`,
-						icon: PenLineIcon //TODO
-					}
+						icon: PenLineIcon, //TODO
+					},
 					// {
 					// 	title: m.menu_student_consultation(),
 					// 	url: base+`/app/${GlobalState.activeCourse?.id}/student/consultations`,
 					// 	icon: CalendarIcon
 					// }
 				],
-				requiredRoles: [CourseUserRoleEnum.STUDENT]
+				requiredRoles: [CourseUserRoleEnum.STUDENT],
 			},
 			{
-				type: MenuTreeType.FLEX_GROW
+				type: MenuTreeType.FLEX_GROW,
 			},
 			{
 				type: MenuTreeType.CATEGORY,
@@ -184,15 +184,15 @@
 						fn: () => {
 							window.open(
 								base + `/app/support/0?origin=` + encodeURIComponent(page.url.toString()),
-								'_blank'
+								'_blank',
 							);
 						},
-						icon: LifeBuoyIcon
+						icon: LifeBuoyIcon,
 					},
 					{
 						title: m.menu_support_view(),
 						url: base + `/app/support`,
-						icon: LifeBuoyIcon
+						icon: LifeBuoyIcon,
 					},
 					{
 						title: m.menu_recognizer(),
@@ -201,18 +201,18 @@
 						requiredRoles: [
 							CourseUserRoleEnum.ADMIN,
 							CourseUserRoleEnum.TUTOR,
-							CourseUserRoleEnum.GARANT
-						]
+							CourseUserRoleEnum.GARANT,
+						],
 					},
 					{
 						title: m.menu_usermanual(),
 						url: base + `/usermanual.pdf`,
 						icon: BookIcon,
-						target: '_blank'
-					}
+						target: '_blank',
+					},
 				],
-				requiredRoles: []
-			}
+				requiredRoles: [],
+			},
 		];
 	});
 </script>
@@ -225,7 +225,7 @@
 	import NavCategory, {
 		MenuTreeType,
 		type SidebarCategory,
-		type SidebarFlex
+		type SidebarFlex,
 	} from './nav-category.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { CourseUserRoleEnum } from '$lib/api_types';

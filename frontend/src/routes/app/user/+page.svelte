@@ -12,7 +12,7 @@
 		type UserGetByIdResponse,
 		type UserInsertResponse,
 		type UserUpdateRequest,
-		type UserUpdateResponse
+		type UserUpdateResponse,
 	} from '$lib/api_types';
 	import GlobalState from '$lib/shared.svelte';
 	import { UserUpdateRequestSchema } from '$lib/schemas.js';
@@ -44,12 +44,12 @@
 			discord: Object.values(NotificationEventEnum),
 			discordId: '',
 			email: Object.values(NotificationEventEnum),
-			push: Object.values(NotificationEventEnum)
+			push: Object.values(NotificationEventEnum),
 		},
 		type: UserTypeEnum.NORMAL,
 		identityProvider: IdentityProviderEnum.INT,
 		courses: [],
-		apiTokens: []
+		apiTokens: [],
 	};
 	let form = $state(Form.createForm(UserUpdateRequestSchema, defaultFormData));
 
@@ -59,10 +59,10 @@
 			res.data.identityProvider == 'INT' || GlobalState.activeRole == CourseUserRoleEnum.ADMIN;
 	}
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request = API.request<UserUpdateRequest, UserUpdateResponse>(`/api/v2/users/self`, {
 			method: 'PUT',
-			body: form.fields
+			body: form.fields,
 		});
 
 		return request.then((res) => setResult(res));

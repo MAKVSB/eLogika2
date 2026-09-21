@@ -14,7 +14,7 @@
 		granularity = 'day',
 		hideTimeZone = true,
 		onValueChange: onValueChange2,
-		disabled
+		disabled,
 	}: WithoutChildrenOrChild<DateField.RootProps> & {
 		id?: string;
 		name?: string;
@@ -42,7 +42,7 @@
 			'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
 			'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
 			'flex-col items-center sm:flex-row',
-			disabled ? 'cursor-not-allowed opacity-50' : ''
+			disabled ? 'cursor-not-allowed opacity-50' : '',
 		)}
 	>
 		<DateField.Input {id} {name}>

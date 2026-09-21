@@ -18,14 +18,13 @@
 		ChapterInsertRequest,
 		ChapterInsertResponse,
 		ChapterUpdateResponse,
-		ChapterDTO
+		ChapterDTO,
 	} from '$lib/api_types';
 	import CategoryList from './CategoryList/CategoryList.svelte';
 	import { ChapterInsertRequestSchema } from '$lib/schemas';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 
-	let courseId = $derived<string | null>(page.params.courseId);
-	let { data } = $props();
+	let { data, params } = $props();
 
 	$effect(() => {
 		if (data.course) {
@@ -37,14 +36,13 @@
 
 	const defaultFormData: ChapterDTO = {
 		id: 0,
-		// svelte-ignore state_referenced_locally
-		courseId: Number(courseId),
+		courseId: Number(params.courseId),
 		version: 0,
 		name: '',
 		content: TipTapDefaultContent,
 		visible: true,
 		order: 0,
-		childs: []
+		childs: [],
 	};
 	let form = $state(Form.createForm(ChapterInsertRequestSchema, defaultFormData));
 
@@ -53,12 +51,12 @@
 		orderColumn.meta = {
 			...(tableConfig.columns[0].meta ?? {}),
 			changeEventHandler: (id: number, direction: MoveDirectionEnum) => {
-				if (!courseId) return;
+				if (!params.courseId) return;
 				API.request<null, ChapterMoveResponse>(
-					`/api/v2/courses/${courseId}/chapters/${id}/move/${direction}`,
+					`/api/v2/courses/${params.courseId}/chapters/${id}/move/${direction}`,
 					{
-						method: 'PATCH'
-					}
+						method: 'PATCH',
+					},
 				)
 					.then((res) => {
 						form.fields.childs = res.childs.sort((a, b) => a.order - b.order);
@@ -66,23 +64,24 @@
 					.catch(() => {});
 
 				return true;
-			}
+			},
 		};
 	}
 
 	function setResult(res: ChapterGetByIdResponse | ChapterInsertResponse | ChapterUpdateResponse) {
 		res.data = {
 			...res.data,
-			childs: res.data.childs.sort((a, b) => a.order - b.order)
+			childs: res.data.childs.sort((a, b) => a.order - b.order),
 		};
 		form.fields = res.data;
 		console.log('Transfering 20');
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		goto(String(res.data.id), {
-			replaceState: true
+			replaceState: true,
 		});
 	}
 
-	async function handleSubmit(): Promise<any> {
+	async function handleSubmit(): Promise<void> {
 		let request;
 		if (data.creating) {
 			const parentId = page.url.searchParams.get('parentId');
@@ -92,23 +91,23 @@
 			}
 
 			request = API.request<ChapterInsertRequest, ChapterInsertResponse>(
-				`/api/v2/courses/${page.params.courseId}/chapters/${parentId}`,
+				`/api/v2/courses/${params.courseId}/chapters/${parentId}`,
 				{
 					method: 'POST',
 					body: {
-						...form.fields
-					}
-				}
+						...form.fields,
+					},
+				},
 			);
 		} else {
 			request = API.request<ChapterInsertRequest, ChapterInsertResponse>(
-				`/api/v2/courses/${page.params.courseId}/chapters/${page.params.id}`,
+				`/api/v2/courses/${params.courseId}/chapters/${params.id}`,
 				{
 					method: 'PUT',
 					body: {
-						...form.fields
-					}
-				}
+						...form.fields,
+					},
+				},
 			);
 		}
 
@@ -142,8 +141,11 @@
 			>
 				{m.chapter_parent()}
 			</Button>
-			<Button href="{base}/app/{courseId}/tutor/chapters/0?parentId={form.fields.id}"
-				>{m.chapter_subchapter_add()}</Button
+			<Button
+				href={resolve(`/app/[courseId]/tutor/chapters/[id]?parentId=${params.id}`, {
+					...params,
+					id: '0',
+				})}>{m.chapter_subchapter_add()}</Button
 			>
 		</div>
 		<div class="flex flex-col gap-2 p-2">
@@ -189,7 +191,7 @@
 						error={form.errors.content}
 						enableFileUpload
 						enableFileLink
-						courseId={page.params.courseId}
+						courseId={params.courseId}
 						filesToken={staticResourceData?.data.filesToken ?? ''}
 					></Form.Tiptap>
 				{/key}

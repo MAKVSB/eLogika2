@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { API } from '$lib/services/api.svelte';
-	import { page } from '$app/state';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
@@ -14,7 +13,8 @@
 		type QuestionInsertResponse,
 		type QuestionUpdateResponse,
 		type QuestionInsertRequest,
-		type QuestionUpdateRequest
+		type QuestionUpdateRequest,
+		type QuestionVersionDTO,
 	} from '$lib/api_types';
 	import { Button } from '$lib/components/ui/button';
 	import GlobalState from '$lib/shared.svelte';
@@ -29,8 +29,7 @@
 	import TabPreview from './TabPreview.svelte';
 	import TabVersions from './TabVersions/TabVersions.svelte';
 
-	let courseId = $derived<string>(page.params.courseId);
-	let { data } = $props();
+	let { data, params } = $props();
 
 	let isLoaded = $state(false);
 	let toNewQuestion = $state(false);
@@ -49,7 +48,7 @@
 		}
 	});
 
-	let versions: any[] = $state([]);
+	let versions: QuestionVersionDTO[] = $state([]);
 	let isArchiveVersion: boolean = $state(false);
 	let checkedBy = $state<QuestionCheckedByDTO[]>([]);
 
@@ -67,12 +66,12 @@
 		steps: [],
 		answers: [],
 		version: 1,
-		asNewVersion: false
+		asNewVersion: false,
 	};
 	let form = $state(Form.createForm(QuestionUpdateRequestSchema, defaultFormData));
 
 	function setResult(
-		res: QuestionGetByIdResponse | QuestionInsertResponse | QuestionUpdateResponse
+		res: QuestionGetByIdResponse | QuestionInsertResponse | QuestionUpdateResponse,
 	) {
 		if (toNewQuestion) {
 			window.location.reload();
@@ -80,43 +79,44 @@
 
 		form.fields = {
 			...res.data,
-			asNewVersion: false
+			asNewVersion: false,
 		};
 		versions = res.data.versions;
 		isArchiveVersion = res.data.isArchiveVersion;
 		checkedBy = res.data.checkedBy;
 		isLoaded = true;
 
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		goto(String(res.data.id), {
-			replaceState: true
+			replaceState: true,
 		});
 	}
 
-	async function handleSubmit(e: any) {
+	async function handleSubmit(e: SubmitEvent) {
 		let request;
 		if (data.creating) {
 			request = API.request<QuestionInsertRequest, QuestionInsertResponse>(
-				`/api/v2/courses/${courseId}/questions`,
+				`/api/v2/courses/${params.courseId}/questions`,
 				{
 					method: 'POST',
-					body: form.fields
-				}
+					body: form.fields,
+				},
 			);
 		} else {
-			if (!e.submitter.dataset.newVersion) {
+			if (!e.submitter?.dataset.newVersion) {
 				if (!window.confirm(m.warning_question_may_be_used())) {
 					return;
 				}
 			}
 			request = API.request<QuestionUpdateRequest, QuestionUpdateResponse>(
-				`/api/v2/courses/${courseId}/questions/${page.params.id}`,
+				`/api/v2/courses/${params.courseId}/questions/${params.id}`,
 				{
 					method: 'PUT',
 					body: {
 						...form.fields,
-						asNewVersion: e.submitter.dataset.newVersion ? true : false
-					}
-				}
+						asNewVersion: e.submitter?.dataset.newVersion ? true : false,
+					},
+				},
 			);
 		}
 
@@ -131,10 +131,10 @@
 	async function toggleCheck(check: boolean) {
 		if (!data.creating) {
 			await API.request<null, QuestionCheckResponse>(
-				`api/v2/courses/${courseId}/questions/${page.params.id}/check`,
+				`api/v2/courses/${params.courseId}/questions/${params.id}/check`,
 				{
-					method: check ? 'POST' : 'DELETE'
-				}
+					method: check ? 'POST' : 'DELETE',
+				},
 			)
 				.then((res) => {
 					checkedBy = res.checkedBy;
@@ -217,14 +217,17 @@
 					<Tabs.Trigger value="preview">{m.question_tab_preview()}</Tabs.Trigger>
 				</Tabs.List>
 				<Tabs.Content value="question">
-					<TabQuestion bind:form {courseId}></TabQuestion>
+					<TabQuestion bind:form courseId={params.courseId}></TabQuestion>
 				</Tabs.Content>
 				<Tabs.Content value="answers">
-					<TabAnswer bind:form {courseId} filesToken={staticResourceData?.data.filesToken ?? ''}
+					<TabAnswer
+						bind:form
+						courseId={params.courseId}
+						filesToken={staticResourceData?.data.filesToken ?? ''}
 					></TabAnswer>
 				</Tabs.Content>
 				<Tabs.Content value="steps">
-					<TabSteps bind:form {courseId}></TabSteps>
+					<TabSteps bind:form courseId={params.courseId}></TabSteps>
 				</Tabs.Content>
 				<Tabs.Content value="versions">
 					<TabVersions bind:versions bind:isArchiveVersion></TabVersions>
@@ -232,7 +235,7 @@
 				<Tabs.Content value="preview">
 					<TabPreview
 						question={form.fields}
-						{courseId}
+						courseId={params.courseId}
 						filesToken={staticResourceData?.data.filesToken ?? ''}
 					></TabPreview>
 				</Tabs.Content>
