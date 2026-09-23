@@ -41,6 +41,12 @@ func main() {
 		log.Fatalf("Application update failed: %v", err)
 	}
 
+	// Step 3: Reset IIS
+	log.Println("Step 3: Resetting IIS...")
+	if err := runIISReset(); err != nil {
+		log.Printf("Warning: IIS reset failed: %v", err)
+	}
+
 	log.Println("Update process completed successfully!")
 }
 
@@ -573,6 +579,10 @@ func updateCurrentSymlink(config *Config, versionDir string) error {
 		if err := runNssmCommand("stop", config.Service.Name); err != nil {
 			log.Printf("Warning: Failed to stop service: %v", err)
 		}
+
+		// Wait 5 seconds to allow the service to cleanly release all handles/ports
+		log.Println("Waiting 15 seconds for service to fully stop...")
+		time.Sleep(15 * time.Second)
 	}
 
 	// Remove existing symlink or directory if it exists
@@ -610,7 +620,8 @@ func updateCurrentSymlink(config *Config, versionDir string) error {
 
 	log.Printf("Created symlink: %s -> %s", symlinkPath, versionDir)
 
-	time.Sleep(time.Minute)
+	// Short pause before starting the service to ensure the symlink is fully recognized
+	time.Sleep(15 * time.Second)
 
 	// Start the service after updating symlink
 	if config.Service.Name != "" {
@@ -641,6 +652,20 @@ func runNssmCommand(action, serviceName string) error {
 	}
 
 	log.Printf("Successfully ran nssm %s %s", action, serviceName)
+	return nil
+}
+
+// runIISReset executes the Windows iisreset command
+func runIISReset() error {
+	cmd := exec.Command("iisreset")
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("iisreset failed: %w", err)
+	}
+
+	log.Println("IIS was successfully reset")
 	return nil
 }
 
