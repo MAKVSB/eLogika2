@@ -32,7 +32,7 @@
 		class="relative"
 		href={resolve('/app/[courseId]/tutor/courseitems/[itemId]', {
 			courseId: String(page.params.courseId),
-			itemId: String(page.params.courseId),
+			itemId: String(id),
 		})}
 	>
 		<span>{m.settings()}</span>

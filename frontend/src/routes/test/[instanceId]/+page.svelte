@@ -92,19 +92,7 @@
 			.then((res) => {
 				if (res.available) {
 					indexDBAvailable = true;
-					requestPersistentStorage()
-						.then((res) => {
-							if (res) {
-								isPersistentStorage = true;
-								LoadTestInstance();
-							} else {
-								isPersistentStorage = false;
-								instanceDataLoading = false;
-							}
-						})
-						.catch(() => {
-							console.log('aa', false);
-						});
+					LoadTestInstance();
 				} else {
 					indexDBAvailable = false;
 					instanceDataLoading = false;
@@ -112,6 +100,17 @@
 			})
 			.catch(() => {
 				indexDBAvailable = false;
+			});
+		requestPersistentStorage()
+			.then((res) => {
+				if (res) {
+					isPersistentStorage = true;
+				} else {
+					isPersistentStorage = false;
+				}
+			})
+			.catch(() => {
+				console.error('aa', false);
 			});
 		return () => {
 			logger.destroy();
@@ -272,7 +271,7 @@
 		<AppHeader />
 		{#if instanceDataLoading}
 			<Loader></Loader>
-		{:else if !indexDBAvailable || !isPersistentStorage}
+		{:else if !indexDBAvailable}
 			<Sidebar.Inset>
 				<div class="flex h-full flex-col items-center gap-4 pt-40">
 					<h1 class="text-2xl">Testing Environment Not Ready</h1>
@@ -285,7 +284,6 @@
 						Index DB available: {indexDBAvailable}<br />
 						Persistent storage: {isPersistentStorage}<br />
 					</p>
-					<p>Please free up some disk space or disable Private/Incognito mode and try again.</p>
 				</div>
 			</Sidebar.Inset>
 		{:else if instanceData?.state == TestInstanceStateEnum.ACTIVE && !isSessionValid}
@@ -317,6 +315,15 @@
 								<b>{m.testwriter_test_ready_consent()}</b>
 							</p>
 						</div>
+
+						{#if !isPersistentStorage}
+							<p class="max-w-180 text-sm">
+								<strong>Storage Notice:</strong> Persistent storage is unavailable in this browser. If
+								your internet connection is lost, unsaved progress may be permanently lost. For reliable
+								offline saving and the best experience, please use Google Chrome.
+							</p>
+						{/if}
+
 						<Button variant="default" onclick={startTest}
 							>{m.testwriter_test_ready_startbtn()}</Button
 						>
