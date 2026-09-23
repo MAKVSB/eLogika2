@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Item from '$lib/components/ui/item/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import { base } from '$app/paths';
+	import { asset } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
 </script>
 
@@ -12,21 +12,25 @@
 		<Item.Root variant="outline">
 			<Item.Content>
 				<Item.Title>Windows</Item.Title>
-				<Item.Description>{m.recognizer_download_description({ os: 'windows' })}</Item.Description>
+				<Item.Description>
+					{m.recognizer_download_description({ os: 'windows' })}
+				</Item.Description>
 			</Item.Content>
 			<Item.Actions>
-				<Button variant="outline" size="sm" target="_blank" href="{base}/eLogikaScanner.exe"
-					>{m.download()}</Button
-				>
+				<Button variant="outline" size="sm" target="_blank" href={asset('/eLogikaScanner.exe')}>
+					{m.download()}
+				</Button>
 			</Item.Actions>
 		</Item.Root>
 		<Item.Root variant="outline">
 			<Item.Content>
 				<Item.Title>Linux</Item.Title>
-				<Item.Description>{m.recognizer_download_description({ os: 'linux' })}</Item.Description>
+				<Item.Description>
+					{m.recognizer_download_description({ os: 'linux' })}
+				</Item.Description>
 			</Item.Content>
 			<Item.Actions>
-				<Button variant="outline" size="sm" target="_blank" href="{base}/eLogikaScanner">
+				<Button variant="outline" size="sm" target="_blank" href={asset('/eLogikaScanner')}>
 					{m.download()}
 				</Button>
 			</Item.Actions>

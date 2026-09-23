@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { m } from '$lib/paraglide/messages.js';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 
 	let { id, meta }: { id: number | string; meta: any } = $props();
 
@@ -13,11 +13,19 @@
 </script>
 
 <div class="flex justify-between gap-2">
-	<Button variant="outline" class="relative" href="{base}/app/{id}/tutor/course">
+	<Button
+		variant="outline"
+		class="relative"
+		href={resolve('/app/[courseId]/tutor/course', { courseId: String(id) })}
+	>
 		<span>{m.edit()}</span>
 	</Button>
 
-	<Button variant="outline" class="relative" href="{base}/app/admin/courses/{id}/clone">
+	<Button
+		variant="outline"
+		class="relative"
+		href={resolve('/app/admin/courses/[courseId]/clone', { courseId: String(id) })}
+	>
 		<span>{m.clone()}</span>
 	</Button>
 

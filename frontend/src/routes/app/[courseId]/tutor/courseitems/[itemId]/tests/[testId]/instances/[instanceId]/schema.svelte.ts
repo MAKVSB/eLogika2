@@ -1,7 +1,6 @@
 import { type ColDef, type TableConfig } from '$lib/components/ui/data-table/index.js';
 import type { TestInstanceEventDTO } from '$lib/api_types';
 import { getLocale } from '$lib/paraglide/runtime';
-import type { Filter } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import { displayUserName } from '$lib/utils';
 import type { InitialTableState } from '@tanstack/table-core';

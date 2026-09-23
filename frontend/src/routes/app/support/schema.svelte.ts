@@ -80,7 +80,7 @@ export const columns: ColDef<SupportTicketListItemDTO>[] = $state([
 		accessorKey: 'solved',
 		columnName: m.ticket_solved(),
 		header: m.ticket_solved(),
-		cell: ({ row, column }) => {
+		cell: ({ row }) => {
 			return renderComponent(DataTableCheck, {
 				checked: row.original.solved,
 			});

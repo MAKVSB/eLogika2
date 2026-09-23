@@ -137,7 +137,7 @@
 		</Table.Row>
 	</Table.Header>
 	<Table.Body>
-		{#each form.fields.recipients as recipient, rec_id}
+		{#each form.fields.recipients as recipient, rec_id (rec_id)}
 			<Recipient
 				{courseId}
 				{messageId}

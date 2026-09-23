@@ -6,7 +6,7 @@ import {
 } from '$lib/components/ui/data-table/index.js';
 import DataTableActions from './data-table-actions.svelte';
 import { SemesterEnum, type CourseListItemDTO } from '$lib/api_types';
-import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
+import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import { enumToOptions } from '$lib/utils';
 import type { InitialTableState } from '@tanstack/table-core';

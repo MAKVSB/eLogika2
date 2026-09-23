@@ -29,7 +29,7 @@
 		rowspan={open && item.type != CourseItemTypeEnum.GROUP ? 1 : 1}
 	>
 		<div class="flex">
-			{#each Array(tabCount - 1) as _, i (i)}
+			{#each Array(tabCount - 1), i (i)}
 				<div class="w-10"></div>
 			{/each}
 			{#if item.childs.length != 0}
@@ -72,7 +72,7 @@
 </Table.Row>
 {#if open}
 	{#if item.type == CourseItemTypeEnum.GROUP}
-		{#each item.childs as innerItem}
+		{#each item.childs as innerItem (innerItem.id)}
 			<CourseItemDisplay item={innerItem} tabCount={tabCount + 1}></CourseItemDisplay>
 		{/each}
 	{/if}

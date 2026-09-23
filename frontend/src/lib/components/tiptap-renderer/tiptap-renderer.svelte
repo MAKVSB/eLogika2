@@ -1,4 +1,5 @@
 <script lang="ts">
+	/* eslint-disable svelte/no-at-html-tags */
 	import type { JSONContent } from '@tiptap/core';
 	import { cn } from '$lib/utils';
 	import TiptapRendererDetail from './tiptap-renderer-detail.svelte';
@@ -170,14 +171,14 @@
 		{:else if jsonContent.type == 'table'}
 			<div class="w-full overflow-scroll">
 				<table class="border">
-					{#each jsonContent.content ?? [] as innerContent}
+					{#each jsonContent.content ?? [] as innerContent, i (i)}
 						{@render renderBlock(innerContent)}
 					{/each}
 				</table>
 			</div>
 		{:else if jsonContent.type == 'tableRow'}
 			<tr class="border">
-				{#each jsonContent.content ?? [] as innerContent}
+				{#each jsonContent.content ?? [] as innerContent, i (i)}
 					{@render renderBlock(innerContent)}
 				{/each}
 			</tr>
@@ -188,7 +189,7 @@
 				rowspan={jsonContent.attrs?.rowspan}
 				style="width:{jsonContent.attrs?.colwidth}px"
 			>
-				{#each jsonContent.content ?? [] as innerContent}
+				{#each jsonContent.content ?? [] as innerContent, i (i)}
 					{@render renderBlock(innerContent)}
 				{/each}
 			</th>
@@ -199,25 +200,25 @@
 				rowspan={jsonContent.attrs?.rowspan}
 				style="width:{jsonContent.attrs?.colwidth}px"
 			>
-				{#each jsonContent.content ?? [] as innerContent}
+				{#each jsonContent.content ?? [] as innerContent, i (i)}
 					{@render renderBlock(innerContent)}
 				{/each}
 			</td>
 		{:else if jsonContent.type == 'orderedList'}
 			<ol start={jsonContent.attrs?.start ?? 1}>
-				{#each jsonContent.content ?? [] as innerContent}
+				{#each jsonContent.content ?? [] as innerContent, i (i)}
 					{@render renderBlock(innerContent)}
 				{/each}
 			</ol>
 		{:else if jsonContent.type == 'bulletList'}
 			<ul>
-				{#each jsonContent.content ?? [] as innerContent}
+				{#each jsonContent.content ?? [] as innerContent, i (i)}
 					{@render renderBlock(innerContent)}
 				{/each}
 			</ul>
 		{:else if jsonContent.type == 'listItem'}
 			<li class="ml-5 list-disc">
-				{#each jsonContent.content ?? [] as innerContent}
+				{#each jsonContent.content ?? [] as innerContent, i (i)}
 					{@render renderBlock(innerContent)}
 				{/each}
 			</li>
@@ -246,7 +247,7 @@
 				<CodeBlock code={jsonContent.content[0].text ?? ''}></CodeBlock>
 			{/if}
 		{:else if jsonContent.type == 'doc'}
-			{#each jsonContent.content ?? [] as innerContent}
+			{#each jsonContent.content ?? [] as innerContent, i (i)}
 				{@render renderBlock(innerContent)}
 			{/each}
 		{:else}

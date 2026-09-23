@@ -3,7 +3,7 @@
 	import { CourseItemTypeEnum } from '$lib/api_types';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { m } from '$lib/paraglide/messages.js';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 
 	let {
 		id,
@@ -30,7 +30,10 @@
 	<Button
 		variant="outline"
 		class="relative"
-		href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}"
+		href={resolve('/app/[courseId]/tutor/courseitems/[itemId]', {
+			courseId: String(page.params.courseId),
+			itemId: String(page.params.courseId),
+		})}
 	>
 		<span>{m.settings()}</span>
 	</Button>
@@ -38,7 +41,10 @@
 	<Button
 		variant="outline"
 		class="relative"
-		href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}/terms"
+		href={resolve('/app/[courseId]/tutor/courseitems/[itemId]/terms', {
+			courseId: String(page.params.courseId),
+			itemId: String(id),
+		})}
 		disabled={!managable}
 	>
 		<span>{m.course_item_terms()}</span>
@@ -47,7 +53,10 @@
 	<Button
 		variant="outline"
 		class="relative"
-		href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}/results"
+		href={resolve('/app/[courseId]/tutor/courseitems/[itemId]/results', {
+			courseId: String(page.params.courseId),
+			itemId: String(id),
+		})}
 		disabled={!managable}
 	>
 		<span>{m.course_item_results()}</span>
@@ -57,7 +66,10 @@
 		<Button
 			variant="outline"
 			class="relative"
-			href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}/tests"
+			href={resolve('/app/[courseId]/tutor/courseitems/[itemId]/tests', {
+				courseId: String(page.params.courseId),
+				itemId: String(id),
+			})}
 			disabled={!managable}
 		>
 			<span>{m.courseitem_test_generated()}</span>
@@ -66,7 +78,10 @@
 		<Button
 			variant="outline"
 			class="relative"
-			href="{base}/app/{page.params.courseId}/tutor/courseitems/{id}/activities"
+			href={resolve('/app/[courseId]/tutor/courseitems/[itemId]/activities', {
+				courseId: String(page.params.courseId),
+				itemId: String(id),
+			})}
 			disabled={!managable}
 		>
 			<span>{m.courseitem_activity_submissions()}</span>

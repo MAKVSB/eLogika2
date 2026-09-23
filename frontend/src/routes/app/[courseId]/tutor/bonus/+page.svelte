@@ -120,7 +120,7 @@
 			body: form.fields,
 		});
 
-		return request.then((res) => {
+		return request.then(() => {
 			toast.success(m.toast_success_saved());
 		});
 	}

@@ -8,6 +8,7 @@ import type { UserAPiTokenDTO } from '$lib/api_types';
 import { m } from '$lib/paraglide/messages';
 import type { InitialTableState } from '@tanstack/table-core';
 import { DataTableActionMode } from '$lib/components/ui/data-table/data-table-component.svelte';
+import { SvelteDate } from 'svelte/reactivity';
 
 export const searchParam = 'search';
 
@@ -36,7 +37,7 @@ export const columns: ColDef<UserAPiTokenDTO>[] = $state([
 		columnName: m.token_issued_at(),
 		header: m.token_issued_at(),
 		cell: ({ row }) => {
-			return new Date(row.original.issuedAt).toLocaleString();
+			return new SvelteDate(row.original.issuedAt).toLocaleString();
 		},
 	},
 	{
@@ -44,7 +45,7 @@ export const columns: ColDef<UserAPiTokenDTO>[] = $state([
 		columnName: m.token_expires_at(),
 		header: m.token_expires_at(),
 		cell: ({ row }) => {
-			return new Date(row.original.expiresAt).toLocaleString();
+			return new SvelteDate(row.original.expiresAt).toLocaleString();
 		},
 	},
 	{

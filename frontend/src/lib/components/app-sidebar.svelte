@@ -241,7 +241,7 @@
 		{/if}
 	</Sidebar.Header>
 	<Sidebar.Content>
-		{#each menuTree as menuCategory}
+		{#each menuTree as menuCategory, i (i)}
 			{#if menuCategory.type == MenuTreeType.CATEGORY}
 				<NavCategory {...menuCategory}></NavCategory>
 			{:else if menuCategory.type == MenuTreeType.FLEX_GROW}

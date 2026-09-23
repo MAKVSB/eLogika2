@@ -30,12 +30,12 @@
 				<ChevronsRightIcon />
 			{/if}
 		</Button>
-		{#each summary?.content ?? [] as innerContent}
+		{#each summary?.content ?? [] as innerContent, i (i)}
 			<TiptapRenderer jsonContent={innerContent} {...restprops}></TiptapRenderer>
 		{/each}
 	</Collapsible.Trigger>
 	<Collapsible.Content class="ml-4 pt-4">
-		{#each content?.content ?? [] as innerContent}
+		{#each content?.content ?? [] as innerContent, i (i)}
 			<TiptapRenderer jsonContent={innerContent} {...restprops}></TiptapRenderer>
 		{/each}
 	</Collapsible.Content>

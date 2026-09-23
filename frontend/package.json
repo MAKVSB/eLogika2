@@ -64,6 +64,7 @@
 	},
 	"dependencies": {
 		"@inlang/paraglide-js": "^2.25.0",
+		"@inlang/paraglide-js-svelte": "^1.0.4",
 		"@rrweb/packer": "2.0.0-alpha.20",
 		"@rrweb/record": "2.0.0-alpha.20",
 		"@rrweb/replay": "2.0.0-alpha.20",

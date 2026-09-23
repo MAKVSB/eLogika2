@@ -386,7 +386,7 @@ export const MathReplacer = Extension.create({
 	name: 'mathReplacer',
 
 	addInputRules() {
-		let inputrules = [];
+		const inputrules = [];
 
 		for (const rule of rules) {
 			new RegExp(`${rule.from}\\s?$`);

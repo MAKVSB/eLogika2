@@ -5,7 +5,7 @@
 	let { tutors }: { tutors: ClassUserDTO[] } = $props();
 </script>
 
-{#each tutors as user}
+{#each tutors as user (user.id)}
 	<p>
 		{displayUserName(user)}
 	</p>

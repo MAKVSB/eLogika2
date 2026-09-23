@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { Input } from '../input';
 	import { Label } from '../label';
 	import type { WithElementRef } from 'bits-ui';
 	import type { ErrorObject } from './types';
@@ -8,7 +7,6 @@
 
 	let {
 		ref = $bindable(null),
-		name,
 		title,
 		id,
 		placeholder = '',

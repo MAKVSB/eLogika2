@@ -228,7 +228,7 @@
 							</Table.Row>
 						</Table.Header>
 						<Table.Body>
-							{#each recipients as recipient}
+							{#each recipients as recipient (recipient.id)}
 								<Table.Row>
 									<Table.Cell>
 										<p>

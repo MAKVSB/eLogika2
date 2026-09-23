@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import type { TestInstanceDTO } from '$lib/api_types.js';
 	import InstanceEditor from '$lib/components/instance-editor/IntanceEditor.svelte';
 	import { m } from '$lib/paraglide/messages.js';

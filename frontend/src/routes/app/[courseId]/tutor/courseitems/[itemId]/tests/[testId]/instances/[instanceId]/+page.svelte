@@ -39,7 +39,7 @@
 		</Tabs.Content>
 		<Tabs.Content value="rrweb" class="p-4">
 			<div class="flex flex-col gap-4">
-				{#each instanceData.sessionTokens as session}
+				{#each instanceData.sessionTokens as session (session)}
 					<InstanceRRWeb sessionToken={session}></InstanceRRWeb>
 				{/each}
 			</div>

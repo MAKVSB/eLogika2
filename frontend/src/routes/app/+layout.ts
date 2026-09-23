@@ -14,6 +14,7 @@ export async function load({ fetch }) {
 			GlobalState.availableCourses = res.items;
 		})
 		.catch((err) => {
+			console.error(err);
 			toast.error('Failed to load available courses');
 		});
 }

@@ -1,4 +1,4 @@
-import { base } from '$app/paths';
+import { asset } from '$app/paths';
 import { browser } from '$app/environment';
 import { SvelteDate } from 'svelte/reactivity';
 
@@ -23,7 +23,7 @@ async function load() {
 	if (maintenanceLoaded) return;
 	if (browser) {
 		//Check maintenance status
-		const response = await fetch(base + '/maintenance.json');
+		const response = await fetch(asset('/maintenance.json'));
 
 		if (response.ok) {
 			maintenanceData = await response.json();

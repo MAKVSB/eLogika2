@@ -4,24 +4,20 @@
 	import { m } from '$lib/paraglide/messages';
 	import { type EmailInsertRequest } from '$lib/schemas';
 	import { toast } from 'svelte-sonner';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import Button from '$lib/components/ui/button/button.svelte';
+	import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
 
-	let locale = getLocale();
-
-	async function callUpdate(): Promise<any> {
+	async function callUpdate(): Promise<void> {
 		const request = API.request<EmailInsertRequest, EmailInsertResponse>(
 			`/api/v2/maintenance/update`,
 			{
 				method: 'POST',
 			},
 		);
-		return request.then((res) => {
+		return request.then(() => {
 			toast.success(m.toast_success_update());
 		});
 	}
-
-	let isDisabled = $state(false);
 </script>
 
 <div class="flex flex-row justify-between">
@@ -34,7 +30,13 @@
 		<h2 class="text-lg font-semibold">{m.maintenance_update_title()}</h2>
 
 		<p class="text-sm text-gray-600">
-			{@html m.maintenance_update_desc()}
+			<ParaglideMessage message={m.maintenance_update_desc}>
+				{#snippet b({ children })}
+					<strong>
+						{@render children?.()}
+					</strong>
+				{/snippet}
+			</ParaglideMessage>
 		</p>
 
 		<div class="flex gap-3 border-l-4 border-red-500 bg-red-50 p-3">
@@ -50,7 +52,13 @@
 				<strong>
 					{m.maintenance_update_warning()}
 				</strong>
-				{@html m.maintenance_update_warning_message()}
+				<ParaglideMessage message={m.maintenance_update_warning_message}>
+					{#snippet b({ children })}
+						<strong>
+							{@render children?.()}
+						</strong>
+					{/snippet}
+				</ParaglideMessage>
 			</div>
 		</div>
 

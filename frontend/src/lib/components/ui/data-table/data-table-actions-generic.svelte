@@ -12,7 +12,7 @@
 		disabled?: boolean;
 		variant: ButtonVariant;
 		href?: string;
-		event?: EventData;
+		fn?: EventData;
 	}
 
 	let {
@@ -25,19 +25,19 @@
 </script>
 
 <div class="flex justify-between gap-2">
-	{#each buttonsData as buttonData, bd_i (bd_i)}
+	{#each buttonsData as { href, ...restButtonData }, bd_i (bd_i)}
 		<Button
-			disabled={buttonData.disabled}
-			variant={buttonData.variant}
+			disabled={restButtonData.disabled}
+			variant={restButtonData.variant}
 			class="relative"
-			href={buttonData.href}
+			{href}
 			onclick={() => {
-				if (buttonData.event) {
+				if (restButtonData.fn) {
 					if ('clickEventHandler' in meta) {
 						meta.clickEventHandler(
-							buttonData.event.name,
-							buttonData.event.objectId,
-							buttonData.event.data,
+							restButtonData.fn.name,
+							restButtonData.fn.objectId,
+							restButtonData.fn.data,
 						);
 					}
 				}

@@ -11,8 +11,9 @@
 	import {} from '$app/stores';
 	import { goto } from '$app/navigation';
 	import GlobalState from '$lib/shared.svelte';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { watch } from 'runed';
+	import type { ResolvedPathname } from '$app/types';
 
 	let {
 		courses,
@@ -46,7 +47,7 @@
 	function getRedirectPathOnCourseChange(
 		currentPath: string,
 		newCourse: LoggedUserCourseDTO2,
-	): string | false {
+	): ResolvedPathname | false {
 		let match;
 
 		// TODO add every possible route to re-route on course change
@@ -62,19 +63,24 @@
 		match = currentPath.match(/^\/app\/(\d+)\/tutor\/questions(\/(\d+))?$/);
 		if (match) {
 			// Add logic to verify if questionId is valid for newCourseId
-			return base + `/app/${newCourse.id}/tutor/questions/`;
+			return resolve(`/app/[courseId]/tutor/questions`, { courseId: String(newCourse.id) });
 		}
 		// Chapter management
 		match = currentPath.match(/^\/app\/(\d+)\/tutor\/chapters\/(\d+)$/);
 		if (match) {
 			// TODO Add logic to verify if questionId is valid for newCourseId
-			return base + `/app/${newCourse.id}/tutor/chapters/${newCourse.chapterId}`;
+			return resolve(`/app/[courseId]/tutor/chapters/[id]`, {
+				courseId: String(newCourse.id),
+				id: String(newCourse.chapterId),
+			});
 		}
 
 		// TODO add whole menu here (or figure out a way to append it to menu item structure)
 
 		// Add more route matching logic here
-		return base + `/app/${newCourse.id}`;
+		return resolve(`/app/[courseId]`, {
+			courseId: String(newCourse.id),
+		});
 	}
 
 	function yearChange(year: number) {

@@ -164,7 +164,6 @@
 		tooltip={m.template_block_allowemptyanswers_tooltip()}
 		name="allowEmptyAnswers"
 		id="allowEmptyAnswers"
-		type="number"
 		class="col-span-12 sm:col-span-6"
 		bind:value={fields.allowEmptyAnswers}
 		error={errors.allowEmptyAnswers}

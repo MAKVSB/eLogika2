@@ -39,7 +39,7 @@
 						},
 					},
 				)
-					.then((res) => {
+					.then(() => {
 						invalidate((url) => {
 							return url.pathname.endsWith(
 								`courses/${page.params.courseId}/items/${page.params.itemId}/terms/${page.params.termId}/students`,

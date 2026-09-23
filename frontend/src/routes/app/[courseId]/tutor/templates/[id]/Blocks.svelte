@@ -110,7 +110,7 @@
 
 	{#if form.fields.blocks.filter((b: TemplateBlockDTO) => !b.deleted).length > 0}
 		<Accordion.Root type="single" class="w-full rounded-md border">
-			{#each form.fields.blocks as block, index}
+			{#each form.fields.blocks as block, index (index)}
 				{@const err = (form?.errors?.blocks as ErrorObject) ?? {}}
 				{@const blockErr = err[index] ?? {}}
 

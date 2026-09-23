@@ -14,7 +14,7 @@
 	import * as Form from '$lib/components/ui/form';
 	import { invalidateAll } from '$app/navigation';
 	import { enumToOptions } from '$lib/utils';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { DataTableSearchParams } from '$lib/api_types_static';
 
 	let {
@@ -68,7 +68,15 @@
 						invalidateAll();
 						console.log('Transfering 28');
 
-						const url = `${base}/app/${page.params.courseId}/tutor/courseitems/${page.params.itemId}/tests/${page.params.testId}/instances/${res.instanceId}`;
+						const url = resolve(
+							`/app/[courseId]/tutor/courseitems/[itemId]/tests/[testId]/instances/[instanceId]`,
+							{
+								courseId: String(page.params.courseId),
+								itemId: String(page.params.itemId),
+								testId: String(page.params.testId),
+								instanceId: String(res.instanceId),
+							},
+						);
 						// Try opening a popup window
 						if (!window.open(url, '_blank', 'width=800,height=600')) {
 							if (!window.open(url, '_blank')) {

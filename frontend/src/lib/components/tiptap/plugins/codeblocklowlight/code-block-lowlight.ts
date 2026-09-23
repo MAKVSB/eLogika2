@@ -19,31 +19,23 @@ export const CodeBlockLowlight = CodeBlock.extend<Partial<CodeBlockLowlightOptio
 		return {
 			language: {
 				language: 'latex',
-				// How it's rendered in the HTML
-				renderHTML: (attributes) => undefined,
-				// How it's parsed from loaded HTML
-				parseHTML: (element) => undefined,
+				renderHTML: () => undefined,
+				parseHTML: () => undefined,
 			},
 			filename: {
 				default: undefined,
-				// How it's rendered in the HTML
-				renderHTML: (attributes) => undefined,
-				// How it's parsed from loaded HTML
-				parseHTML: (element) => undefined,
+				renderHTML: () => undefined,
+				parseHTML: () => undefined,
 			},
 			hash: {
 				default: undefined,
-				// How it's rendered in the HTML
-				renderHTML: (attributes) => undefined,
-				// How it's parsed from loaded HTML
-				parseHTML: (element) => undefined,
+				renderHTML: () => undefined,
+				parseHTML: () => undefined,
 			},
 			id: {
 				default: 0,
-				// How it's rendered in the HTML
-				renderHTML: (attributes) => undefined,
-				// How it's parsed from loaded HTML
-				parseHTML: (element) => undefined,
+				renderHTML: () => undefined,
+				parseHTML: () => undefined,
 			},
 		};
 	},

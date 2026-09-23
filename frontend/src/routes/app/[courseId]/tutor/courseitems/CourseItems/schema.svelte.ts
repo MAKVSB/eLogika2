@@ -68,7 +68,7 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 		accessorKey: 'mandatory',
 		columnName: m.course_item_mandatory(),
 		header: m.course_item_mandatory(),
-		cell: ({ row, column }) => {
+		cell: ({ row }) => {
 			return renderComponent(DataTableCheck, {
 				checked: row.original.mandatory,
 			});
@@ -78,7 +78,7 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 		accessorKey: 'createdByRole',
 		columnName: m.course_item_createdByRole(),
 		header: m.course_item_createdByRole(),
-		cell: ({ row, column }) => {
+		cell: ({ row }) => {
 			return m.course_user_role_enum({ value: row.original.createdByRole });
 		},
 	},
@@ -86,7 +86,7 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 		accessorKey: 'managedBy',
 		columnName: m.course_item_managedby(),
 		header: m.course_item_managedby(),
-		cell: ({ row, column }) => {
+		cell: ({ row }) => {
 			return m.course_user_role_enum({ value: row.original.managedBy });
 		},
 	},

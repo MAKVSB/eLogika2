@@ -31,7 +31,7 @@ func LoadCertCommon(certPath *string, certTP *string) (*tls.Certificate, error) 
 	if certPath != nil {
 		if strings.HasSuffix(*certPath, ".pfx") {
 			// load PFX
-			pfxData, err := os.ReadFile("elogika.pfx")
+			pfxData, err := os.ReadFile(*certPath)
 			if err != nil {
 				log.Fatalf("read pfx: %v", err)
 			}

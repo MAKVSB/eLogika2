@@ -35,6 +35,7 @@
 				redirectToLogin();
 			}
 		} catch (e) {
+			console.error(e);
 			redirectToLogin();
 		}
 	});

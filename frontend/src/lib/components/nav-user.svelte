@@ -11,7 +11,7 @@
 
 	import { m } from '$lib/paraglide/messages';
 	import { goto, invalidateAll } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { displayUserName } from '$lib/utils';
 	import { getMessaging, onMessage } from 'firebase/messaging';
 	import { onMount } from 'svelte';
@@ -100,7 +100,7 @@
 						</div>
 					</DropdownMenu.Label>
 					<DropdownMenu.Separator />
-					<DropdownMenu.Item onclick={() => goto(base + '/app/user')}>
+					<DropdownMenu.Item onclick={() => goto(resolve('/app/user'))}>
 						<SettingsIcon />
 						{m.profile()}
 					</DropdownMenu.Item>

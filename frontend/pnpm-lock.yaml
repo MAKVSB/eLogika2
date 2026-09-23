@@ -11,6 +11,9 @@ importers:
       '@inlang/paraglide-js':
         specifier: ^2.25.0
         version: 2.25.0(typescript@5.8.3)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2))
+      '@inlang/paraglide-js-svelte':
+        specifier: ^1.0.4
+        version: 1.0.4(@inlang/paraglide-js@2.25.0(typescript@5.8.3)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2)))(svelte@5.36.8)
       '@rrweb/packer':
         specifier: 2.0.0-alpha.20
         version: 2.0.0-alpha.20
@@ -797,6 +800,12 @@ packages:
   '@humanwhocodes/retry@0.4.3':
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
+
+  '@inlang/paraglide-js-svelte@1.0.4':
+    resolution: {integrity: sha512-dNxkRy/bdZRdSWWEUrg9JxE6bc4h2Kvht8LEpfYNQojHBYGlk44eIQrHU+kEiigQOCmlY2nqx2Wa3OQpLk+dnw==}
+    peerDependencies:
+      '@inlang/paraglide-js': '>=2.11.0 <3'
+      svelte: ^5.0.0
 
   '@inlang/paraglide-js@2.25.0':
     resolution: {integrity: sha512-a3Gw3md1S3WyJK1rFAP/FwDCsFKnu1b98rJ3k5bUl6nc3cmbglaSYpuK9qq9aLLlUlZhuCtB/Pb1LeKDUaLycg==}
@@ -4007,6 +4016,11 @@ snapshots:
   '@humanwhocodes/module-importer@1.0.1': {}
 
   '@humanwhocodes/retry@0.4.3': {}
+
+  '@inlang/paraglide-js-svelte@1.0.4(@inlang/paraglide-js@2.25.0(typescript@5.8.3)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2)))(svelte@5.36.8)':
+    dependencies:
+      '@inlang/paraglide-js': 2.25.0(typescript@5.8.3)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2))
+      svelte: 5.36.8
 
   '@inlang/paraglide-js@2.25.0(typescript@5.8.3)(vite@8.2.2(@types/node@25.3.0)(esbuild@0.27.7)(jiti@2.7.0)(sass-embedded@1.89.2))':
     dependencies:

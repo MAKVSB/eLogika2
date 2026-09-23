@@ -27,7 +27,7 @@
 		endpoint: string;
 	} = $props();
 
-	let newUserRole: CourseUserRoleEnum = $state(CourseUserRoleEnum.STUDENT);
+	let newUserRole: CourseUserRoleEnum = $state(defaultRole ?? CourseUserRoleEnum.STUDENT);
 	let newUserStudyForm: StudyFormEnum | null = $state(StudyFormEnum.FULLTIME);
 
 	let rowItems: CourseUserDTO[] = $state([]);

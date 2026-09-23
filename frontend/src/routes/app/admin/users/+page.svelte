@@ -3,7 +3,7 @@
 	import { tableConfig } from './schema.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import type { UserListItemDTO } from '$lib/api_types';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
 
 	let { data } = $props();
@@ -24,7 +24,7 @@
 <div class="flex flex-row justify-between">
 	<h1 class="mb-8 text-2xl">{m.management_user({ single: 'false' })}</h1>
 	<div class="flex gap-2">
-		<Button href="{base}/app/admin/users/0">{m.user_add()}</Button>
+		<Button href={resolve('/app/admin/users/[id]', { id: '0' })}>{m.user_add()}</Button>
 	</div>
 </div>
 <DataTable data={rowItems} {rowCount} {...tableConfig} />

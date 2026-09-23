@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { m } from '$lib/paraglide/messages.js';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 
 	let {
 		id,
@@ -23,7 +23,11 @@
 	<Button
 		variant="outline"
 		class="relative"
-		href="{base}/app/{page.params.courseId}/tutor/courseitems/{page.params.itemId}/activities/{id}"
+		href={resolve('/app/[courseId]/tutor/courseitems/[itemId]/activities/[instanceId]', {
+			courseId: String(page.params.courseId),
+			itemId: String(page.params.itemId),
+			instanceId: String(id),
+		})}
 	>
 		<span>Edit</span>
 	</Button>

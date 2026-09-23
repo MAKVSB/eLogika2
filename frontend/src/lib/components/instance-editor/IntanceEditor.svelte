@@ -221,7 +221,7 @@
 	{/if}
 	{#if instanceData.showContent}
 		<div class="flex flex-col gap-4">
-			{#each instanceData.questions ?? [] as question}
+			{#each instanceData.questions ?? [] as question (question.id)}
 				<QuestionDetail
 					{question}
 					{showCorrect}

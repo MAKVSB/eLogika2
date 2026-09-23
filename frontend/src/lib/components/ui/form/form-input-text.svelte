@@ -9,7 +9,6 @@
 
 	let {
 		ref = $bindable(null),
-		name,
 		title,
 		id,
 		type = 'text',

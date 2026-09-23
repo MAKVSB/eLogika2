@@ -91,6 +91,6 @@
 	{/if}
 {/snippet}
 
-{#each announcements as a}
+{#each announcements as a (a.id)}
 	{@render announcement(a)}
 {/each}
