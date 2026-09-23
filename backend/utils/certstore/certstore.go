@@ -4,9 +4,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
-	"log"
 	"os"
-	"strings"
 
 	"elogika.vsb.cz/backend/initializers"
 	pkcs12 "software.sslmate.com/src/go-pkcs12"
@@ -28,44 +26,49 @@ func LoadCertByPath(certFile string, keyFile string) (*tls.Certificate, error) {
 }
 
 func LoadCertCommon(certPath *string, certTP *string) (*tls.Certificate, error) {
-	if certPath != nil {
-		if strings.HasSuffix(*certPath, ".pfx") {
-			// load PFX
-			pfxData, err := os.ReadFile(*certPath)
-			if err != nil {
-				log.Fatalf("read pfx: %v", err)
-			}
-
-			// Replace "pfx-password" with the password you used when exporting
-			privateKey, cert, caCerts, err := pkcs12.DecodeChain(pfxData, *initializers.GlobalAppConfig.CERTPASS)
-			if err != nil {
-				log.Fatalf("pkcs12 decode: %v", err)
-			}
-
-			// Build tls.Certificate
-			tlsCert := tls.Certificate{
-				PrivateKey: privateKey,
-				Leaf:       cert,
-				Certificate: [][]byte{
-					cert.Raw,
-				},
-			}
-			// include CA chain if present
-			for _, c := range caCerts {
-				tlsCert.Certificate = append(tlsCert.Certificate, c.Raw)
-			}
-			return &tlsCert, nil
-		} else {
-			certFile := *certPath + ".crt"
-			keyFile := *certPath + ".key"
-
-			if fileExists(certFile) && fileExists(keyFile) {
-				return LoadCertByPath(certFile, keyFile)
-			} else {
-				return nil, fmt.Errorf("one or both certificate files are missing")
-			}
+	switch initializers.GlobalAppConfig.CERTMODE {
+	case "STORE":
+		if initializers.GlobalAppConfig.CERTNAME == nil {
+			return nil, fmt.Errorf("CERTNAME variable must be specified")
 		}
-	} else {
-		return nil, fmt.Errorf("certPath or certTP must be specified")
+
+		return LoadServerCertificate(*initializers.GlobalAppConfig.CERTNAME)
+	case "PFX":
+		// load PFX
+		pfxData, err := os.ReadFile(*certPath)
+		if err != nil {
+			return nil, fmt.Errorf("Failed to read PFX file", err)
+		}
+
+		// Replace "pfx-password" with the password you used when exporting
+		privateKey, cert, caCerts, err := pkcs12.DecodeChain(pfxData, *initializers.GlobalAppConfig.CERTPASS)
+		if err != nil {
+			return nil, fmt.Errorf("Failed to decode PFX file", err)
+		}
+
+		// Build tls.Certificate
+		tlsCert := tls.Certificate{
+			PrivateKey: privateKey,
+			Leaf:       cert,
+			Certificate: [][]byte{
+				cert.Raw,
+			},
+		}
+		// include CA chain if present
+		for _, c := range caCerts {
+			tlsCert.Certificate = append(tlsCert.Certificate, c.Raw)
+		}
+		return &tlsCert, nil
+	case "PAIR":
+		certFile := *certPath + ".crt"
+		keyFile := *certPath + ".key"
+
+		if fileExists(certFile) && fileExists(keyFile) {
+			return LoadCertByPath(certFile, keyFile)
+		} else {
+			return nil, fmt.Errorf("One or both files of certificate pair are missing")
+		}
+	default:
+		return nil, fmt.Errorf("CERTMODE variable must be either of STORE, PFX, PAIR")
 	}
 }

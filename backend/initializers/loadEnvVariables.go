@@ -18,6 +18,8 @@ type AppConfig struct {
 	PORT                      int64
 	MODE                      string
 	PROTOCOL                  string
+	CERTMODE                  string // "STORE" | "PFX" | "PAIR"
+	CERTNAME                  *string
 	CERTPATH                  *string
 	CERTPASS                  *string
 	PLATFORM                  string
@@ -63,6 +65,8 @@ func LoadEnvVariables(filePaths *string) {
 		PORT:                      getEnvInt("PORT", 8080),
 		MODE:                      getEnv("MODE", "prod"),
 		PROTOCOL:                  getEnv("PROTOCOL", "https"),
+		CERTMODE:                  getEnv("CERTMODE", ""), // "STORE" | "PFX" | "PAIR"
+		CERTNAME:                  getEnvNilable("CERTNAME"),
 		CERTPATH:                  getEnvNilable("CERTPATH"),
 		CERTPASS:                  getEnvNilable("CERTPASS"),
 		PLATFORM:                  getEnvPlatform("PLATFORM"),
