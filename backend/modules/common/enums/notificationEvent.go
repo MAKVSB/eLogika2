@@ -2,13 +2,19 @@ package enums
 
 import (
 	"strings"
-
-	"firebase.google.com/go/v4/messaging"
 )
+
+// PushNotification is a transport-agnostic push notification payload.
+// It is used instead of the Firebase Messaging type so the notification
+// domain does not depend on the full Firebase SDK.
+type PushNotification struct {
+	Title string
+	Body  string
+}
 
 type NotificationEventI interface {
 	GetMailTemplate(lang string) (string, string)
-	GetPush(lang string) (*messaging.Notification, string)
+	GetPush(lang string) (*PushNotification, string)
 }
 
 type NotificationEventEnum string
@@ -62,15 +68,15 @@ func (n NotificationEventGradeChangedData) GetMailTemplate(lang string) (string,
 	}
 }
 
-func (n NotificationEventGradeChangedData) GetPush(lang string) (*messaging.Notification, string) {
+func (n NotificationEventGradeChangedData) GetPush(lang string) (*PushNotification, string) {
 	switch lang {
 	case "cs":
-		return &messaging.Notification{
+		return &PushNotification{
 			Title: "Změna výsledku",
 			Body:  "Vyučující změnil výsledek testu, nebo aktivity",
 		}, n.Url
 	default:
-		return &messaging.Notification{
+		return &PushNotification{
 			Title: "Result Updated",
 			Body:  "The instructor has updated a test or activity result.",
 		}, n.Url
@@ -130,14 +136,14 @@ func (n NotificationEventRecognizerReportData) GetMailTemplate(lang string) (str
 	}
 }
 
-func (n NotificationEventRecognizerReportData) GetPush(lang string) (*messaging.Notification, string) {
+func (n NotificationEventRecognizerReportData) GetPush(lang string) (*PushNotification, string) {
 	switch lang {
 	case "cs":
-		return &messaging.Notification{
+		return &PushNotification{
 			Title: "Student nahlásil chybu rozpoznání",
 		}, n.Url
 	default:
-		return &messaging.Notification{
+		return &PushNotification{
 			Title: "Student reported a recognition error",
 		}, n.Url
 	}

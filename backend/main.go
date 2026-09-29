@@ -40,17 +40,15 @@ import (
 	"elogika.vsb.cz/backend/modules/users"
 	helpers "elogika.vsb.cz/backend/services/auth"
 	"elogika.vsb.cz/backend/utils/certstore"
+	"elogika.vsb.cz/backend/utils/swagger"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/robfig/cron/v3"
-	swaggerFiles "github.com/swaggo/files"
-	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
 func init() {
 	initializers.LoadEnvVariables(nil)
 	initializers.ConnectToDB(false)
-	initializers.ConnectToFirebase()
 	if initializers.GlobalAppConfig.ACCESS_TOKEN_REVOKE_SYNC {
 		helpers.StartRevokedTokenSync(initializers.DB, 10*time.Minute)
 	}
@@ -106,27 +104,27 @@ func main() {
 
 	c := cron.New()
 	c.AddFunc("0 0 0 0 0", func() {
-		log.Println("Running job: ClearTempDir", time.Now())
+		log.Println("Running job: ClearTempDir")
 		go printCrons.ClearTempDir()
 	})
 	c.AddFunc("*/5 * * * *", func() {
-		log.Println("Running job: ExpireReadyTests", time.Now())
+		log.Println("Running job: ExpireReadyTests")
 		go app.TestSrv.ExpireReadyTests()
 	})
 	c.AddFunc("*/5 * * * ", func() {
-		log.Println("Running job: FinishActiveTests", time.Now())
+		log.Println("Running job: FinishActiveTests")
 		go app.TestSrv.FinishActiveTests()
 	})
 	c.AddFunc("*/5 * * * *", func() {
-		log.Println("Running job: SendEmail", time.Now())
+		log.Println("Running job: SendEmail")
 		go app.MailSenderSrv.RunJanitor(context.Background())
 	})
 	c.AddFunc("*/10 * * * *", func() {
-		log.Println("Running job: JanitorEmail", time.Now())
+		log.Println("Running job: JanitorEmail")
 		go app.MailSenderSrv.RunSending(context.Background())
 	})
 	c.AddFunc("* * * * *", func() {
-		log.Println("Running job: SendNotification", time.Now())
+		log.Println("Running job: SendNotification")
 		go app.NotificationSrv.SendBatch()
 	})
 	c.Start()
@@ -204,7 +202,8 @@ func main() {
 		c.JSON(err.Code, err)
 	})
 
-	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	swagger.RegisterSwagger(r)
+
 	if initializers.GlobalAppConfig.PROTOCOL == "https" {
 		addr := ":" + strconv.Itoa(int(initializers.GlobalAppConfig.PORT))
 		cert, err := certstore.LoadCertCommon(initializers.GlobalAppConfig.CERTPATH, initializers.GlobalAppConfig.CERTPASS)

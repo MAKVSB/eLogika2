@@ -156,9 +156,9 @@ func (r *classService) AddStudent(
 	dbRef *gorm.DB,
 	courseId uint,
 	classId uint,
-	studentId uint,
+	userId uint,
 ) *common.ErrorResponse {
-	courseUser, err := r.courseRepo.GetCourseUser(dbRef, courseId, studentId)
+	courseUser, err := r.courseRepo.GetCourseUser(dbRef, courseId, userId)
 	if err != nil {
 		return err
 	}
@@ -170,7 +170,7 @@ func (r *classService) AddStudent(
 		}
 	}
 
-	student, err := r.classRepo.GetStudent(dbRef, classId, studentId)
+	student, err := r.classRepo.GetStudent(dbRef, classId, userId)
 	if err != nil {
 		return err
 	}
@@ -180,7 +180,7 @@ func (r *classService) AddStudent(
 	}
 
 	if err := dbRef.Save(&models.ClassStudent{
-		UserID:  studentId,
+		UserID:  userId,
 		ClassID: classId,
 	}).Error; err != nil {
 		return &common.ErrorResponse{

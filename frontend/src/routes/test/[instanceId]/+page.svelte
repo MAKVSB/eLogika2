@@ -30,6 +30,7 @@
 	import { isStorageAvailable } from '$lib/swdb';
 	import { dev } from '$app/environment';
 	import GlobalState from '$lib/shared.svelte';
+	import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
 
 	let { params } = $props();
 
@@ -318,9 +319,13 @@
 
 						{#if !isPersistentStorage}
 							<p class="max-w-180 text-sm">
-								<strong>Storage Notice:</strong> Persistent storage is unavailable in this browser. If
-								your internet connection is lost, unsaved progress may be permanently lost. For reliable
-								offline saving and the best experience, please use Google Chrome.
+								<ParaglideMessage message={m.testwriter_storagenotice}>
+									{#snippet b({ children })}
+										<strong>
+											{@render children?.()}
+										</strong>
+									{/snippet}
+								</ParaglideMessage>
 							</p>
 						{/if}
 

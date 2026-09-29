@@ -53,12 +53,12 @@ jobs:
         run: |
           make typescript
           swag init --parseInternal --parseDependency -q
-          GOOS=windows GOARCH=amd64 go build -o elogika2.exe
+          GOOS=windows GOARCH=amd64 go build -tags "nomsgpack,noproto,noswagger" -ldflags="-s -w" -o elogika2.exe
 
       - name: Build backend migration
         working-directory: backend/tools/migrate
         run: |
-          GOOS=windows GOARCH=amd64 go build -o elogika2-migrator.exe
+          GOOS=windows GOARCH=amd64 go build -tags "nomsgpack,noproto,noswagger,nofirebase" -ldflags="-s -w" -o elogika2-migrator.exe
 
       - name: Create .env file
         run: |
@@ -68,7 +68,7 @@ jobs:
       # Frontend build
       - name: Build frontend
         working-directory: frontend
-        run: | 
+        run: |
           pnpm install --frozen-lockfile
           pnpm build
 
@@ -94,6 +94,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: elogika2-back
+          retention-days: 7
           path: |
             dist/elogika2-migrator.exe
             dist/elogika2.exe
@@ -101,12 +102,14 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: elogika2-front
+          retention-days: 7
           path: |
             dist/public
       - name: Upload updater artifacts
         uses: actions/upload-artifact@v7
         with:
           name: elogika2-updater
+          retention-days: 7
           path: |
             dist/updater.exe
 

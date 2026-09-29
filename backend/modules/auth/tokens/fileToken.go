@@ -31,10 +31,10 @@ func (t *FileToken) Parse(tokenStr string, allowExpired bool) *common.ErrorRespo
 		return initializers.GlobalAppConfig.ACCESS_SECRET, nil
 	})
 
-	if err != nil && err.Error() != "token has invalid claims: token is expired" && !allowExpired {
+	if err != nil {
 		return &common.ErrorResponse{
 			Code:    401,
-			Message: "Failed to parse access token",
+			Message: "Failed to parse file token",
 			Details: err.Error(),
 		}
 	}

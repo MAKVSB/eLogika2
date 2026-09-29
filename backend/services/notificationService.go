@@ -1,3 +1,6 @@
+//go:build !nofirebase
+// +build !nofirebase
+
 package services
 
 import (
@@ -166,11 +169,14 @@ func (s *notificationService) sendNotification(notif *models.Notification) error
 		// Push
 		if s.serviceIncludesType(user.Notification.Push, notif.Type) {
 			if s.fcmClient != nil {
-				notification, url := notifData.GetPush("cs")
+				pushNotification, url := notifData.GetPush("cs")
 
 				message := &messaging.MulticastMessage{
-					Tokens:       StringifyPushTokens(user.PushTokens),
-					Notification: notification,
+					Tokens: StringifyPushTokens(user.PushTokens),
+					Notification: &messaging.Notification{
+						Title: pushNotification.Title,
+						Body:  pushNotification.Body,
+					},
 					Webpush: &messaging.WebpushConfig{
 						FCMOptions: &messaging.WebpushFCMOptions{
 							Link: "https://elogika.vsb.cz/new/redirect?" + url,
@@ -184,11 +190,14 @@ func (s *notificationService) sendNotification(notif *models.Notification) error
 				}
 
 				for j, res := range fcmRes.Responses {
-					if !res.Success {
-						if res.Error.Error() == "NotRegistered" {
-							if err := tx.Delete(&user.PushTokens[j]).Error; err != nil {
-								// void error (it just keeps database messy in the worst case, but still in correct state)
-							}
+					// Responses are aligned with the tokens that were sent.
+					if j >= len(user.PushTokens) {
+						break
+					}
+
+					if messaging.IsUnregistered(res.Error) {
+						if err := tx.Delete(&user.PushTokens[j]).Error; err != nil {
+							// void error (it just keeps database messy in the worst case, but still in correct state)
 						}
 					}
 				}

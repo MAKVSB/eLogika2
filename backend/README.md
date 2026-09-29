@@ -98,7 +98,7 @@ backend/
 - [Docker & Docker Compose](https://docs.docker.com/get-docker/) (for SQL Server)
 - (Optional) [Air](https://github.com/air-verse/air) for hot-reload development
 - (Optional) `golangci-lint` for linting
-- Firebase service account key file (`serviceAccountKey.json` or `service-account.json`)
+- Firebase service account key file `service-account.json`
 
 ---
 

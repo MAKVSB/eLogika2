@@ -1115,5 +1115,6 @@
 	"tiptap_menu_toggle_table_merge": "Merge or split",
 	"tiptap_menu_toggle_table_fix": "Fix tables",
 	"tiptap_menu_toggle_table_column_header": "Toggle header column",
-	"tiptap_menu_toggle_filelink": "Link file url"
+	"tiptap_menu_toggle_filelink": "Link file url",
+	"testwriter_storagenotice": "{#b}Storage Notice:{/b}Persistent storage is unavailable in this browser. If your internet connection is lost, unsaved progress may be permanently lost."
 }

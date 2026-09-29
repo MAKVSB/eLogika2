@@ -37,13 +37,13 @@ func LoadCertCommon(certPath *string, certTP *string) (*tls.Certificate, error) 
 		// load PFX
 		pfxData, err := os.ReadFile(*certPath)
 		if err != nil {
-			return nil, fmt.Errorf("Failed to read PFX file", err)
+			return nil, fmt.Errorf("failed to read PFX file: %w", err)
 		}
 
 		// Replace "pfx-password" with the password you used when exporting
 		privateKey, cert, caCerts, err := pkcs12.DecodeChain(pfxData, *initializers.GlobalAppConfig.CERTPASS)
 		if err != nil {
-			return nil, fmt.Errorf("Failed to decode PFX file", err)
+			return nil, fmt.Errorf("failed to decode PFX file: %w", err)
 		}
 
 		// Build tls.Certificate

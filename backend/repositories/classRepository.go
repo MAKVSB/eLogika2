@@ -189,7 +189,7 @@ func (r *classRepository) ListClassStudents(
 	var err *common.ErrorResponse
 	query := dbRef.
 		Model(&models.User{}).
-		InnerJoins("INNER JOIN class_students ON class_students.user_id = users.id AND class_id = ?", classID)
+		InnerJoins("INNER JOIN class_students ON class_students.user_id = users.id AND class_id = ? AND class_students.deleted_at IS NULL", classID)
 
 	if filters != nil {
 		query = (*filters)(query)
@@ -236,7 +236,7 @@ func (r *classRepository) ListClassTutors(
 	var err *common.ErrorResponse
 	query := dbRef.
 		Model(&models.User{}).
-		InnerJoins("INNER JOIN class_tutors ON class_tutors.user_id = users.id AND class_id = ?", classID)
+		InnerJoins("INNER JOIN class_tutors ON class_tutors.user_id = users.id AND class_id = ? AND class_tutors.deleted_at IS NULL", classID)
 
 	if filters != nil {
 		query = (*filters)(query)
@@ -286,6 +286,11 @@ func (r *classRepository) GetTutor(
 			Message: "Failed to validate if user already is tutor",
 		}
 	}
+
+	if classTutor.ID == 0 {
+		return nil, nil
+	}
+
 	return classTutor, nil
 }
 
@@ -301,8 +306,13 @@ func (r *classRepository) GetStudent(
 		Find(&classStudent).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to validate if user already is tutor",
+			Message: "Failed to validate if user already is student",
 		}
 	}
+
+	if classStudent.ID == 0 {
+		return nil, nil
+	}
+
 	return classStudent, nil
 }
