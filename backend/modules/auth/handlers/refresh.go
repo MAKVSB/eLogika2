@@ -1,8 +1,6 @@
 package handlers
 
 import (
-	"strings"
-
 	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
@@ -43,27 +41,6 @@ func Refresh(app *app.App, c *gin.Context) *common.ErrorResponse {
 
 	// Parse access token
 	accessToken := tokens.AccessToken{}
-
-	authHeader := c.GetHeader("Authorization")
-	if authHeader == "" {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Missing token header",
-		}
-	}
-
-	if strings.HasPrefix(authHeader, "Bearer at_") {
-		// I dont particulary care if access token is expired here
-		err := accessToken.Parse(strings.TrimPrefix(authHeader, "Bearer at_"), true)
-		if err != nil {
-			return err
-		}
-	} else {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Invalid token format",
-		}
-	}
 
 	// Get updated user state and permissions
 	var user models.User
