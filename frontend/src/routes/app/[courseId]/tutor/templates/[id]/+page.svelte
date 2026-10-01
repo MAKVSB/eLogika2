@@ -12,7 +12,7 @@
 	} from '$lib/api_types';
 	import Blocks from './Blocks.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import GlobalState from '$lib/shared.svelte';
+	import { authStore } from '$lib/stores';
 	import { TemplateInsertRequestSchema } from '$lib/schemas';
 	import { toast } from 'svelte-sonner';
 	import PreviewButton from './PreviewButton.svelte';
@@ -35,7 +35,7 @@
 		mixBlocks: false,
 		mixEverything: false,
 		blocks: [],
-		createdBy: GlobalState.loggedUser!,
+		createdBy: authStore.loggedUser!,
 	};
 	let form = $state(Form.createForm(TemplateInsertRequestSchema, defaultFormData));
 
