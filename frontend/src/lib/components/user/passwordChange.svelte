@@ -3,7 +3,7 @@
 	import * as Form from '$lib/components/ui/form';
 	import { m } from '$lib/paraglide/messages';
 	import { IdentityProviderEnum, UserTypeEnum, type UserChangePassRequest } from '$lib/api_types';
-	import GlobalState from '$lib/shared.svelte';
+	import { authStore } from '$lib/stores';
 	import { UserChangePassRequestSchemaStatic } from '$lib/schemas_static.js';
 	import { Button } from '../ui/button';
 	import { toast } from 'svelte-sonner';
@@ -56,16 +56,16 @@
 		<div class="flex flex-row justify-between">
 			<h1 class="text-2xl">Change password:</h1>
 			<div>
-				{#if id != GlobalState.loggedUser?.id}
+				{#if id != authStore.loggedUser?.id}
 					<Button onclick={() => handleGeneratePassword()}>Generovat nové heslo</Button>
 				{/if}
 			</div>
 		</div>
-		{#if id == GlobalState.loggedUser?.id}
+		{#if id == authStore.loggedUser?.id}
 			<Form.Root bind:form={passwordForm} onsubmit={handleSubmitPassword} isCreating={false}>
 				<div class="flex flex-col gap-4 p-2">
 					<div
-						class="grid {GlobalState.loggedUser?.type == UserTypeEnum.ADMIN
+						class="grid {authStore.loggedUser?.type == UserTypeEnum.ADMIN
 							? 'grid-cols-3'
 							: 'grid-cols-2'} gap-4"
 					>

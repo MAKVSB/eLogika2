@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import type { QuestionCheckedByDTO } from '$lib/api_types';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import GlobalState from '$lib/shared.svelte';
+	import { authStore } from '$lib/stores';
 	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$app/paths';
 
@@ -35,7 +35,7 @@
 		<span>{m.edit()}</span>
 	</Button>
 
-	{#if checkedBy.find((usr) => usr.id == GlobalState.loggedUser?.id)}
+	{#if checkedBy.find((usr) => usr.id == authStore.loggedUser?.id)}
 		<Button variant="outline" onclick={() => handleActionClick('uncheck')}
 			>{m.question_check_action_uncheck_list()}</Button
 		>

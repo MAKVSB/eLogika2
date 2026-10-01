@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { CourseUserRoleEnum } from '$lib/api_types';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import GlobalState from '$lib/shared.svelte';
+	import { courseStore } from '$lib/stores';
 	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$app/paths';
 
@@ -30,7 +30,7 @@
 	>
 		<span>{m.view()}</span>
 	</Button>
-	{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN}
+	{#if courseStore.activeRole == CourseUserRoleEnum.ADMIN}
 		<Button variant="destructive" class="relative" onclick={() => handleActionClick('delete')}>
 			<span>{m.delete()}</span>
 		</Button>

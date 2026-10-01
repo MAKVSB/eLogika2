@@ -60,7 +60,7 @@ func ListForStudent(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 		First(&studentData).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to fetch student tutors",
+			Message: "Failed to fetch student study form",
 			Details: err.Error(),
 		}
 	}

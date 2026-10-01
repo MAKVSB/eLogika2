@@ -60,7 +60,7 @@ func (s *notificationService) ReserveBatch(batchSize int) ([]*models.Notificatio
             updated_at = GETDATE()
         OUTPUT inserted.*
         FROM notifications n WITH (UPDLOCK, READPAST)
-        WHERE state = 'pending'
+        WHERE state = 'PENDING'
     `
 
 	err := initializers.DB.Raw(query, batchSize).Scan(&notes).Error

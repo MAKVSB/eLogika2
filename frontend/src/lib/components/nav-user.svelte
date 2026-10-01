@@ -16,11 +16,7 @@
 	import { getMessaging, onMessage } from 'firebase/messaging';
 	import { onMount } from 'svelte';
 
-	let {
-		user = $bindable(undefined),
-	}: {
-		user: LoggedUserDTO | undefined;
-	} = $props();
+	let { user }: { user: LoggedUserDTO | null } = $props();
 
 	const sidebar = Sidebar.useSidebar();
 

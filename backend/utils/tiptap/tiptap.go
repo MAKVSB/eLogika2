@@ -142,6 +142,7 @@ func (ttc *TipTapParser) HandleImage(node *models.TipTapContent) error {
 	if node.Attrs["mode"] == "storage" {
 		ttc.FileIDs = append(ttc.FileIDs, uint(node.Attrs["id"].(float64)))
 	}
+	node.Attrs["fileToken"] = nil
 
 	return nil
 }

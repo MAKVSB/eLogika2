@@ -6,7 +6,6 @@ package services
 import (
 	"bytes"
 	"context"
-	"errors"
 	"log"
 	"text/template"
 	"time"
@@ -64,7 +63,7 @@ func (s *notificationService) ReserveBatch(batchSize int) ([]*models.Notificatio
             updated_at = GETDATE()
         OUTPUT inserted.*
         FROM notifications n WITH (UPDLOCK, READPAST)
-        WHERE state = 'pending'
+        WHERE state = 'PENDING'
     `
 
 	err := initializers.DB.Raw(query, batchSize).Scan(&notes).Error
@@ -184,10 +183,7 @@ func (s *notificationService) sendNotification(notif *models.Notification) error
 					},
 				}
 
-				fcmRes, err := s.fcmClient.SendEachForMulticast(context.Background(), message)
-				if err != nil {
-					return errors.New("failed to send push notification")
-				}
+				fcmRes, _ := s.fcmClient.SendEachForMulticast(context.Background(), message)
 
 				for j, res := range fcmRes.Responses {
 					// Responses are aligned with the tokens that were sent.

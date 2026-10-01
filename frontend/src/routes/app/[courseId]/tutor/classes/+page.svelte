@@ -10,7 +10,7 @@
 	} from '$lib/api_types';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import GlobalState from '$lib/shared.svelte';
+	import { courseStore } from '$lib/stores';
 	import { invalidate, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
@@ -96,7 +96,7 @@
 <div class="flex flex-row justify-between">
 	<h1 class="mb-8 text-2xl">{m.management_class({ single: 'false' })}</h1>
 	<div class="flex gap-2">
-		{#if GlobalState.activeRole && [CourseUserRoleEnum.ADMIN, CourseUserRoleEnum.GARANT].includes(GlobalState.activeRole)}
+		{#if courseStore.activeRole && [CourseUserRoleEnum.ADMIN, CourseUserRoleEnum.GARANT].includes(courseStore.activeRole)}
 			<Button onclick={() => importClasses()} disabled={importRunning}>
 				{#if importRunning}
 					<Loader></Loader>

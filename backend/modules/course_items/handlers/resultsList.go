@@ -72,7 +72,7 @@ func ListResults(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, 
 		Find(&results).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to fetch student restuls",
+			Message: "Failed to fetch student results",
 			Details: err.Error(),
 		}
 	}

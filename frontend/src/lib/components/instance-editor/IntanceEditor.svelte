@@ -15,7 +15,7 @@
 	import { displayUserName, enumToOptions } from '$lib/utils';
 	import { m } from '$lib/paraglide/messages';
 	import { parseAbsoluteToLocal } from '@internationalized/date';
-	import GlobalState from '$lib/shared.svelte';
+	import { courseStore } from '$lib/stores';
 	import { invalidateAll } from '$app/navigation';
 	import QuestionDetail from './QuestionDetail.svelte';
 	import AnswerSheetSummary from './AnswerSheetSummary.svelte';
@@ -216,9 +216,7 @@
 			recognizerFiles={instanceData.recognizerFiles}
 		></AnswerSheetSummary>
 	{/if}
-	{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN || GlobalState.activeRole == CourseUserRoleEnum.TUTOR || GlobalState.activeRole == CourseUserRoleEnum.GARANT}
-		<Form.Button text={m.save()} textSubmiting={m.save_progress()}></Form.Button>
-	{/if}
+	{@render renderSaveButton()}
 	{#if instanceData.showContent}
 		<div class="flex flex-col gap-4">
 			{#each instanceData.questions ?? [] as question (question.id)}
@@ -232,7 +230,11 @@
 			{/each}
 		</div>
 	{/if}
-	{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN || GlobalState.activeRole == CourseUserRoleEnum.TUTOR || GlobalState.activeRole == CourseUserRoleEnum.GARANT}
+	{@render renderSaveButton()}
+</Form.Root>
+
+{#snippet renderSaveButton()}
+	{#if courseStore.activeRole == CourseUserRoleEnum.ADMIN || courseStore.activeRole == CourseUserRoleEnum.TUTOR || courseStore.activeRole == CourseUserRoleEnum.GARANT}
 		<Form.Button text={m.save()} textSubmiting={m.save_progress()}></Form.Button>
 	{/if}
-</Form.Root>
+{/snippet}

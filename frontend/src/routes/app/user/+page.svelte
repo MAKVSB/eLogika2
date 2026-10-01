@@ -14,7 +14,7 @@
 		type UserUpdateRequest,
 		type UserUpdateResponse,
 	} from '$lib/api_types';
-	import GlobalState from '$lib/shared.svelte';
+	import { courseStore } from '$lib/stores';
 	import { UserUpdateRequestSchema } from '$lib/schemas.js';
 	import PasswordChange from '$lib/components/user/passwordChange.svelte';
 	import Tokens from './tokens/Tokens.svelte';
@@ -56,7 +56,7 @@
 	function setResult(res: UserGetByIdResponse | UserInsertResponse | UserUpdateResponse) {
 		form.fields = res.data;
 		canEdit =
-			res.data.identityProvider == 'INT' || GlobalState.activeRole == CourseUserRoleEnum.ADMIN;
+			res.data.identityProvider == 'INT' || courseStore.activeRole == CourseUserRoleEnum.ADMIN;
 	}
 
 	async function handleSubmit(): Promise<void> {

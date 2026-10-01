@@ -10,7 +10,7 @@ import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import { displayUserName, enumToOptions } from '$lib/utils';
 import DataTableRoles from '$lib/components/ui/data-table/data-table-roles.svelte';
-import GlobalState from '$lib/shared.svelte';
+import { courseStore } from '$lib/stores';
 import type { InitialTableState } from '@tanstack/table-core';
 
 export const searchParam = 'search';
@@ -98,8 +98,8 @@ export const columns: ColDef<CourseUserDTO>[] = $state([
 				meta: column.columnDef.meta,
 				roles: row.original.roles,
 				showButtons:
-					GlobalState.activeRole == CourseUserRoleEnum.ADMIN ||
-					GlobalState.activeRole == CourseUserRoleEnum.GARANT,
+					courseStore.activeRole == CourseUserRoleEnum.ADMIN ||
+					courseStore.activeRole == CourseUserRoleEnum.GARANT,
 			});
 		},
 		id: 'roles',

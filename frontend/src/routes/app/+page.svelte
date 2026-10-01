@@ -1,17 +1,21 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
-	import GlobalState from '$lib/shared.svelte';
+	import { authStore, courseStore } from '$lib/stores';
 	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
 
 	let loaded = $state(false);
 
 	$effect(() => {
-		if (GlobalState.loggedUser?.courses[0]) {
+		// Prefer the resolved active course (remembered last course / current academic
+		// year) instead of blindly jumping to the first course of the user.
+		const courseId = courseStore.activeCourse?.id ?? authStore.loggedUser?.courses[0]?.id;
+
+		if (courseId) {
 			goto(
 				resolve(`/app/[courseId]`, {
-					courseId: String(GlobalState.loggedUser?.courses[0].id),
+					courseId: String(courseId),
 				}),
 			);
 		} else {

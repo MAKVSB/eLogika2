@@ -29,7 +29,7 @@
 	import { record } from '@rrweb/record';
 	import { isStorageAvailable } from '$lib/swdb';
 	import { dev } from '$app/environment';
-	import GlobalState from '$lib/shared.svelte';
+	import { authStore } from '$lib/stores';
 	import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
 
 	let { params } = $props();
@@ -45,7 +45,7 @@
 		instanceId: params.instanceId,
 		includeDebugWidget: dev,
 		endpoint: import.meta.env.VITE_API_URL + `/api/v2/tests/${params.instanceId}/telemetry`,
-		testedUserId: GlobalState.loggedUser!.id,
+		testedUserId: authStore.loggedUser!.id,
 	});
 
 	async function LoadTestInstance() {

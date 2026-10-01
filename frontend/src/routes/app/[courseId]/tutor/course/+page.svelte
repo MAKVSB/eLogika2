@@ -9,7 +9,6 @@
 		type CourseUpdateResponse,
 		type CourseGetByIdResponse,
 		CourseUserRoleEnum,
-		type UserCourseListResponse,
 	} from '$lib/api_types';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
@@ -20,7 +19,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { CourseUpdateRequestSchema } from '$lib/schemas';
 	import type { ErrorObject } from '$lib/components/ui/form';
-	import GlobalState from '$lib/shared.svelte';
+	import { courseStore } from '$lib/stores';
 
 	let { data, params } = $props();
 
@@ -80,13 +79,8 @@
 		return request.then((res) => {
 			setResult(res);
 
-			API.request<null, UserCourseListResponse>(`/api/v2/courses/user`, {}, fetch)
-				.then((res) => {
-					GlobalState.availableCourses = res.items;
-				})
-				.catch(() => {
-					toast.error('Failed to load available courses');
-				});
+			// The course list is owned by the course store, so just ask it to reload.
+			courseStore.loadCourses();
 
 			if (data.creating) {
 				toast.success(m.toast_success_created());
@@ -97,8 +91,8 @@
 	}
 
 	let disabled = $state(
-		GlobalState.activeRole != CourseUserRoleEnum.ADMIN &&
-			GlobalState.activeRole != CourseUserRoleEnum.GARANT,
+		courseStore.activeRole != CourseUserRoleEnum.ADMIN &&
+			courseStore.activeRole != CourseUserRoleEnum.GARANT,
 	);
 </script>
 

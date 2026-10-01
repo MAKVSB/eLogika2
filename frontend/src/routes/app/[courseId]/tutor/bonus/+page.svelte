@@ -17,7 +17,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { AutoBonusAsssignmentUpdateRequestSchema } from '$lib/schemas';
 	import { AutoBonusSetCourseItemsRequestSchema } from '$lib/schemas_static';
-	import GlobalState from '$lib/shared.svelte.js';
+	import { courseStore } from '$lib/stores';
 	import { tableConfig } from './schema.svelte.js';
 	import { DataTable } from '$lib/components/ui/data-table/index.js';
 	import {
@@ -152,8 +152,8 @@
 	}
 
 	let canSelectItems = $derived(
-		GlobalState.activeRole &&
-			[CourseUserRoleEnum.ADMIN, CourseUserRoleEnum.GARANT].includes(GlobalState.activeRole),
+		courseStore.activeRole &&
+			[CourseUserRoleEnum.ADMIN, CourseUserRoleEnum.GARANT].includes(courseStore.activeRole),
 	);
 
 	const pointsColumn = tableConfig.columns.find((c) => c.id == 'points');

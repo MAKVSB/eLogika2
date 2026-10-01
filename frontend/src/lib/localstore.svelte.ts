@@ -1,22 +1,48 @@
 import { browser } from '$app/environment';
 
-export class LocalStore<T> {
+type StorageKind = 'local' | 'session';
+
+function getStorage(kind: StorageKind): Storage | undefined {
+	if (!browser) return undefined;
+	try {
+		return kind === 'session' ? sessionStorage : localStorage;
+	} catch {
+		return undefined;
+	}
+}
+
+class StorageStore<T> {
 	value = $state<T>() as T;
 	key = '';
+	private readonly storage: Storage | undefined;
 
-	constructor(key: string, value: T) {
+	constructor(key: string, value: T, kind: StorageKind) {
 		this.key = key;
 		this.value = value;
-		if (browser) {
-			const item = localStorage.getItem(key);
-			if (item) this.value = this.deserialize(item);
+		this.storage = getStorage(kind);
+
+		if (this.storage) {
+			try {
+				const item = this.storage.getItem(key);
+				if (item) this.value = this.deserialize(item);
+			} catch (err) {
+				console.error(`Failed to read "${key}" from ${kind}Storage`, err);
+			}
 		}
+
 		$effect.root(() => {
 			$effect(() => {
-				if (this.value == null) {
-					localStorage.removeItem(this.key);
-				} else {
-					localStorage.setItem(this.key, this.serialize(this.value));
+				const storage = this.storage;
+				if (!storage) return;
+
+				try {
+					if (this.value == null) {
+						storage.removeItem(this.key);
+					} else {
+						storage.setItem(this.key, this.serialize(this.value));
+					}
+				} catch (err) {
+					console.error(`Failed to write "${this.key}" to ${kind}Storage`, err);
 				}
 			});
 			return () => {};
@@ -29,6 +55,12 @@ export class LocalStore<T> {
 
 	deserialize(item: string): T {
 		return JSON.parse(item);
+	}
+}
+
+export class LocalStore<T> extends StorageStore<T> {
+	constructor(key: string, value: T) {
+		super(key, value, 'local');
 	}
 }
 
@@ -36,35 +68,9 @@ export function localStore<T>(key: string, value: T) {
 	return new LocalStore(key, value);
 }
 
-export class SessionStore<T> {
-	value = $state<T>() as T;
-	key = '';
-
+export class SessionStore<T> extends StorageStore<T> {
 	constructor(key: string, value: T) {
-		this.key = key;
-		this.value = value;
-		if (browser) {
-			const item = localStorage.getItem(key);
-			if (item) this.value = this.deserialize(item);
-		}
-		$effect.root(() => {
-			$effect(() => {
-				if (this.value == null) {
-					sessionStorage.removeItem(this.key);
-				} else {
-					sessionStorage.setItem(this.key, this.serialize(this.value));
-				}
-			});
-			return () => {};
-		});
-	}
-
-	serialize(value: T): string {
-		return JSON.stringify(value);
-	}
-
-	deserialize(item: string): T {
-		return JSON.parse(item);
+		super(key, value, 'session');
 	}
 }
 

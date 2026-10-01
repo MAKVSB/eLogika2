@@ -4,7 +4,7 @@
 	import { CourseUserRoleEnum } from '$lib/api_types';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { m } from '$lib/paraglide/messages';
-	import GlobalState from '$lib/shared.svelte';
+	import { courseStore } from '$lib/stores';
 
 	let {
 		id,
@@ -37,7 +37,7 @@
 	>
 		<span>{m.class_btn_contant()}</span>
 	</Button>
-	{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN}
+	{#if courseStore.activeRole == CourseUserRoleEnum.ADMIN}
 		<Button variant="outline" onclick={() => remove()}>{m.remove()}</Button>
 	{/if}
 </div>

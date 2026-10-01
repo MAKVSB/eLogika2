@@ -30,7 +30,7 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
-	import GlobalState from '$lib/shared.svelte';
+	import { courseStore } from '$lib/stores';
 
 	const { setOpenMobile } = Sidebar.useSidebar();
 
@@ -42,11 +42,11 @@
 			return true;
 		}
 
-		if (!GlobalState.activeRole) {
+		if (!courseStore.activeRole) {
 			return false;
 		}
-		if (GlobalState.activeCourse || noCourse) {
-			return requiredRoles?.includes(GlobalState.activeRole) ? true : false;
+		if (courseStore.activeCourse || noCourse) {
+			return requiredRoles?.includes(courseStore.activeRole) ? true : false;
 		}
 		return false;
 	};

@@ -5,7 +5,6 @@
 		type CourseInsertResponse,
 		SemesterEnum,
 		type CourseDTO,
-		type UserCourseListResponse,
 	} from '$lib/api_types';
 	import * as Form from '$lib/components/ui/form';
 	import { toast } from 'svelte-sonner';
@@ -15,7 +14,6 @@
 	import { CourseInsertRequestSchema } from '$lib/schemas';
 	import type { ErrorObject } from '$lib/components/ui/form';
 	import { resolve } from '$app/paths';
-	import GlobalState from '$lib/shared.svelte';
 	import { goto } from '$app/navigation';
 
 	const defaultFormData: CourseDTO = {
@@ -45,13 +43,6 @@
 
 		return request.then(async (res) => {
 			await API.refreshAccessToken();
-			await API.request<null, UserCourseListResponse>(`/api/v2/courses/user`, {}, fetch)
-				.then((res) => {
-					GlobalState.availableCourses = res.items;
-				})
-				.catch(() => {
-					toast.error('Failed to load available courses');
-				});
 			toast.success(m.toast_success_created());
 			goto(
 				resolve(`/app/[courseId]/tutor/course`, {

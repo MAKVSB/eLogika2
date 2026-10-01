@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 
-	import GlobalState from '$lib/shared.svelte';
+	import { authStore } from '$lib/stores';
 	import { goto } from '$app/navigation';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import { ModeWatcher } from 'mode-watcher';
@@ -13,13 +13,11 @@
 	import { onMount } from 'svelte';
 	import { API } from '$lib/services/api.svelte';
 	import { dev } from '$app/environment';
-	import { shouldLogout } from '$lib/maintenance.svelte';
-	import { UserTypeEnum } from '$lib/api_types';
 
 	let { children } = $props();
 
 	$effect(() => {
-		if (GlobalState.loggedUser === null && !page.url.pathname.startsWith(resolve('/login'))) {
+		if (authStore.loggedUser === null && !page.url.pathname.startsWith(resolve('/login'))) {
 			goto(resolve('/login'));
 		}
 	});
@@ -61,14 +59,6 @@
 		}
 		return;
 	});
-
-	setInterval(async () => {
-		if (GlobalState.loggedUser) {
-			if (GlobalState.loggedUser.type != UserTypeEnum.ADMIN && (await shouldLogout())) {
-				API.logout();
-			}
-		}
-	}, 10000);
 </script>
 
 <ModeWatcher />

@@ -5,7 +5,7 @@
 	import { CourseUserRoleEnum, type FileDTO } from '$lib/api_types';
 	import { m } from '$lib/paraglide/messages';
 	import { API } from '$lib/services/api.svelte';
-	import GlobalState from '$lib/shared.svelte';
+	import { courseStore } from '$lib/stores';
 
 	let {
 		instanceId,
@@ -39,7 +39,7 @@
 				/>
 			{/each}
 		</div>
-		{#if GlobalState.activeRole == CourseUserRoleEnum.STUDENT}
+		{#if courseStore.activeRole == CourseUserRoleEnum.STUDENT}
 			<Button
 				onclick={() => {
 					API.request(`/api/v2/tests/${instanceId}/recognizererror`, { method: 'POST' });

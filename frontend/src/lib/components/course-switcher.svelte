@@ -8,33 +8,21 @@
 	import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
 	import { m } from '$lib/paraglide/messages';
 	import { page } from '$app/state';
-	import {} from '$app/stores';
 	import { goto } from '$app/navigation';
-	import GlobalState from '$lib/shared.svelte';
+	import { courseStore, currentAcademicYear } from '$lib/stores';
 	import { resolve } from '$app/paths';
-	import { watch } from 'runed';
 	import type { ResolvedPathname } from '$app/types';
 
-	let {
-		courses,
-	}: {
-		courses: LoggedUserCourseDTO2[];
-	} = $props();
+	let { courseList }: { courseList: LoggedUserCourseDTO2[] } = $props();
 
-	const defaultYear =
-		new Date().getMonth() >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1;
+	const defaultYear = currentAcademicYear();
 
-	let selectedYear = $state(GlobalState.activeCourse?.year ?? defaultYear);
-
-	watch(
-		() => GlobalState.activeCourse?.year,
-		() => {
-			selectedYear = GlobalState.activeCourse?.year ?? defaultYear;
-		},
-	);
+	// Mirrors the store selection (restored from session/localStorage),
+	// so a refresh keeps the user in the same course and academic year.
+	let selectedYear = $derived(courseStore.activeYear);
 
 	let years = $derived(
-		courses
+		courseList
 			.map((c) => c.year)
 			.filter((value: number, index: number, array: number[]) => array.indexOf(value) === index)
 			.sort((a, b) => {
@@ -42,7 +30,7 @@
 			}),
 	);
 
-	let coursesInYear = $derived(courses.filter((c) => c.year == selectedYear));
+	let coursesInYear = $derived(courseList.filter((c) => c.year == activeYear));
 
 	function getRedirectPathOnCourseChange(
 		currentPath: string,
@@ -84,25 +72,20 @@
 	}
 
 	function yearChange(year: number) {
-		selectedYear = year;
+		// The store finds the same course by full name, then by shortcut and
+		// finally falls back to the first course of the selected year.
+		const next = courseStore.selectYear(year);
+		if (!next) return;
 
-		const sameCourse = coursesInYear.find((c) => c.name === GlobalState.activeCourse?.name);
-
-		GlobalState.activeCourse = sameCourse ?? coursesInYear[0];
-		let redirectTo = getRedirectPathOnCourseChange(page.url.pathname, coursesInYear[0]);
-		if (redirectTo) {
-			console.log('Transfering 8');
-			goto(redirectTo);
-		}
+		const redirectTo = getRedirectPathOnCourseChange(page.url.pathname, next);
+		if (redirectTo) goto(redirectTo);
 	}
 
 	function courseChange(course: LoggedUserCourseDTO2) {
-		GlobalState.activeCourse = course;
-		let redirectTo = getRedirectPathOnCourseChange(page.url.pathname, course);
-		if (redirectTo) {
-			console.log('Transfering 9');
-			goto(redirectTo);
-		}
+		courseStore.activeCourse = course;
+
+		const redirectTo = getRedirectPathOnCourseChange(page.url.pathname, course);
+		if (redirectTo) goto(redirectTo);
 	}
 
 	const sidebar = useSidebar();
@@ -172,10 +155,10 @@
 					>
 						<AudioWaveformIcon class="size-4" />
 					</div>
-					{#if GlobalState.activeCourse}
+					{#if courseStore.activeCourse}
 						<div class="grid flex-1 text-left text-sm leading-tight">
 							<span class="truncate font-medium">{m.course()}</span>
-							<span class="truncate text-xs">{GlobalState.activeCourse.name}</span>
+							<span class="truncate text-xs">{courseStore.activeCourse.name}</span>
 						</div>
 					{:else}
 						<div class="grid flex-1 text-left text-sm leading-tight">
@@ -197,7 +180,7 @@
 						onSelect={() => {
 							courseChange(course);
 						}}
-						class="gap-2 p-2 {GlobalState.activeCourse?.id === course.id ? 'font-bold' : ''}"
+						class="gap-2 p-2 {courseStore.activeCourse?.id === course.id ? 'font-bold' : ''}"
 					>
 						{course.name}
 					</DropdownMenu.Item>
@@ -215,10 +198,10 @@
 					>
 						<AudioWaveformIcon class="size-4" />
 					</div>
-					{#if GlobalState.activeRole}
+					{#if courseStore.activeRole}
 						<div class="grid flex-1 text-left text-sm leading-tight">
 							<span class="truncate font-medium">{m.role()}</span>
-							<span class="truncate text-xs">{GlobalState.activeRole}</span>
+							<span class="truncate text-xs">{courseStore.activeRole}</span>
 						</div>
 					{:else}
 						<div class="grid flex-1 text-left text-sm leading-tight">
@@ -237,10 +220,10 @@
 				<DropdownMenu.Label class="text-muted-foreground text-xs"
 					>{m.user_roles()}</DropdownMenu.Label
 				>
-				{#each GlobalState.activeCourse?.roles ?? [] as role (role)}
+				{#each courseStore.activeCourse?.roles ?? [] as role (role)}
 					<DropdownMenu.Item
 						onSelect={() => {
-							GlobalState.activeRole = role as CourseUserRoleEnum;
+							courseStore.activeRole = role as CourseUserRoleEnum;
 						}}
 						class="gap-2 p-2"
 					>

@@ -14,10 +14,13 @@
 	import TagsIcon from '@lucide/svelte/icons/tags';
 	import BookIcon from '@lucide/svelte/icons/book';
 	import SplitIcon from '@lucide/svelte/icons/split';
-	import GlobalState from '$lib/shared.svelte';
-	import { base } from '$app/paths';
+	import { authStore, courseStore } from '$lib/stores';
+	import { asset, resolve } from '$app/paths';
 
 	let menuTree: (SidebarCategory | SidebarFlex)[] = $derived.by(() => {
+		const courseId = String(courseStore.activeCourse?.id);
+		const chapterId = String(courseStore.activeCourse?.chapterId);
+
 		return [
 			{
 				name: m.menu_administrator(),
@@ -25,27 +28,27 @@
 				items: [
 					{
 						title: m.menu_administrator_courses(),
-						url: base + `/app/admin/courses`,
+						url: resolve('/app/admin/courses'),
 						icon: GalleryVerticalEndIcon,
 					},
 					{
 						title: m.menu_administrator_users(),
-						url: base + `/app/admin/users`,
+						url: resolve('/app/admin/users'),
 						icon: UsersIcon,
 					},
 					{
 						title: m.menu_tutor_announcements(),
-						url: base + `/app/admin/announcements`,
+						url: resolve('/app/admin/announcements'),
 						icon: GalleryVerticalEndIcon,
 					},
 					{
 						title: m.menu_tutor_emails(),
-						url: base + `/app/admin/emails`,
+						url: resolve('/app/admin/emails'),
 						icon: MailOpenIcon,
 					},
 					{
 						title: m.menu_tutor_maintenance(),
-						url: base + `/app/admin/maintenance`,
+						url: resolve('/app/admin/maintenance'),
 						icon: SettingsIcon,
 					},
 				],
@@ -58,72 +61,70 @@
 				items: [
 					{
 						title: m.menu_tutor_course(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/course`,
+						url: resolve('/app/[courseId]/tutor/course', { courseId }),
 						icon: GalleryVerticalEndIcon,
 					},
 					{
 						title: m.menu_tutor_courseitems(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/courseitems`,
+						url: resolve('/app/[courseId]/tutor/courseitems', { courseId }),
 						icon: GalleryVerticalEndIcon,
 						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					{
 						title: m.menu_tutor_classes(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/classes`,
+						url: resolve('/app/[courseId]/tutor/classes', { courseId }),
 						icon: UsersIcon,
 					},
 					{
 						title: m.menu_tutor_users(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/users`,
+						url: resolve('/app/[courseId]/tutor/users', { courseId }),
 						icon: UsersIcon,
 					},
 					{
 						title: m.menu_tutor_questions(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/questions/`,
+						url: resolve('/app/[courseId]/tutor/questions', { courseId }),
 						icon: QuestionIcon,
 						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					{
 						title: m.menu_tutor_chapters(),
-						url:
-							base +
-							`/app/${GlobalState.activeCourse?.id}/tutor/chapters/${GlobalState.activeCourse?.chapterId}`,
+						url: resolve('/app/[courseId]/tutor/chapters/[id]', { courseId, id: chapterId }),
 						icon: AudioWaveformIcon, //TODO
 						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					{
 						title: m.menu_tutor_categories(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/categories/`,
+						url: resolve('/app/[courseId]/tutor/categories', { courseId }),
 						icon: TagsIcon,
 						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					{
 						title: m.menu_tutor_templates(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/templates`,
+						url: resolve('/app/[courseId]/tutor/templates', { courseId }),
 						icon: TemplateIcon,
 						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					{
 						title: m.menu_tutor_bonus(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/bonus`,
+						url: resolve('/app/[courseId]/tutor/bonus', { courseId }),
 						icon: SplitIcon,
 						requiredRoles: [CourseUserRoleEnum.GARANT],
 					},
 					{
 						title: m.menu_tutor_announcements(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/announcements`,
+						url: resolve('/app/[courseId]/tutor/announcements', { courseId }),
 						icon: GalleryVerticalEndIcon,
 						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					{
 						title: m.menu_tutor_emails(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/tutor/emails`,
+						url: resolve('/app/[courseId]/tutor/emails', { courseId }),
 						icon: MailOpenIcon,
 						requiredRoles: [CourseUserRoleEnum.GARANT, CourseUserRoleEnum.TUTOR],
 					},
 					// {
 					// 	title: m.menu_tutor_consultation(),
-					// 	url: base+`/app/${GlobalState.activeCourse?.id}/tutor/consultation`,
+					// 	url: resolve('/app/[courseId]/tutor/consultation', { courseId }),
 					// 	icon: CalendarIcon
 					// }
 				],
@@ -139,34 +140,32 @@
 				items: [
 					{
 						title: m.menu_student_results(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/student/results`,
+						url: resolve('/app/[courseId]/student/results', { courseId }),
 						icon: NotebookPenIcon, //TODO
 					},
 					{
 						title: m.menu_student_materials(),
-						url:
-							base +
-							`/app/${GlobalState.activeCourse?.id}/student/materials/${GlobalState.activeCourse?.chapterId}`,
+						url: resolve('/app/[courseId]/student/materials/[id]', { courseId, id: chapterId }),
 						icon: AudioWaveformIcon, //TODO
 					},
 					{
 						title: m.menu_student_terms(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/student/terms`,
+						url: resolve('/app/[courseId]/student/terms', { courseId }),
 						icon: CalendarIcon, //TODO
 					},
 					{
 						title: m.menu_student_tests(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/student/tests`,
+						url: resolve('/app/[courseId]/student/tests', { courseId }),
 						icon: PenLineIcon, //TODO
 					},
 					{
 						title: m.menu_student_homeworks(),
-						url: base + `/app/${GlobalState.activeCourse?.id}/student/activities`,
+						url: resolve('/app/[courseId]/student/activities', { courseId }),
 						icon: PenLineIcon, //TODO
 					},
 					// {
 					// 	title: m.menu_student_consultation(),
-					// 	url: base+`/app/${GlobalState.activeCourse?.id}/student/consultations`,
+					// 	url: resolve('/app/[courseId]/student/consultations', { courseId }),
 					// 	icon: CalendarIcon
 					// }
 				],
@@ -183,7 +182,9 @@
 						title: m.menu_support_create(),
 						fn: () => {
 							window.open(
-								base + `/app/support/0?origin=` + encodeURIComponent(page.url.toString()),
+								resolve('/app/support/[id]', { id: '0' }) +
+									'?origin=' +
+									encodeURIComponent(page.url.toString()),
 								'_blank',
 							);
 						},
@@ -191,12 +192,12 @@
 					},
 					{
 						title: m.menu_support_view(),
-						url: base + `/app/support`,
+						url: resolve('/app/support'),
 						icon: LifeBuoyIcon,
 					},
 					{
 						title: m.menu_recognizer(),
-						url: base + `/app/recognizer`,
+						url: resolve('/app/recognizer'),
 						icon: QrCodeIcon,
 						requiredRoles: [
 							CourseUserRoleEnum.ADMIN,
@@ -206,7 +207,7 @@
 					},
 					{
 						title: m.menu_usermanual(),
-						url: base + `/usermanual.pdf`,
+						url: asset('/usermanual.pdf'),
 						icon: BookIcon,
 						target: '_blank',
 					},
@@ -236,9 +237,7 @@
 
 <Sidebar.Root class="top-(--header-height) h-[calc(100svh-var(--header-height))]!" {...restProps}>
 	<Sidebar.Header>
-		{#if GlobalState.loggedUser != null}
-			<CourseSwitcher courses={GlobalState.availableCourses} />
-		{/if}
+		<CourseSwitcher courseList={courseStore.availableCourses} />
 	</Sidebar.Header>
 	<Sidebar.Content>
 		{#each menuTree as menuCategory, i (i)}
@@ -250,8 +249,6 @@
 		{/each}
 	</Sidebar.Content>
 	<Sidebar.Footer>
-		{#if GlobalState.loggedUser != null}
-			<NavUser bind:user={GlobalState.loggedUser} />
-		{/if}
+		<NavUser user={authStore.loggedUser} />
 	</Sidebar.Footer>
 </Sidebar.Root>

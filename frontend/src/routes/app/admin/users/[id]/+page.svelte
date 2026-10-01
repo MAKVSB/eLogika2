@@ -16,7 +16,7 @@
 		type UserUpdateResponse,
 	} from '$lib/api_types';
 	import { enumToOptions } from '$lib/utils';
-	import GlobalState from '$lib/shared.svelte';
+	import { authStore } from '$lib/stores';
 	import { UserUpdateRequestSchema } from '$lib/schemas.js';
 	import PasswordChange from '$lib/components/user/passwordChange.svelte';
 	import z from 'zod/v4';
@@ -128,14 +128,12 @@
 							name="username"
 							id="username"
 							type="text"
-							class={GlobalState.loggedUser?.type == UserTypeEnum.ADMIN
-								? 'col-span-2'
-								: 'col-span-4'}
+							class={authStore.loggedUser?.type == UserTypeEnum.ADMIN ? 'col-span-2' : 'col-span-4'}
 							bind:value={form.fields.username}
 							error={form.errors.username}
 							tooltip={m.user_username_tooltip()}
 						></Form.TextInput>
-						{#if GlobalState.loggedUser?.type == UserTypeEnum.ADMIN}
+						{#if authStore.loggedUser?.type == UserTypeEnum.ADMIN}
 							<Form.SingleSelect
 								title={m.user_type()}
 								name="type"

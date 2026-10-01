@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { API } from '$lib/services/api.svelte';
 	import { onMount } from 'svelte';
-	import GlobalState from '$lib/shared.svelte';
+	import { authStore } from '$lib/stores';
 	import { toast } from 'svelte-sonner';
 	import { IdentityProviderEnum, type AuthRequest, type AuthResponse } from '$lib/api_types';
 	import { m } from '$lib/paraglide/messages';
@@ -25,7 +25,7 @@
 					credentials: 'include',
 				});
 				if (res.accessToken) {
-					GlobalState.accessToken = res.accessToken;
+					authStore.accessToken = res.accessToken;
 					toast.success(m.toast_success_login());
 					redirectAfterLogin();
 				} else {

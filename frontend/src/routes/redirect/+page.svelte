@@ -1,5 +1,5 @@
 <script lang="ts">
-	import GlobalState from '$lib/shared.svelte';
+	import { authStore, courseStore } from '$lib/stores';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -9,7 +9,7 @@
 	import { redirectToLogin } from '$lib/utils';
 
 	onMount(() => {
-		if (GlobalState.loggedUser !== null && GlobalState.loggedUser !== undefined) {
+		if (authStore.loggedUser !== null && authStore.loggedUser !== undefined) {
 			const notificationType = page.url.searchParams.get('type') as NotificationEventEnum;
 
 			const courseId = page.url.searchParams.get('courseId');
@@ -19,7 +19,7 @@
 
 			switch (notificationType) {
 				case 'GRADE_CHANGED':
-					switch (GlobalState.activeRole) {
+					switch (courseStore.activeRole) {
 						case 'ADMIN':
 						case 'GARANT':
 						case 'TUTOR':
@@ -30,7 +30,7 @@
 					}
 					break;
 				case 'RECOGNIZER_REPORT':
-					switch (GlobalState.activeRole) {
+					switch (courseStore.activeRole) {
 						case 'ADMIN':
 						case 'GARANT':
 						case 'TUTOR':

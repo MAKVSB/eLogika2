@@ -1,5 +1,5 @@
 import type { AuthRequest, LogoutResponse, PushTokenDeleteRequest } from '$lib/api_types';
-import GlobalState from '$lib/shared.svelte';
+import { authStore, courseStore } from '$lib/stores';
 import { getMessaging, unregister, onUnregistered } from 'firebase/messaging';
 import { toast } from 'svelte-sonner';
 import { firebaseApp } from '$lib/firebase';
@@ -51,13 +51,12 @@ class Api {
 			});
 			if (!res.ok) throw new Error('Failed to login');
 			const data = await res.json();
-			GlobalState.accessToken = data.accessToken;
+			authStore.accessToken = data.accessToken;
 
 			return true;
 		} catch (err) {
 			console.error(err);
-			GlobalState.accessToken = null;
-			GlobalState.loggedUser = null;
+			authStore.accessToken = null;
 			return false;
 		}
 	}
@@ -105,9 +104,7 @@ class Api {
 			method: 'POST',
 			credentials: 'include',
 		});
-		GlobalState.accessToken = null;
-		GlobalState.loggedUser = null;
-		console.log('Transfering 10');
+		authStore.accessToken = null;
 		goto(resolve('/'));
 	}
 
@@ -135,21 +132,18 @@ class Api {
 				headers: {
 					'Content-Type': 'application/json',
 					'X-URL': window.location.href,
-					...(GlobalState.accessToken
-						? { Authorization: `Bearer ${GlobalState.accessToken}` }
-						: {}),
+					...(authStore.accessToken ? { Authorization: `Bearer ${authStore.accessToken}` } : {}),
 				},
 				body: JSON.stringify({}),
 				credentials: 'include',
 			});
 			if (!res.ok) throw new Error('Failed to refresh token');
 			const data = await res.json();
-			GlobalState.accessToken = data.accessToken;
+			authStore.accessToken = data.accessToken;
 			return true;
 		} catch (err) {
 			console.error(err);
-			GlobalState.accessToken = null;
-			GlobalState.loggedUser = null;
+			authStore.accessToken = null;
 			return false;
 		}
 	}
@@ -172,10 +166,10 @@ class Api {
 			method: options.method || 'GET',
 			headers: {
 				...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-				...(GlobalState.accessToken ? { Authorization: `Bearer ${GlobalState.accessToken}` } : {}),
+				...(authStore.accessToken ? { Authorization: `Bearer ${authStore.accessToken}` } : {}),
 				...(options.headers || {}),
 				'X-URL': window.location.href,
-				'X-AS-ROLE': (GlobalState.activeRole ?? 'STUDENT') as unknown as string,
+				'X-AS-ROLE': (courseStore.activeRole ?? 'STUDENT') as unknown as string,
 			},
 			body:
 				options.body instanceof FormData
@@ -257,9 +251,7 @@ class Api {
 				method: 'POST',
 				headers: {
 					'X-URL': path ?? window.location.href,
-					...(GlobalState.accessToken
-						? { Authorization: `Bearer ${GlobalState.accessToken}` }
-						: {}),
+					...(authStore.accessToken ? { Authorization: `Bearer ${authStore.accessToken}` } : {}),
 				},
 				body: JSON.stringify({
 					path: path,
@@ -273,6 +265,10 @@ class Api {
 }
 
 export const API = new Api();
+
+// The auth store must not import the API (that would create a cycle), so the token
+// refresh callback is registered here instead.
+authStore.onExpiredToken = () => API.refreshAccessToken();
 
 export function encodeJsonToBase64Url<T>(object: T): string {
 	const jsonString = JSON.stringify(object);

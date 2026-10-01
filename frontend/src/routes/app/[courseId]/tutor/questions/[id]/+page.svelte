@@ -17,7 +17,7 @@
 		type QuestionVersionDTO,
 	} from '$lib/api_types';
 	import { Button } from '$lib/components/ui/button';
-	import GlobalState from '$lib/shared.svelte';
+	import { authStore } from '$lib/stores';
 	import { TipTapDefaultContent } from '$lib/constants';
 	import { m } from '$lib/paraglide/messages';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
@@ -172,7 +172,7 @@
 			text={m.question_btn_save()}
 			textSubmiting={m.save_progress()}
 		></Form.Button>
-		{#if checkedBy.find((user: QuestionCheckedByDTO) => user.id == GlobalState.loggedUser?.id)}
+		{#if checkedBy.find((user: QuestionCheckedByDTO) => user.id == authStore.loggedUser?.id)}
 			<Button variant="destructive" onclick={() => toggleCheck(false)}
 				>{m.question_check_action_uncheck()}</Button
 			>

@@ -24,7 +24,7 @@
 	import TestItem from './TestItem.svelte';
 	import ActivityItem from './ActivityItem.svelte';
 	import GroupItem from './GroupItem.svelte';
-	import GlobalState from '$lib/shared.svelte';
+	import { courseStore } from '$lib/stores';
 	import { enumToOptions } from '$lib/utils';
 	import { m } from '$lib/paraglide/messages';
 	import { z } from 'zod/v4';
@@ -94,11 +94,11 @@
 			maxAttempts: 1,
 			allowNegative: false,
 			managedBy:
-				GlobalState.activeRole == CourseUserRoleEnum.TUTOR
+				courseStore.activeRole == CourseUserRoleEnum.TUTOR
 					? CourseUserRoleEnum.TUTOR
 					: CourseUserRoleEnum.GARANT,
 			evaluateByAttempt: EvaluateByAttemptEnum.LAST,
-			includeInResults: !(GlobalState.activeRole != CourseUserRoleEnum.GARANT),
+			includeInResults: !(courseStore.activeRole != CourseUserRoleEnum.GARANT),
 		};
 
 		const parentId = parseParentData();
@@ -321,7 +321,7 @@
 						id="includeInResults"
 						bind:value={form.fields.includeInResults}
 						error={form.errors.includeInResults}
-						disabled={!isEditable || GlobalState.activeRole != CourseUserRoleEnum.GARANT}
+						disabled={!isEditable || courseStore.activeRole != CourseUserRoleEnum.GARANT}
 					></Form.Checkbox>
 				</div>
 				{#if form.fields.testDetail && form.fields.type == CourseItemTypeEnum.TEST}

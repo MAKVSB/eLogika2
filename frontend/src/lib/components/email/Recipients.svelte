@@ -1,5 +1,5 @@
 <script lang="ts">
-	import GlobalState from '$lib/shared.svelte.js';
+	import { courseStore } from '$lib/stores';
 	import { EmailInsertRequestSchema } from '$lib/schemas';
 	import * as Form from '$lib/components/ui/form';
 	import * as Table from '$lib/components/ui/table';
@@ -118,7 +118,7 @@
 	<AddRecipientModal
 		bind:isOpen={isModalOpen}
 		{courseId}
-		role={GlobalState.activeRole}
+		role={courseStore.activeRole}
 		{addRecipients}
 		recipientFetchFunc={fetchRecipientsData}
 	></AddRecipientModal>

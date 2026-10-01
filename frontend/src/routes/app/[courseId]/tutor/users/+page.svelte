@@ -13,7 +13,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { invalidate } from '$app/navigation';
 	import UserAddDialog from './UserAddDialog/UserAddDialog.svelte';
-	import GlobalState from '$lib/shared.svelte';
+	import { courseStore } from '$lib/stores';
 	import { toast } from 'svelte-sonner';
 	import { PressedKeys } from 'runed';
 
@@ -106,7 +106,7 @@
 <div class="flex flex-row justify-between">
 	<h1 class="mb-8 text-2xl">{m.menu_tutor_users()}</h1>
 	<div>
-		{#if GlobalState.activeRole == CourseUserRoleEnum.ADMIN || GlobalState.activeRole == CourseUserRoleEnum.GARANT}
+		{#if courseStore.activeRole == CourseUserRoleEnum.ADMIN || courseStore.activeRole == CourseUserRoleEnum.GARANT}
 			<Dialog.Root bind:open={dialogOpen}>
 				<Dialog.Trigger class={buttonVariants()}>
 					{m.course_user_add()}
