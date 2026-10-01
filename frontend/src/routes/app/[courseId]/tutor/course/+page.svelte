@@ -20,6 +20,7 @@
 	import { CourseUpdateRequestSchema } from '$lib/schemas';
 	import type { ErrorObject } from '$lib/components/ui/form';
 	import { courseStore } from '$lib/stores';
+	import { resolve } from '$app/paths';
 
 	let { data, params } = $props();
 
@@ -52,9 +53,7 @@
 
 	function setResult(res: CourseGetByIdResponse | CourseInsertResponse | CourseUpdateResponse) {
 		form.fields = res.data;
-		console.log('Transfering 23');
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		goto(String(res.data.id), {
+		goto(resolve('/app/[courseId]/tutor/course', { courseId: params.courseId }), {
 			replaceState: true,
 		});
 	}
