@@ -30,7 +30,7 @@
 			}),
 	);
 
-	let coursesInYear = $derived(courseList.filter((c) => c.year == activeYear));
+	let coursesInYear = $derived(courseList.filter((c) => c.year == courseStore.activeYear));
 
 	function getRedirectPathOnCourseChange(
 		currentPath: string,
