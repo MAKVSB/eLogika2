@@ -102,6 +102,11 @@ export const columns: ColDef<TermDTO>[] = [
 		},
 	},
 	{
+		accessorKey: 'classroom',
+		columnName: m.term_classroom(),
+		header: m.term_classroom(),
+	},
+	{
 		accessorKey: 'studentsMax',
 		columnName: m.term_maximumstudents(),
 		header: m.term_maximumstudents(),
