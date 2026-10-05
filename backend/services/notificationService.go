@@ -109,7 +109,7 @@ func RenderTemplate(tmplStr string, data any) (string, error) {
 }
 
 func (s *notificationService) sendNotification(notif *models.Notification) error {
-	return utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 		var user models.User
 		if err := tx.Preload("PushTokens").Find(&user, notif.UserID).Error; err != nil {
 			return err
@@ -201,7 +201,10 @@ func (s *notificationService) sendNotification(notif *models.Notification) error
 		}
 
 		return nil
-	})
+	}); err != nil {
+		return err
+	}
+	return nil
 }
 
 func (s *notificationService) serviceIncludesType(events []enums.NotificationEventEnum, typ enums.NotificationEventEnum) bool {

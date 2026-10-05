@@ -405,24 +405,24 @@ var migrations = []MigrationFn{
 			return tx.Model(models.Question{}).Where("updated_by_id = ?", originalUser.ID).Update("updated_by_id", newUser.ID).Error
 		},
 	},
-	// {
-	// 	Name: "20261005_delete_notification_spam",
-	// 	Run: func(tx *gorm.DB) error {
-	// 		err := tx.Model(models.EmailRecipient{}).Where("id != 0").Delete(&models.EmailRecipient{}).Error
-	// 		if err != nil {
-	// 			return err
-	// 		}
-	// 		err = tx.Model(models.EmailMessage{}).Where("id != 0").Delete(&models.EmailMessage{}).Error
-	// 		if err != nil {
-	// 			return err
-	// 		}
-	// 		err = tx.Model(models.Notification{}).Where("id != 0").Delete(&models.Notification{}).Error
-	// 		if err != nil {
-	// 			return err
-	// 		}
-	// 		return nil
-	// 	},
-	// },
+	{
+		Name: "20261005_delete_notification_spam",
+		Run: func(tx *gorm.DB) error {
+			err := tx.Unscoped().Model(models.EmailRecipient{}).Where("id != 0").Delete(&models.EmailRecipient{}).Error
+			if err != nil {
+				return err
+			}
+			err = tx.Unscoped().Model(models.EmailMessage{}).Where("id != 0").Delete(&models.EmailMessage{}).Error
+			if err != nil {
+				return err
+			}
+			err = tx.Unscoped().Model(models.Notification{}).Where("id != 0").Delete(&models.Notification{}).Error
+			if err != nil {
+				return err
+			}
+			return nil
+		},
+	},
 }
 
 func RunMigrations(db *gorm.DB) error {
