@@ -11,6 +11,7 @@ import (
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Newly created courseItem
@@ -55,7 +56,11 @@ func ListResults(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, 
 		courseItemIDs = append(courseItemIDs, courseItemChildren.ID)
 	}
 
-	users, err := app.CourseSrv.GetTeachedStudents(initializers.DB, params.CourseID, userData.ID, userRole, nil)
+	studyFormFilter := func(db *gorm.DB) *gorm.DB {
+		return db.Where("course_users.study_form = ?", courseItem.StudyForm)
+	}
+
+	users, err := app.CourseSrv.GetTeachedStudents(initializers.DB, params.CourseID, userData.ID, userRole, &studyFormFilter)
 	if err != nil {
 		return err
 	}
