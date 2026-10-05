@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"time"
+
 	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
@@ -16,11 +18,13 @@ import (
 
 // @Description Request to update announcement
 type AnnouncementUpdateRequest struct {
-	Title   string                `json:"title" validate:"min=1,max=100"`
-	Content *models.TipTapContent `json:"content" binding:"required"`
-	Color   string                `json:"color" binding:"required" validate:"min=1,max=20"`
-	Active  bool                  `json:"active"`
-	Version uint                  `json:"version"` // Version signature to prevent concurrency problems
+	Title    string                `json:"title" validate:"min=1,max=100"`
+	Content  *models.TipTapContent `json:"content" binding:"required"`
+	Color    string                `json:"color" binding:"required" validate:"min=1,max=20"`
+	Active   bool                  `json:"active"`
+	TimeFrom *time.Time            `json:"timeFrom"`
+	TimeTo   *time.Time            `json:"timeTo"`
+	Version  uint                  `json:"version"` // Version signature to prevent concurrency problems
 }
 
 // @Description Newly created announcement
@@ -57,6 +61,10 @@ func AnnouncementUpdate(app *app.App, c *gin.Context, userData authdtos.LoggedUs
 
 	// TODO validate from here
 
+	if err := utils.ValidateTimeRange(reqData.TimeFrom, reqData.TimeTo); err != nil {
+		return err
+	}
+
 	err = utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 		// Get announcement
 		announcement, err := app.AnnouncementSrv.GetAnnouncementByID(tx, params.CourseID, params.AnnouncementID, userData.ID, userRole, nil, true, &reqData.Version)
@@ -75,6 +83,8 @@ func AnnouncementUpdate(app *app.App, c *gin.Context, userData authdtos.LoggedUs
 		announcement.UpdatedByID = userData.ID
 		announcement.Color = reqData.Color
 		announcement.Active = reqData.Active
+		announcement.TimeFrom = reqData.TimeFrom
+		announcement.TimeTo = reqData.TimeTo
 
 		if err := tx.Save(&announcement).Error; err != nil {
 			return &common.ErrorResponse{

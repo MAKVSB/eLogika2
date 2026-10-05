@@ -1,6 +1,8 @@
 package dtos
 
 import (
+	"time"
+
 	"elogika.vsb.cz/backend/models"
 )
 
@@ -13,6 +15,9 @@ type AnnouncementDTO struct {
 	Color      string                `json:"color"`
 	Active     bool                  `json:"active"`
 	FilesToken string                `json:"filesToken"`
+
+	TimeFrom *time.Time `json:"timeFrom"`
+	TimeTo   *time.Time `json:"timeTo"`
 }
 
 func (m AnnouncementDTO) From(d *models.Announcement, filesToken string) AnnouncementDTO {
@@ -20,11 +25,14 @@ func (m AnnouncementDTO) From(d *models.Announcement, filesToken string) Announc
 		ID:      d.ID,
 		Version: d.Version,
 
-		Title:   d.Title,
-		Content: d.Content,
-		Color:   d.Color,
-		Active:  d.Active,
+		Title:      d.Title,
+		Content:    d.Content,
+		Color:      d.Color,
+		Active:     d.Active,
 		FilesToken: filesToken,
+
+		TimeFrom: d.TimeFrom,
+		TimeTo:   d.TimeTo,
 	}
 
 	return questionDTO

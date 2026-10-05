@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"strconv"
+	"time"
 
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
@@ -25,6 +26,7 @@ type AnnouncementRepositoryI interface {
 		filters *(func(*gorm.DB) *gorm.DB),
 		full bool,
 		searchParams *common.SearchRequest,
+		onlyActive bool,
 	) ([]*models.Announcement, int64, *common.ErrorResponse)
 }
 
@@ -87,6 +89,7 @@ func (r *announcementRepository) ListAnnouncements(
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
 	searchParams *common.SearchRequest,
+	onlyActive bool,
 ) ([]*models.Announcement, int64, *common.ErrorResponse) {
 	var err *common.ErrorResponse
 	query := dbRef.Model(&models.Announcement{}).Preload("CreatedBy").Preload("UpdatedBy")
@@ -97,6 +100,10 @@ func (r *announcementRepository) ListAnnouncements(
 
 	if filters != nil {
 		query = (*filters)(query)
+	}
+
+	if onlyActive {
+		query = query.Where("time_from IS NULL OR time_from <= ?", time.Now()).Where("time_to IS NULL OR time_to >= ?", time.Now())
 	}
 
 	// Apply filters, sorting, pagination

@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"time"
+
 	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
@@ -16,10 +18,12 @@ import (
 
 // @Description Request to insert new announcement
 type AnnouncementInsertRequest struct {
-	Title   string                `json:"title" validate:"min=1,max=100"`
-	Content *models.TipTapContent `json:"content" binding:"required"`
-	Color   string                `json:"color" binding:"required" validate:"min=1,max=20"`
-	Active  bool                  `json:"active"`
+	Title    string                `json:"title" validate:"min=1,max=100"`
+	Content  *models.TipTapContent `json:"content" binding:"required"`
+	Color    string                `json:"color" binding:"required" validate:"min=1,max=20"`
+	Active   bool                  `json:"active"`
+	TimeFrom *time.Time            `json:"timeFrom"`
+	TimeTo   *time.Time            `json:"timeTo"`
 }
 
 // @Description Newly created announcement
@@ -62,6 +66,10 @@ func AnnouncementInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUs
 		}
 	}
 
+	if err := utils.ValidateTimeRange(reqData.TimeFrom, reqData.TimeTo); err != nil {
+		return err
+	}
+
 	//Create announcement
 	announcement := &models.Announcement{
 		ID:            0,
@@ -73,6 +81,9 @@ func AnnouncementInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUs
 		Content:       reqData.Content,
 		CourseID:      params.CourseID,
 		Color:         reqData.Color,
+		Active:        reqData.Active,
+		TimeFrom:      reqData.TimeFrom,
+		TimeTo:        reqData.TimeTo,
 	}
 
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {

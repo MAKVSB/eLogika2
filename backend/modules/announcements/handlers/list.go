@@ -45,7 +45,7 @@ func List(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 	}
 
 	// TODO validate from here 2
-	announcements, announcementCount, err := app.AnnouncementSrv.ListAnnouncements(initializers.DB, params.CourseID, userData.ID, userRole, nil, false, searchParams)
+	announcements, announcementCount, err := app.AnnouncementSrv.ListAnnouncements(initializers.DB, params.CourseID, userData.ID, userRole, nil, false, searchParams, false)
 	if err != nil {
 		return err
 	}

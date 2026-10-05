@@ -794,6 +794,9 @@
 		}
 	],
 	"announcement_active": "Aktivní",
+	"announcement_time_range": "Zobrazeno (od/do)",
+	"announcement_time_always": "Vždy",
+	"announcement_no_time_limit": "Neurčit časový rozsah (trvale aktivní)",
 	"announcement_delete_confirm": "Upozornění bude permanentně smazáno",
 	"question_btn_save": "Uložit bez vytvoření nové verze",
 	"question_btn_save_newversion": "Uložit jako novou verzi otázky",

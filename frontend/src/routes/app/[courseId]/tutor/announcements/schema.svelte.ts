@@ -9,7 +9,9 @@ import DataTableByUser from '$lib/components/ui/data-table/data-table-by-user.sv
 import type { AnnouncementListItemDTO } from '$lib/api_types';
 import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
+import { getLocale } from '$lib/paraglide/runtime';
 import type { InitialTableState } from '@tanstack/table-core';
+import { SvelteDate } from 'svelte/reactivity';
 
 export const searchParam = 'search';
 
@@ -84,6 +86,27 @@ export const columns: ColDef<AnnouncementListItemDTO>[] = $state([
 				user: row.original.updatedBy,
 				time: row.original.updatedAt,
 			});
+		},
+	},
+	{
+		accessorKey: 'active',
+		columnName: m.announcement_active(),
+		header: m.announcement_active(),
+		cell: ({ row }) => (row.original.active ? '✓' : '✗'),
+	},
+	{
+		id: 'timeRange',
+		columnName: m.announcement_time_range(),
+		header: m.announcement_time_range(),
+		cell: ({ row }) => {
+			const { timeFrom, timeTo } = row.original;
+			if (!timeFrom && !timeTo) {
+				return m.announcement_time_always();
+			}
+			return [
+				timeFrom ? new SvelteDate(timeFrom).toLocaleString(getLocale()) : '…',
+				timeTo ? new SvelteDate(timeTo).toLocaleString(getLocale()) : '…',
+			].join(' – ');
 		},
 	},
 	{

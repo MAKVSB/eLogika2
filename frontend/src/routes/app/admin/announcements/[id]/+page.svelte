@@ -10,14 +10,51 @@
 		type AnnouncementGetByIdResponse,
 		type AnnouncementInsertResponse,
 		type AnnouncementUpdateResponse,
-		type AnnouncementDTO,
+		type StringDate,
 	} from '$lib/api_types';
 	import { TipTapDefaultContent } from '$lib/constants';
 	import { m } from '$lib/paraglide/messages';
 	import { AnnouncementInsertRequestSchema } from '$lib/schemas';
 	import { ColorOptions } from '$lib/components/ui/announcements/index.js';
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { parseAbsoluteToLocal, type ZonedDateTime } from '@internationalized/date';
+	import DateRangeField from '$lib/components/ui/date-range-field/date-range-field.svelte';
+	import { Label } from '$lib/components/ui/label';
+	import type { DateRange } from 'bits-ui';
 
 	let { data, params } = $props();
+
+	const locale = getLocale();
+
+	// Helper state for the bits-ui date range field (ISO strings live in the form)
+	let timeRange: { start?: ZonedDateTime; end?: ZonedDateTime } = $state({});
+	// When true, the announcement is not limited by time (both bounds are sent as null)
+	let noTimeLimit = $state(true);
+
+	// Keep the form fields in sync when the "no time limit" toggle changes
+	$effect(() => {
+		noTimeLimit;
+		timeRangeChanged();
+	});
+
+	function timeRangeChanged() {
+		if (noTimeLimit) {
+			timeRange = {};
+			form.fields.timeFrom = null;
+			form.fields.timeTo = null;
+			return;
+		}
+		form.fields.timeFrom = timeRange.start ? timeRange.start.toAbsoluteString() : null;
+		form.fields.timeTo = timeRange.end ? timeRange.end.toAbsoluteString() : null;
+	}
+
+	function setTimeRangeFromData(timeFrom?: StringDate | null, timeTo?: StringDate | null) {
+		noTimeLimit = !timeFrom && !timeTo;
+		timeRange = {
+			start: timeFrom ? parseAbsoluteToLocal(String(timeFrom)) : undefined,
+			end: timeTo ? parseAbsoluteToLocal(String(timeTo)) : undefined,
+		};
+	}
 
 	let isLoaded = $state(false);
 
@@ -31,24 +68,33 @@
 				});
 		} else {
 			form.fields = defaultFormData;
+			setTimeRangeFromData(null, null);
 			isLoaded = true;
 		}
 	});
 
-	const defaultFormData: AnnouncementDTO = {
+	const defaultFormData = {
 		id: 0,
 		version: 1,
 		title: '',
 		content: TipTapDefaultContent,
 		color: 'red',
 		active: true,
+		filesToken: '',
+		timeFrom: null as StringDate | null,
+		timeTo: null as StringDate | null,
 	};
-	let form = $state(Form.createForm(AnnouncementInsertRequestSchema, defaultFormData));
+	let form = $state(Form.createForm(AnnouncementInsertRequestSchema, defaultFormData as never));
 
 	function setResult(
 		res: AnnouncementGetByIdResponse | AnnouncementInsertResponse | AnnouncementUpdateResponse,
 	): void {
-		form.fields = res.data;
+		form.fields = {
+			...res.data,
+			timeFrom: res.data.timeFrom ?? null,
+			timeTo: res.data.timeTo ?? null,
+		};
+		setTimeRangeFromData(res.data.timeFrom, res.data.timeTo);
 		isLoaded = true;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		goto(String(res.data.id), {
@@ -57,13 +103,18 @@
 	}
 
 	async function handleSubmit() {
+		timeRangeChanged();
+
+		// Time range fields are nullable in the form, the request DTO uses optional fields
+		const body = form.fields as AnnouncementInsertRequest & AnnouncementUpdateRequest;
+
 		let request;
 		if (data.creating) {
 			request = API.request<AnnouncementInsertRequest, AnnouncementInsertResponse>(
 				`/api/v2/courses/0/announcements`,
 				{
 					method: 'POST',
-					body: form.fields,
+					body,
 				},
 			);
 		} else {
@@ -71,7 +122,7 @@
 				`/api/v2/courses/0/announcements/${params.id}`,
 				{
 					method: 'PUT',
-					body: form.fields,
+					body,
 				},
 			);
 		}
@@ -126,6 +177,30 @@
 					bind:value={form.fields.active}
 					error={form.errors.active}
 				></Form.Checkbox>
+				<div class="col-span-12 flex flex-col gap-2">
+					<Label for="timeRange">{m.announcement_time_range()}</Label>
+					<DateRangeField
+						bind:value={timeRange as DateRange}
+						{locale}
+						granularity="minute"
+						disabled={noTimeLimit}
+						onValueChange={timeRangeChanged}
+					></DateRangeField>
+					<Form.Checkbox
+						title={m.announcement_no_time_limit()}
+						name="noTimeLimit"
+						id="noTimeLimit"
+						inline
+						bind:value={noTimeLimit}
+						error=""
+					></Form.Checkbox>
+					{#if form.errors.timeFrom}
+						<p class="text-sm text-red-500">{form.errors.timeFrom}</p>
+					{/if}
+					{#if form.errors.timeTo}
+						<p class="text-sm text-red-500">{form.errors.timeTo}</p>
+					{/if}
+				</div>
 				<Form.Tiptap
 					title={m.announcement_content()}
 					name="content"

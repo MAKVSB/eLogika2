@@ -27,6 +27,7 @@ type AnnouncementServiceI interface {
 		filters *(func(*gorm.DB) *gorm.DB),
 		full bool,
 		searchParams *common.SearchRequest,
+		onlyActive bool,
 	) ([]*models.Announcement, int64, *common.ErrorResponse)
 }
 
@@ -101,6 +102,7 @@ func (r *announcementService) ListAnnouncements(
 	filters *(func(*gorm.DB) *gorm.DB),
 	full bool,
 	searchParams *common.SearchRequest,
+	onlyActive bool,
 ) ([]*models.Announcement, int64, *common.ErrorResponse) {
 	switch userRole {
 	case enums.CourseUserRoleAdmin:
@@ -110,7 +112,7 @@ func (r *announcementService) ListAnnouncements(
 			}
 			return db.Where("created_by_role = ?", userRole)
 		}
-		return r.accouncementRepo.ListAnnouncements(dbRef, courseID, userID, &modifier, full, searchParams)
+		return r.accouncementRepo.ListAnnouncements(dbRef, courseID, userID, &modifier, full, searchParams, onlyActive)
 	case enums.CourseUserRoleGarant:
 		if courseID == nil {
 			return nil, 0, &common.ErrorResponse{
@@ -124,7 +126,7 @@ func (r *announcementService) ListAnnouncements(
 			}
 			return db.Where("created_by_role = ?", userRole)
 		}
-		return r.accouncementRepo.ListAnnouncements(dbRef, courseID, userID, &modifier, full, searchParams)
+		return r.accouncementRepo.ListAnnouncements(dbRef, courseID, userID, &modifier, full, searchParams, onlyActive)
 	case enums.CourseUserRoleTutor:
 		if courseID == nil {
 			return nil, 0, &common.ErrorResponse{
@@ -138,7 +140,7 @@ func (r *announcementService) ListAnnouncements(
 			}
 			return db.Where("created_by_role = ?", userRole).Where("created_by_id = ?", userID)
 		}
-		return r.accouncementRepo.ListAnnouncements(dbRef, courseID, userID, &modifier, full, searchParams)
+		return r.accouncementRepo.ListAnnouncements(dbRef, courseID, userID, &modifier, full, searchParams, onlyActive)
 	default:
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,

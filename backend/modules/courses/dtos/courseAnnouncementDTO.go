@@ -15,6 +15,9 @@ type CourseAnnouncementDTO struct {
 	Content    *models.TipTapContent `json:"content"`
 	Color      string                `json:"color"`
 	FilesToken string                `json:"filesToken"`
+
+	TimeFrom *time.Time `json:"timeFrom"`
+	TimeTo   *time.Time `json:"timeTo"`
 }
 
 func (m CourseAnnouncementDTO) From(d *models.Announcement, filesToken string) CourseAnnouncementDTO {

@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"strconv"
+	"time"
 
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
@@ -121,7 +122,9 @@ func (r *courseRepository) GetUserCoursesByUserID(
 		if includeAnnouncements {
 			query.Preload("Announcements", func(db *gorm.DB) *gorm.DB {
 				return db.
-					Where("created_by_role = ?", enums.CourseUserRoleAdmin).
+					Where("time_from IS NULL OR time_from <= ?", time.Now()).
+					Where("time_to IS NULL OR time_to >= ?", time.Now()).
+					Where("created_by_role = ? OR created_by_role = ? ", enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant).
 					Joins("UpdatedBy")
 			})
 		}
@@ -161,8 +164,9 @@ func (r *courseRepository) GetUserCoursesByUserID(
 				if err != nil {
 					return nil, err
 				}
-				if err := dbRef.
-					Joins("UpdatedBy").
+				if err := dbRef.Joins("UpdatedBy").
+					Where("time_from IS NULL OR time_from <= ?", time.Now()).
+					Where("time_to IS NULL OR time_to >= ?", time.Now()).
 					Where(
 						"(created_by_role = ? and created_by_id in ?) or created_by_role = ? or created_by_role = ?",
 						enums.CourseUserRoleTutor,

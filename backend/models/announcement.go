@@ -27,5 +27,8 @@ type Announcement struct {
 	Color        string         `gorm:"notnull;size:20"`
 	Active       bool           ``
 
+	TimeFrom *time.Time `gorm:"index"`
+	TimeTo   *time.Time `gorm:"index"`
+
 	Course *Course ``
 }
