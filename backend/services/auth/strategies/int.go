@@ -5,7 +5,6 @@ import (
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
-	"elogika.vsb.cz/backend/modules/common/enums"
 	"github.com/gin-gonic/gin"
 )
 
@@ -16,7 +15,7 @@ func (AuthStrategyInt) Authenticate(app *app.App, c *gin.Context, authData *Auth
 	var user *models.User
 	if err := initializers.DB.
 		Where("email = ?", authData.Email).
-		Where("identity_provider = ?", enums.IdentityProviderInternal).
+		Where("password != ?", "").
 		First(&user).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    401,
