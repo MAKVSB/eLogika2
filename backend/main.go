@@ -78,7 +78,7 @@ func main() {
 	if initializers.GlobalAppConfig.GIN_RELEASE_MODE {
 		gin.SetMode(gin.ReleaseMode)
 	}
-	r := gin.Default()
+	r := gin.New()
 	r.Use(gin.Logger())
 	r.Use(middlewares.CustomRecoveryMiddleware())
 	r.Use(middlewares.AccessLogMiddleware())

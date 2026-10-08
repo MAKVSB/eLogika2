@@ -5,9 +5,27 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 
 	"elogika.vsb.cz/backend/models"
 )
+
+var latexReplacer = strings.NewReplacer(
+	`\`, `\textbackslash{}`,
+	`{`, `\{`,
+	`}`, `\}`,
+	`$`, `\$`,
+	`&`, `\&`,
+	`#`, `\#`,
+	`%`, `\%`,
+	`_`, `\_`,
+	`~`, `\textasciitilde{}`,
+	`^`, `\textasciicircum{}`,
+)
+
+func escapeLaTeX(s string) string {
+	return latexReplacer.Replace(s)
+}
 
 func classificationString(link *models.CourseQuestion) string {
 	if link.Chapter != nil {
@@ -73,7 +91,7 @@ func PrintQuestions(
 	`
 
 	for _, question := range questions {
-		latexCode += `\question{` + question.Title + `}` + `{` + classificationString(question.CourseLink) + `}` + "\n"
+		latexCode += `\question{` + escapeLaTeX(question.Title) + `}` + `{` + escapeLaTeX(classificationString(question.CourseLink)) + `}` + "\n"
 		if res, err := nc.ConvertNodeToLaTeX(question.Content); err != nil {
 			return "", err
 		} else {
