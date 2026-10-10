@@ -90,6 +90,7 @@ func main() {
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
 	}))
+	r.SetTrustedProxies([]string{"127.0.0.1", "::1"})
 
 	docs.SwaggerInfo.BasePath = ""
 
