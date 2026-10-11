@@ -251,7 +251,7 @@ class Api {
 
 	public async sendTrackingData(path?: string) {
 		try {
-			await fetch(this.baseUrl + '/api/v2/track', {
+			await fetch(this.baseUrl + 'api/v2/track', {
 				method: 'POST',
 				headers: {
 					'X-URL': path ?? window.location.href,
