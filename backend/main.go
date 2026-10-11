@@ -163,7 +163,7 @@ func main() {
 		}
 	}
 
-	r.POST("/track", func(c *gin.Context) {
+	r.POST("/api/v2/track", func(c *gin.Context) {
 		logEntry := models.GetAccesLogEntry(c)
 		logEntry.Method = "TRACE"
 
