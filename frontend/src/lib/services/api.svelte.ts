@@ -40,7 +40,7 @@ class Api {
 		}
 
 		try {
-			const res = await f(this.baseUrl + '/api/v2/auth/login', {
+			const res = await f(this.baseUrl + 'api/v2/auth/login', {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
@@ -127,7 +127,7 @@ class Api {
 			f = fetchFunc;
 		}
 		try {
-			const res = await f(this.baseUrl + '/api/v2/auth/refresh', {
+			const res = await f(this.baseUrl + 'api/v2/auth/refresh', {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
