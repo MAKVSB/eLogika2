@@ -159,6 +159,10 @@ class Api {
 			f = fetchFunc;
 		}
 
+		if (url.startsWith('/')) {
+			url = '.' + url;
+		}
+
 		const fetchUrl = new SvelteURL(url, this.baseUrl);
 		fetchUrl.search = new URLSearchParams(options.searchParams).toString();
 
