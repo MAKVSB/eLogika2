@@ -122,6 +122,7 @@ func (r *courseRepository) GetUserCoursesByUserID(
 		if includeAnnouncements {
 			query.Preload("Announcements", func(db *gorm.DB) *gorm.DB {
 				return db.
+					Where("active = ?", true).
 					Where("time_from IS NULL OR time_from <= ?", time.Now()).
 					Where("time_to IS NULL OR time_to >= ?", time.Now()).
 					Where("created_by_role = ? OR created_by_role = ? ", enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant).
