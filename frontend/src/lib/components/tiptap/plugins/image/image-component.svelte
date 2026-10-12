@@ -21,7 +21,7 @@
 		try {
 			let url = node.attrs.src as string;
 			if (node.attrs.mode === 'storage') {
-				url = `${import.meta.env.VITE_API_URL}/api/v2/courses/0/files/${node.attrs.src}`;
+				url = `${import.meta.env.VITE_API_URL}api/v2/courses/0/files/${node.attrs.src}`;
 			}
 
 			await API.request<null, Blob>(

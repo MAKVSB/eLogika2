@@ -147,7 +147,7 @@
 				>
 					<img
 						src={jsonContent.attrs?.mode === 'storage'
-							? `${import.meta.env.VITE_API_URL}/api/v2/courses/${courseId ?? 0}/files/${jsonContent.attrs?.src}?token=${filesToken}`
+							? `${import.meta.env.VITE_API_URL}api/v2/courses/${courseId ?? 0}/files/${jsonContent.attrs?.src}?token=${filesToken}`
 							: jsonContent.attrs?.src}
 						alt={jsonContent.attrs?.label}
 						class="my-4 w-full"
