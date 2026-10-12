@@ -33,7 +33,7 @@
 		try {
 			await API.request<null, Blob>(
 				mode === 'storage'
-					? `${import.meta.env.VITE_API_URL}/api/v2/courses/${courseId ?? 0}/files/${src}`
+					? `${import.meta.env.VITE_API_URL}api/v2/courses/${courseId ?? 0}/files/${src}`
 					: src,
 				{
 					method: 'GET',
@@ -238,7 +238,7 @@
 			{#if jsonContent.attrs?.filename}
 				<div class="my-4 w-fit resize-x overflow-auto" use:resize>
 					<img
-						src={`${import.meta.env.VITE_API_URL}/api/v2/courses/${courseId ?? 0}/files/${jsonContent.attrs?.filename}?token=${filesToken}`}
+						src={`${import.meta.env.VITE_API_URL}api/v2/courses/${courseId ?? 0}/files/${jsonContent.attrs?.filename}?token=${filesToken}`}
 						alt={jsonContent.attrs?.alt}
 						class="w-full bg-white"
 					/>

@@ -57,7 +57,7 @@
 				>
 					<img
 						src={node.attrs.mode === 'storage'
-							? `${import.meta.env.VITE_API_URL}/api/v2/courses/0/files/${node.attrs.src}?token=${node.attrs.fileToken ?? extension.options.filesToken}`
+							? `${import.meta.env.VITE_API_URL}api/v2/courses/0/files/${node.attrs.src}?token=${node.attrs.fileToken ?? extension.options.filesToken}`
 							: node.attrs.src}
 						alt={node.attrs.alt}
 						class="my-4 w-full"
@@ -102,7 +102,7 @@
 				<img
 					class="border-accent border"
 					src={node.attrs.mode === 'storage'
-						? `${import.meta.env.VITE_API_URL}/api/v2/courses/0/files/${node.attrs.src}?token=${node.attrs.fileToken ?? extension.options.filesToken}`
+						? `${import.meta.env.VITE_API_URL}api/v2/courses/0/files/${node.attrs.src}?token=${node.attrs.fileToken ?? extension.options.filesToken}`
 						: node.attrs.src}
 					alt={node.attrs.alt}
 					style="width: {node.attrs.width}px"
