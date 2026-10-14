@@ -50,7 +50,7 @@ export default class ExamLogger {
 	constructor(options: ExamLoggerOptions) {
 		this.config = Object.assign(
 			{
-				endpoint: import.meta.env.VITE_API_URL + `/api/v2/tests/${options.instanceId}/telemetry`,
+				endpoint: import.meta.env.VITE_API_URL + `api/v2/tests/${options.instanceId}/telemetry`,
 				sendIntervalMs: 5000, // 10 seconds
 				eventBatchSize: 50,
 				rrwebBatchSize: 200,
