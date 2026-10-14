@@ -208,7 +208,7 @@ export default class ExamLogger {
 			formData.append('payload', eventsBlob, 'data.gz');
 
 			const response = await API.request(
-				import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/rrweb`,
+				import.meta.env.VITE_API_URL + `api/v2/tests/${this.config.instanceId}/rrweb`,
 				{
 					method: 'POST',
 					body: formData,
@@ -238,7 +238,7 @@ export default class ExamLogger {
 		let logId: number;
 
 		const response = await API.request(
-			import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/telemetry`,
+			import.meta.env.VITE_API_URL + `api/v2/tests/${this.config.instanceId}/telemetry`,
 			{
 				method: 'POST',
 				body: {
@@ -294,7 +294,7 @@ export default class ExamLogger {
 					formData.append('payload', log.data as Blob, 'data.gz');
 
 					const response = await API.request(
-						import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/rrweb`,
+						import.meta.env.VITE_API_URL + `api/v2/tests/${this.config.instanceId}/rrweb`,
 						{
 							method: 'POST',
 							body: formData,
@@ -344,7 +344,7 @@ export default class ExamLogger {
 			for (const log of allLogs) {
 				try {
 					const response = await API.request(
-						import.meta.env.VITE_API_URL + `/api/v2/tests/${this.config.instanceId}/telemetry`,
+						import.meta.env.VITE_API_URL + `api/v2/tests/${this.config.instanceId}/telemetry`,
 						{
 							method: 'POST',
 							body: {

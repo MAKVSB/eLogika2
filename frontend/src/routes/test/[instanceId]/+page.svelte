@@ -44,7 +44,7 @@
 	let logger: ExamLogger = new ExamLogger({
 		instanceId: params.instanceId,
 		includeDebugWidget: dev,
-		endpoint: import.meta.env.VITE_API_URL + `/api/v2/tests/${params.instanceId}/telemetry`,
+		endpoint: import.meta.env.VITE_API_URL + `api/v2/tests/${params.instanceId}/telemetry`,
 		testedUserId: authStore.loggedUser!.id,
 	});
 

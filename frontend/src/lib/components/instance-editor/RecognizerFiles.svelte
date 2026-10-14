@@ -33,7 +33,7 @@
 		<div class="flex gap-4 overflow-x-scroll">
 			{#each recognizerFiles as recognizerFile (recognizerFile.id)}
 				<img
-					src={import.meta.env.VITE_API_URL + '/api/v2/files/' + recognizerFile.storedName}
+					src={import.meta.env.VITE_API_URL + 'api/v2/files/' + recognizerFile.storedName}
 					alt={m.testinstance_editor_recognizer_notfound()}
 					class="my-4 max-h-[40rem]"
 				/>
