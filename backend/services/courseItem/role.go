@@ -51,6 +51,7 @@ func (r *courseItemService) RoleBasedFilter(
 		return nil, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 111",
 		}
 	}
 }

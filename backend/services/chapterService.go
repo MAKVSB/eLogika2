@@ -66,6 +66,7 @@ func (r *chapterService) GetChapterByID(
 		return nil, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 97",
 		}
 	}
 }
@@ -88,6 +89,7 @@ func (r *chapterService) ListChapters(
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 98",
 		}
 	}
 }

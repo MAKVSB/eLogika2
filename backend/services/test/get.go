@@ -40,6 +40,7 @@ func (ts *testService) GetTestInstanceByID(
 			return nil, &common.ErrorResponse{
 				Code:    403,
 				Message: "Not enough permissions",
+				Details: "Code: 115",
 			}
 		}
 		return testInstance, nil
@@ -47,6 +48,7 @@ func (ts *testService) GetTestInstanceByID(
 		return nil, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 116",
 		}
 	}
 }

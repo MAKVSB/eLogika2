@@ -44,6 +44,7 @@ func (r *courseItemService) ListCourseItems(
 		return items, itemcount, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 110",
 		}
 	}
 

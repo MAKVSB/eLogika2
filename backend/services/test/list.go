@@ -29,6 +29,7 @@ func (ts *testService) ListTests(
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 113",
 		}
 	}
 }
@@ -73,6 +74,7 @@ func (ts *testService) ListTestInstances(
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 114",
 		}
 	}
 }

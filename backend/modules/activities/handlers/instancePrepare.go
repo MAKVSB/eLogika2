@@ -56,6 +56,7 @@ func ActivityInstancePrepare(app *app.App, c *gin.Context, userData authdtos.Log
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 7",
 		}
 	}
 

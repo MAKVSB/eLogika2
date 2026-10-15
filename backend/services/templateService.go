@@ -84,6 +84,7 @@ func (r *templateService) GetTemplateByID(
 		return nil, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 105",
 		}
 	}
 }
@@ -120,6 +121,7 @@ func (r *templateService) ListTemplates(
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 106",
 		}
 	}
 }

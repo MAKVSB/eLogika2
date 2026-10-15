@@ -49,7 +49,6 @@ func AuthenticateCommon(app *app.App, c *gin.Context, user *models.User) (*AuthR
 		return nil, &common.ErrorResponse{
 			Code:    403,
 			Message: "Login failed",
-			Details: "Not enough permissions",
 		}
 	}
 

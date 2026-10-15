@@ -78,6 +78,7 @@ func (r *activityService) GetActivityInstanceByID(
 			return nil, &common.ErrorResponse{
 				Code:    403,
 				Message: "Not enough permissions",
+				Details: "Code: 84",
 			}
 		}
 		return activityInstance, nil
@@ -93,6 +94,7 @@ func (r *activityService) GetActivityInstanceByID(
 		return nil, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 85",
 		}
 	}
 }
@@ -136,6 +138,7 @@ func (r *activityService) ListActivityInstances(
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 91",
 		}
 	}
 }

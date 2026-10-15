@@ -214,6 +214,7 @@
 			{editable}
 			{showCorrect}
 			recognizerFiles={instanceData.recognizerFiles}
+			fileToken={instanceData.filesToken}
 		></AnswerSheetSummary>
 	{/if}
 	{@render renderSaveButton()}

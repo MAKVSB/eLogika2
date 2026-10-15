@@ -12,12 +12,14 @@
 		editable,
 		showCorrect,
 		recognizerFiles,
+		fileToken,
 	}: {
 		instanceId: number;
 		questions: TestInstanceQuestionDTO[];
 		editable: boolean;
 		showCorrect: boolean;
 		recognizerFiles: FileDTO[];
+		fileToken: string;
 	} = $props();
 
 	let isPercentagePresent = $derived.by(() => {
@@ -120,7 +122,7 @@
 		{/each}
 		<Table.Row>
 			<Table.Cell colspan={50}>
-				<RecognizerFiles {recognizerFiles} {instanceId}></RecognizerFiles>
+				<RecognizerFiles {recognizerFiles} {instanceId} {fileToken}></RecognizerFiles>
 			</Table.Cell>
 		</Table.Row>
 	</Table.Body>

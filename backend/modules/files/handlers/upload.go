@@ -183,6 +183,7 @@ func FileUpload(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, r
 		errRet := common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 63",
 		}
 
 		intent := c.Query("intent")

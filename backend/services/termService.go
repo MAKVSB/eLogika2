@@ -125,6 +125,7 @@ func (r *termService) GetTermByID(
 			return nil, &common.ErrorResponse{
 				Code:    403,
 				Message: "Not enough permissions",
+				Details: "Code: 101",
 			}
 		}
 
@@ -134,6 +135,7 @@ func (r *termService) GetTermByID(
 		return nil, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 102",
 		}
 	}
 }
@@ -160,6 +162,7 @@ func (r *termService) ListTerms(
 			return nil, 0, &common.ErrorResponse{
 				Code:    403,
 				Message: "Not enough permissions",
+				Details: "Code: 103",
 			}
 		}
 
@@ -188,6 +191,7 @@ func (r *termService) ListTerms(
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 104",
 		}
 	}
 }

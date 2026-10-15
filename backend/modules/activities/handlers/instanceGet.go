@@ -89,6 +89,7 @@ func ActivityInstanceGet(app *app.App, c *gin.Context, userData authdtos.LoggedU
 				return &common.ErrorResponse{
 					Code:    403,
 					Message: "Not enough permissions",
+					Details: "Code: 4",
 				}
 			}
 		case enums.CourseUserRoleStudent:
@@ -96,6 +97,7 @@ func ActivityInstanceGet(app *app.App, c *gin.Context, userData authdtos.LoggedU
 				return &common.ErrorResponse{
 					Code:    403,
 					Message: "Not enough permissions",
+					Details: "Code: 5",
 				}
 			}
 			if activityInstance.Term.ActiveTo.Compare(time.Now()) < 0 {
@@ -105,6 +107,7 @@ func ActivityInstanceGet(app *app.App, c *gin.Context, userData authdtos.LoggedU
 			return &common.ErrorResponse{
 				Code:    403,
 				Message: "Not enough permissions",
+				Details: "Code: 6",
 			}
 		}
 

@@ -83,11 +83,11 @@ func RecognizerTestSave(app *app.App, c *gin.Context, userData authdtos.LoggedUs
 			return err
 		}
 
-		// Get course item data
+		// Get test data (to know which course/courseItem this concerns)
 		var testData *models.Test
 		if err := initializers.DB.
-			InnerJoins("CourseItem").
-			Find(&testData).Error; err != nil {
+			Select("id", "course_id", "course_item_id").
+			Find(&testData, testIdentifierData.TestID).Error; err != nil {
 			return &common.ErrorResponse{
 				Code:    500,
 				Message: "Failed to find associated course item",
@@ -95,45 +95,34 @@ func RecognizerTestSave(app *app.App, c *gin.Context, userData authdtos.LoggedUs
 			}
 		}
 
-		var courseItem *models.CourseItem
-		// Check if tutor/garant can view/modify courseItem
-		switch userRole {
-		case enums.CourseUserRoleAdmin:
-			if err := initializers.DB.
-				Preload("TestDetail").
-				Preload("Parent").
-				Find(&courseItem, testData.CourseItemID).Error; err != nil {
-				return &common.ErrorResponse{
-					Code:    403,
-					Message: "Not enough permission for this item",
-				}
+		// Verify the test belongs to the course from the identifier
+		if testData == nil || testData.ID == 0 {
+			return &common.ErrorResponse{
+				Code:    404,
+				Message: "Test not found",
 			}
-		case enums.CourseUserRoleGarant:
-			if err := initializers.DB.
-				Preload("TestDetail").
-				Preload("Parent").
-				Where("managed_by = ?", enums.CourseUserRoleGarant).
-				Find(&courseItem, testData.CourseItemID).Error; err != nil {
-				return &common.ErrorResponse{
-					Code:    403,
-					Message: "Not enough permission for this item",
-				}
-			}
-		case enums.CourseUserRoleTutor:
-			if err := initializers.DB.
-				Preload("TestDetail").
-				Preload("Parent").
-				Where("managed_by = ? AND created_by_id = ?", enums.CourseUserRoleTutor, userData.ID).
-				Find(&courseItem, testData.CourseItemID).Error; err != nil {
-				return &common.ErrorResponse{
-					Code:    403,
-					Message: "Not enough permission for this item",
-				}
-			}
-		default:
+		}
+		if testData.CourseID != testIdentifierData.CourseID {
 			return &common.ErrorResponse{
 				Code:    403,
-				Message: "Not enough permissions",
+				Message: "Not enough permission for this item (1)",
+			}
+		}
+
+		// Check permissions (system admin or at least tutor/garant in course of the test)
+		if err := CheckTestPermission(initializers.DB, userData.ID, testIdentifierData.TestID); err != nil {
+			return err
+		}
+
+		// Get course item data (needed for notification)
+		var courseItem *models.CourseItem
+		if err := initializers.DB.
+			Select("id", "name").
+			First(&courseItem, testData.CourseItemID).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to find associated course item",
+				Details: err.Error(),
 			}
 		}
 
@@ -477,7 +466,6 @@ func GetQuestionsByInstanceID(dbRef *gorm.DB, testInstanceID uint, Type helpers.
 			tmp := db.
 				InnerJoins("TestQuestion").
 				InnerJoins("TestQuestion.Question", dbRef.Select("id", "QuestionFormat")).
-				InnerJoins("Term").
 				Preload("Answers", func(db *gorm.DB) *gorm.DB {
 					return db.InnerJoins("TestQuestionAnswer").Order("\"TestQuestionAnswer\".\"order\" ASC")
 				}).
@@ -496,11 +484,11 @@ func GetQuestionsByInstanceID(dbRef *gorm.DB, testInstanceID uint, Type helpers.
 
 			return tmp
 		}).
+		InnerJoins("Term").
 		Find(&instanceData, testInstanceID).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    403,
-			Message: "Not enough permission for this item",
-			Details: err.Error(),
+			Message: "Failed to load text question groups",
 		}
 	}
 	return instanceData, nil

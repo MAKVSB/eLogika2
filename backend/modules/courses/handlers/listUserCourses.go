@@ -43,6 +43,7 @@ func ListUserCourses(app *app.App, c *gin.Context, userData authdtos.LoggedUserD
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 51",
 		}
 	}
 

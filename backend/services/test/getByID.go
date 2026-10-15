@@ -20,6 +20,7 @@ package services_test
 // 		return nil, &common.ErrorResponse{
 // 			Code:    403,
 // 			Message: "Not enough permissions",
+// 			Details: "Code: 112",
 // 		}
 // 	}
 // }

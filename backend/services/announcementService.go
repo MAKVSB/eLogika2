@@ -90,6 +90,7 @@ func (r *announcementService) GetAnnouncementByID(
 		return nil, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 92",
 		}
 	}
 }
@@ -145,6 +146,7 @@ func (r *announcementService) ListAnnouncements(
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 93",
 		}
 	}
 }

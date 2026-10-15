@@ -68,6 +68,7 @@ func Insert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userR
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 28",
 		}
 	}
 
@@ -80,6 +81,7 @@ func Insert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userR
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 27",
 		}
 	}
 

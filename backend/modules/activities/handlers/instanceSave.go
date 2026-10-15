@@ -79,6 +79,7 @@ func ActivityInstanceSave(app *app.App, c *gin.Context, userData authdtos.Logged
 			return &common.ErrorResponse{
 				Code:    403,
 				Message: "Not enough permissions",
+				Details: "Code: 8",
 			}
 		}
 		return nil

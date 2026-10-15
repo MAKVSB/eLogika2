@@ -57,6 +57,7 @@ func List(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 9",
 		}
 	}
 

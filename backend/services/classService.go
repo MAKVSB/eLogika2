@@ -78,6 +78,7 @@ func (r *classService) GetClassByID(
 		return nil, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 94",
 		}
 	}
 }
@@ -108,6 +109,7 @@ func (r *classService) ListClasses(
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 100",
 		}
 	}
 

@@ -59,6 +59,7 @@ func Refresh(app *app.App, c *gin.Context) *common.ErrorResponse {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 12",
 		}
 	}
 

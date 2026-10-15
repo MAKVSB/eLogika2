@@ -53,6 +53,7 @@ func SelectResult(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO,
 		return &common.ErrorResponse{
 			Code:    401,
 			Message: "Not enough permissions",
+			Details: "Code: 40",
 		}
 	}
 

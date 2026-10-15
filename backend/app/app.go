@@ -134,7 +134,7 @@ func (a *App) WithUserDataRole(handler HandlerWithUserDataRole) gin.HandlerFunc 
 			})
 			return
 		}
-		if *courseIdParam.CourseID == 0 {
+		if courseIdParam.CourseID != nil && *courseIdParam.CourseID == 0 {
 			courseIdParam.CourseID = nil
 		}
 
@@ -144,6 +144,7 @@ func (a *App) WithUserDataRole(handler HandlerWithUserDataRole) gin.HandlerFunc 
 				err := common.ErrorResponse{
 					Code:    403,
 					Message: "Not enough permissions",
+					Details: "Code: 1",
 				}
 				c.AbortWithStatusJSON(err.Code, err)
 				return
@@ -163,6 +164,7 @@ func (a *App) WithUserDataRole(handler HandlerWithUserDataRole) gin.HandlerFunc 
 				err := common.ErrorResponse{
 					Code:    403,
 					Message: "Not enough permissions",
+					Details: "Code: 2",
 				}
 				c.AbortWithStatusJSON(err.Code, err)
 				return

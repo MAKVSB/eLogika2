@@ -95,6 +95,7 @@ func (r *questionService) GetQuestionByID(
 		return nil, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 107",
 		}
 	}
 
@@ -145,6 +146,7 @@ func (r *questionService) ListQuestions(
 		return nil, 0, &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 108",
 		}
 	}
 }

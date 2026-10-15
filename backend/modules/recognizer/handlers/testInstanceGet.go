@@ -83,8 +83,22 @@ func RecognizerTestGet(app *app.App, c *gin.Context, userData authdtos.LoggedUse
 			}
 		}
 
-		_, err = app.CourseItemSrv.GetCourseItemByID(initializers.DB, testData.CourseID, testData.CourseItemID, userData.ID, userRole, nil, false, nil)
-		if err != nil {
+		// Verify the test belongs to the course from the identifier
+		if testData == nil || testData.ID == 0 {
+			return &common.ErrorResponse{
+				Code:    404,
+				Message: "Test not found",
+			}
+		}
+		if testData.CourseID != testIdentifierData.CourseID {
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Not enough permission for this item",
+			}
+		}
+
+		// Check permissions (system admin or at least tutor/garant in course of the test)
+		if err := CheckTestPermission(initializers.DB, userData.ID, testIdentifierData.TestID); err != nil {
 			return err
 		}
 

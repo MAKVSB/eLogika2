@@ -56,6 +56,7 @@ func Generate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, use
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 71",
 		}
 	}
 
@@ -67,6 +68,7 @@ func Generate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, use
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
+			Details: "Code: 75",
 		}
 	}
 

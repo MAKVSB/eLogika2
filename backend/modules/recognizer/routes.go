@@ -7,7 +7,7 @@ import (
 )
 
 func RegisterRoutes(app *app.App, rg *gin.RouterGroup) {
-	rg.GET("recognizer/test/:identifier", app.WithUserDataRole(handlers.RecognizerTestGet))
-	rg.POST("recognizer/test", app.WithUserDataRole(handlers.RecognizerTestSave))
+	rg.GET("recognizer/test/:identifier", app.WithUserDataRoleWithoutCourse(handlers.RecognizerTestGet))
+	rg.POST("recognizer/test", app.WithUserDataRoleWithoutCourse(handlers.RecognizerTestSave))
 
 }
