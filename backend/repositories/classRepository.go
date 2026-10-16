@@ -72,7 +72,6 @@ func (r *classRepository) GetClassByID(
 	version *uint,
 ) (*models.Class, *common.ErrorResponse) {
 	query := dbRef.
-		Where("id = ?", classID).
 		Where("course_id = ?", courseId).
 		Preload("Tutors", func(db *gorm.DB) *gorm.DB {
 			return db.

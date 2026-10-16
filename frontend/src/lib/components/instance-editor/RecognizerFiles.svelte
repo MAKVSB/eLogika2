@@ -6,6 +6,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { API } from '$lib/services/api.svelte';
 	import { courseStore } from '$lib/stores';
+	import { toast } from 'svelte-sonner';
 
 	let {
 		instanceId,
@@ -44,7 +45,11 @@
 		{#if courseStore.activeRole == CourseUserRoleEnum.STUDENT}
 			<Button
 				onclick={() => {
-					API.request(`/api/v2/tests/${instanceId}/recognizererror`, { method: 'POST' });
+					API.request(`/api/v2/tests/${instanceId}/recognizererror`, { method: 'POST' })
+						.then(() => {
+							toast.success(m.toast_success_recognizerreport());
+						})
+						.catch(() => {});
 				}}
 			>
 				{m.testinstance_recognizer_report()}

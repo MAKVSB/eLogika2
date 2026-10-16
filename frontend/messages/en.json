@@ -1009,6 +1009,7 @@
 	"toast_success_term_signout": "Students signed out",
 	"toast_success_savedandreevaluated": "Instance saved, test re-evaluated",
 	"toast_success_studentadded": "Student successfully added",
+	"toast_success_recognizerreport": "Recognizer error report sent",
 	"management_questions": "Question management",
 	"management_template": "Template management",
 	"management_course": "Course management",

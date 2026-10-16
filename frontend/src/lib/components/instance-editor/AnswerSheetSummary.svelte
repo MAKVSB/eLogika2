@@ -120,10 +120,12 @@
 				<Table.Cell>{m.no_questions()}</Table.Cell>
 			</Table.Row>
 		{/each}
-		<Table.Row>
-			<Table.Cell colspan={50}>
-				<RecognizerFiles {recognizerFiles} {instanceId} {fileToken}></RecognizerFiles>
-			</Table.Cell>
-		</Table.Row>
+		{#if recognizerFiles && recognizerFiles.length > 0}
+			<Table.Row>
+				<Table.Cell colspan={50}>
+					<RecognizerFiles {recognizerFiles} {instanceId} {fileToken}></RecognizerFiles>
+				</Table.Cell>
+			</Table.Row>
+		{/if}
 	</Table.Body>
 </Table.Root>

@@ -1008,6 +1008,7 @@
 	"toast_success_term_signout": "Student odhlášen z termínu",
 	"toast_success_savedandreevaluated": "Test uložen, body přepočítány",
 	"toast_success_studentadded": "Student přidán",
+	"toast_success_recognizerreport": "Nahlášení chyby rozpoznání odesláno",
 	"management_questions": [
 		{
 			"declarations": [

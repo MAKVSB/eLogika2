@@ -181,6 +181,8 @@ func (s *courseService) GetTeachedStudents(
 		if err := query.
 			InnerJoins("inner join class_students on class_students.user_id = users.id AND class_students.deleted_at IS NULL").
 			InnerJoins("inner join classes on classes.id = class_students.class_id AND classes.id in ? AND classes.course_id = ? AND classes.type != ? AND classes.deleted_at IS NULL", tutoredClassIds, courseID, enums.ClassTypeP).
+			InnerJoins("inner join course_users on course_users.user_id = users.id AND course_users.course_id = ? AND course_users.deleted_at IS NULL", courseID).
+			Distinct().
 			Order("family_name").
 			Find(&courseUsers).Error; err != nil {
 			return nil, &common.ErrorResponse{
