@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"fmt"
 	"strconv"
 
 	"elogika.vsb.cz/backend/app"
@@ -19,9 +18,7 @@ type ClassImportClassesResponse struct {
 	Success bool `json:"success"`
 }
 
-type ImportClassesRequest struct {
-	Force bool `json:"force"`
-}
+type ImportClassesRequest struct{}
 
 // @Summary Removes tutor from class
 // @Tags Classes
@@ -37,7 +34,7 @@ type ImportClassesRequest struct {
 // @Router /api/v2/courses/{courseId}/classes/import [post]
 func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
-	err, params, reqData := utils.GetRequestData[
+	err, params, _ := utils.GetRequestData[
 		struct {
 			CourseID uint `uri:"courseId" binding:"required"`
 		},
@@ -113,10 +110,6 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 		foundClass.WeekParity = concreteActivity.WeekParity()
 		foundClass.ImportOptions = models.ClassImportOptions{
 			Code: concreteActivity.ImportCode(),
-		}
-
-		if foundClass.ID == 0 {
-			existingClasses = append(existingClasses, foundClass)
 		}
 
 		if err := transaction.Save(&foundClass).Error; err != nil {
@@ -242,21 +235,9 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 	}
 
 	for _, class := range existingClasses {
-		switch class.StudyForm {
-		case enums.StudyFormFulltime:
-			err = ImportByConcreteActivity(app, transaction, course, userRole, class, reqData.Force)
-			if err != nil {
-				transaction.Rollback()
-				return err
-			}
-		case enums.StudyFormCombined:
-			err = ImportPartTimeStudents(app, transaction, course, userRole, class, reqData.Force)
-			if err != nil {
-				transaction.Rollback()
-				return err
-			}
-		default:
-			panic(fmt.Sprintf("unexpected enums.ClassTypeEnum: %#v", class.Type))
+		if err := ImportClassStudents(app, transaction, course, class); err != nil {
+			transaction.Rollback()
+			return err
 		}
 	}
 
@@ -276,19 +257,8 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 
 func GetClassIfExists(classes []*models.Class, code string, studyForm enums.StudyFormEnum, ctype enums.ClassTypeEnum) *models.Class {
 	for _, class := range classes {
-		if class.StudyForm == studyForm {
-			switch studyForm {
-			case enums.StudyFormCombined:
-				if class.Type == ctype {
-					return class
-				}
-			case enums.StudyFormFulltime:
-				if class.ImportOptions.Code == code && class.Type == ctype {
-					return class
-				}
-			default:
-				panic(fmt.Sprintf("unexpected enums.StudyFormEnum: %#v", studyForm))
-			}
+		if class.ImportOptions.Code == code && class.StudyForm == studyForm && class.Type == ctype {
+			return class
 		}
 	}
 	return nil

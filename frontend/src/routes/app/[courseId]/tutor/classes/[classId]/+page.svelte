@@ -180,7 +180,7 @@
 					error={form.errors.timeTo ?? ''}
 				></Form.TextInput>
 			</div>
-			<div class="flex flex-col gap-4">
+			<div class="flex flex-col gap-4 p-2">
 				<h3>{m.import_options()}:</h3>
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 					<Form.TextInput

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -22,9 +23,7 @@ type ClassImportStudentsResponse struct {
 	Success bool `json:"success"`
 }
 
-type ImportClassStudentsRequest struct {
-	Force bool `json:"force"`
-}
+type ImportClassStudentsRequest struct{}
 
 // @Summary Removes tutor from class
 // @Tags Classes
@@ -40,7 +39,7 @@ type ImportClassStudentsRequest struct {
 // @Router /api/v2/courses/{courseId}/classes/{classId}/students/import [post]
 func ImportStudents(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
-	err, params, reqData := utils.GetRequestData[
+	err, params, _ := utils.GetRequestData[
 		struct {
 			CourseID uint `uri:"courseId" binding:"required"`
 			ClassID  uint `uri:"classId"  binding:"required"`
@@ -71,14 +70,7 @@ func ImportStudents(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 	}
 
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		switch class.StudyForm {
-		case enums.StudyFormFulltime:
-			return ImportByConcreteActivity(app, tx, course, userRole, class, reqData.Force)
-		case enums.StudyFormCombined:
-			return ImportPartTimeStudents(app, tx, course, userRole, class, reqData.Force)
-		default:
-			panic(fmt.Sprintf("unexpected enums.ClassTypeEnum: %#v", class.Type))
-		}
+		return ImportClassStudents(app, tx, course, class)
 	}); err != nil {
 		return err
 	}
@@ -89,7 +81,30 @@ func ImportStudents(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 	return nil
 }
 
-func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Course, userRole enums.CourseUserRoleEnum, class *models.Class, force bool) *common.ErrorResponse {
+func ResolveConcreteActivity(concreteActivities []*inbus.ConcreteActivity, class *models.Class) (*inbus.ConcreteActivity, *common.ErrorResponse) {
+	if class.ImportOptions.Code != "" {
+		for _, concreteActivity := range concreteActivities {
+			if concreteActivity.ImportCode() == class.ImportOptions.Code {
+				return concreteActivity, nil
+			}
+		}
+	}
+
+	return GetMatchingActivity(concreteActivities, class)
+}
+
+func ImportClassStudents(app *app.App, dbRef *gorm.DB, course *models.Course, class *models.Class) *common.ErrorResponse {
+	switch class.StudyForm {
+	case enums.StudyFormFulltime:
+		return ImportByConcreteActivity(app, dbRef, course, class)
+	case enums.StudyFormCombined:
+		return ImportPartTimeStudents(app, dbRef, course, class)
+	default:
+		panic(fmt.Sprintf("unexpected enums.StudyFormEnum: %#v", class.StudyForm))
+	}
+}
+
+func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Course, class *models.Class) *common.ErrorResponse {
 	var courseClasses []*models.Class
 	if err := dbRef.
 		Where("course_id = ?", course.ID).
@@ -103,7 +118,7 @@ func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Cours
 		}
 	}
 
-	courseClassesIDs := make([]uint, len(courseClasses))
+	courseClassesIDs := make([]uint, 0, len(courseClasses))
 	for _, courseClass := range courseClasses {
 		courseClassesIDs = append(courseClassesIDs, courseClass.ID)
 	}
@@ -120,7 +135,7 @@ func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Cours
 		return err
 	}
 
-	// Get schedule activitity
+	// Get schedule activities
 	concreteActivities, err := app.InbusSrv.GetConcreteActivities(subject.SubjectVersionId, &semester.SemesterId)
 	if err != nil {
 		return err
@@ -132,35 +147,45 @@ func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Cours
 			Details: "Schedule is missing",
 		}
 	}
-	concreteActivity, err := GetMatchingActivity(*concreteActivities, class)
+
+	concreteActivity, err := ResolveConcreteActivity(*concreteActivities, class)
 	if err != nil {
 		return err
 	}
 
+	if class.ImportOptions.Code != concreteActivity.ImportCode() {
+		class.ImportOptions.Code = concreteActivity.ImportCode()
+		if err := dbRef.Save(class).Error; err != nil {
+			return &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to link class to schedule item",
+			}
+		}
+	}
+
 	concreteActivityStudents, err := app.InbusSrv.GetConcreteActivityStudents(concreteActivity.ConcreteActivityId)
 	if err != nil {
-		dbRef.Rollback()
 		return &common.ErrorResponse{
 			Code:    409,
-			Message: "Failed to get students assignned to schedule item",
+			Message: "Failed to get students assigned to schedule item",
 		}
 	}
 
 	for _, activityStudent := range *concreteActivityStudents {
-		// If user does in exist in entire system, create. If does, update
+		// If user does not exist in the entire system, create. If it does, update
 		user, err := UpsertUser(dbRef, activityStudent)
 		if err != nil {
 			return err
 		}
 
-		// Check if user in course. If not add
-		_, err = UpsertCourseUser(dbRef, course.ID, user.ID, activityStudent.StudyFormCode)
+		// Check if user is already in the course. If not add
+		_, err = UpsertCourseUser(dbRef, course.ID, user.ID, enums.CourseUserRoleStudent, studyFormFromCode(activityStudent.StudyFormCode))
 		if err != nil {
 			return err
 		}
 
-		// Check if user in class. If already is. Return error. If not add him to this one
-		_, err = UpsertClassUser(dbRef, user, courseClassesIDs, class, force)
+		// Check if user is already in the class. If not, add him and remove him from any other class of the same type
+		_, err = UpsertClassStudent(dbRef, user, courseClassesIDs, class)
 		if err != nil {
 			return err
 		}
@@ -168,7 +193,7 @@ func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Cours
 	return nil
 }
 
-func ImportPartTimeStudents(app *app.App, dbRef *gorm.DB, course *models.Course, userRole enums.CourseUserRoleEnum, class *models.Class, force bool) *common.ErrorResponse {
+func ImportPartTimeStudents(app *app.App, dbRef *gorm.DB, course *models.Course, class *models.Class) *common.ErrorResponse {
 	var courseClasses []*models.Class
 	if err := dbRef.
 		Where("course_id = ?", course.ID).
@@ -184,7 +209,7 @@ func ImportPartTimeStudents(app *app.App, dbRef *gorm.DB, course *models.Course,
 		}
 	}
 
-	courseClassesIDs := make([]uint, len(courseClasses))
+	courseClassesIDs := make([]uint, 0, len(courseClasses))
 	for _, courseClass := range courseClasses {
 		courseClassesIDs = append(courseClassesIDs, courseClass.ID)
 	}
@@ -210,20 +235,20 @@ func ImportPartTimeStudents(app *app.App, dbRef *gorm.DB, course *models.Course,
 		if courseStudent.StudyFormCode != "K" {
 			continue
 		}
-		// If user does in exist in entire system, create. If does, update
+		// If user does not exist in the entire system, create. If it does, update
 		user, err := UpsertUser(dbRef, courseStudent)
 		if err != nil {
 			return err
 		}
 
-		// Check if user in course. If not add
-		_, err = UpsertCourseUser(dbRef, course.ID, user.ID, courseStudent.StudyFormCode)
+		// Check if user is already in the course. If not add
+		_, err = UpsertCourseUser(dbRef, course.ID, user.ID, enums.CourseUserRoleStudent, studyFormFromCode(courseStudent.StudyFormCode))
 		if err != nil {
 			return err
 		}
 
-		// Check if user in class. If already is. Return error. If not add him to this one
-		_, err = UpsertClassUser(dbRef, user, courseClassesIDs, class, force)
+		// Check if user is already in the class. If not, add him and remove him from any other class of the same type
+		_, err = UpsertClassStudent(dbRef, user, courseClassesIDs, class)
 		if err != nil {
 			return err
 		}
@@ -233,18 +258,29 @@ func ImportPartTimeStudents(app *app.App, dbRef *gorm.DB, course *models.Course,
 }
 
 func UpsertUser(dbRef *gorm.DB, activityStudent *inbus.StudyRelation) (*models.User, *common.ErrorResponse) {
-	// If user does in exist in entire system, create. If does, update
-	var user *models.User
-	if err := dbRef.
-		Where("identity_provider_id = ?", activityStudent.PersonId).
-		Find(&user).Error; err != nil {
+	// If user does not exist in the entire system, create. If it does, update.
+	var user models.User
+	err := dbRef.
+		Where("identity_provider = ?", enums.IdentityProviderVSB).
+		Where("identity_provider_id = ?", strconv.Itoa(int(activityStudent.PersonId))).
+		First(&user).Error
+
+	switch {
+	case err == nil:
+		user.Version = user.Version + 1
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		user = models.User{
+			Version:      1,
+			Notification: models.DefaultNotificationSettings,
+			Type:         enums.UserTypeNormal,
+		}
+	default:
 		return nil, &common.ErrorResponse{
 			Code:    500,
 			Message: "Failed to load user",
 		}
 	}
 
-	user.Version = user.Version + 1
 	user.Username = activityStudent.Login
 	user.DegreeBefore = activityStudent.DegreeBefore
 	user.FirstName = activityStudent.FirstName
@@ -253,10 +289,6 @@ func UpsertUser(dbRef *gorm.DB, activityStudent *inbus.StudyRelation) (*models.U
 	user.Email = activityStudent.Login + "@vsb.cz"
 	user.IdentityProvider = enums.IdentityProviderVSB
 	user.IdentityProviderID = strconv.Itoa(int(activityStudent.PersonId))
-	if user.ID == 0 {
-		user.Notification = models.DefaultNotificationSettings
-		user.Type = enums.UserTypeNormal
-	}
 
 	if err := dbRef.
 		Save(&user).Error; err != nil {
@@ -266,205 +298,206 @@ func UpsertUser(dbRef *gorm.DB, activityStudent *inbus.StudyRelation) (*models.U
 		}
 	}
 
-	return user, nil
+	return &user, nil
 }
 
-func UpsertCourseUser(dbRef *gorm.DB, courseId uint, userId uint, studyFormCode string) (*models.CourseUser, *common.ErrorResponse) {
-	var courseUser *models.CourseUser
-	if err := dbRef.
+func studyFormFromCode(studyFormCode string) *enums.StudyFormEnum {
+	studyForm := enums.StudyFormCombined
+	if studyFormCode == "P" {
+		studyForm = enums.StudyFormFulltime
+	}
+	return &studyForm
+}
+
+func UpsertCourseUser(dbRef *gorm.DB, courseId uint, userId uint, role enums.CourseUserRoleEnum, studyForm *enums.StudyFormEnum) (*models.CourseUser, *common.ErrorResponse) {
+	var courseUser models.CourseUser
+	err := dbRef.
 		Where("user_id = ?", userId).
 		Where("course_id = ?", courseId).
-		Find(&courseUser).Error; err != nil {
+		First(&courseUser).Error
+
+	switch {
+	case err == nil:
+		if courseUser.HasRole(role) {
+			return &courseUser, nil
+		}
+		courseUser.Roles = append(courseUser.Roles, role)
+		if err := dbRef.Save(&courseUser).Error; err != nil {
+			return nil, &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to add role to course user",
+			}
+		}
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		courseUser = models.CourseUser{
+			CourseID:  courseId,
+			UserID:    userId,
+			Roles:     []enums.CourseUserRoleEnum{role},
+			StudyForm: studyForm,
+		}
+		if err := dbRef.Create(&courseUser).Error; err != nil {
+			return nil, &common.ErrorResponse{
+				Code:    500,
+				Message: "Failed to add user to course",
+			}
+		}
+	default:
 		return nil, &common.ErrorResponse{
 			Code:    500,
 			Message: "Failed to load course user",
 		}
 	}
 
-	if courseUser.ID == 0 {
-		courseUser.CourseID = courseId
-		courseUser.UserID = userId
-	}
-
-	hasStudentRole := false
-	for _, rl := range courseUser.Roles {
-		if rl == enums.CourseUserRoleStudent {
-			hasStudentRole = true
-		}
-	}
-	if !hasStudentRole {
-		courseUser.Roles = append(courseUser.Roles, enums.CourseUserRoleStudent)
-	}
-
-	if studyFormCode == "P" {
-		a := enums.StudyFormFulltime
-		courseUser.StudyForm = &a
-	} else {
-		a := enums.StudyFormCombined
-		courseUser.StudyForm = &a
-	}
-
-	if err := dbRef.
-		Save(&courseUser).Error; err != nil {
-		return nil, &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to add user to course",
-		}
-	}
-	return courseUser, nil
+	return &courseUser, nil
 }
 
-func UpsertClassUser(dbRef *gorm.DB, user *models.User, courseClassIDs []uint, currentClass *models.Class, force bool) (*models.ClassStudent, *common.ErrorResponse) {
-	var userClasses []*models.ClassStudent
+func UpsertClassStudent(dbRef *gorm.DB, user *models.User, courseClassIDs []uint, currentClass *models.Class) (*models.ClassStudent, *common.ErrorResponse) {
+	// Already a member of the target class -> nothing to do
+	var classUser models.ClassStudent
+	err := dbRef.
+		Where("user_id = ?", user.ID).
+		Where("class_id = ?", currentClass.ID).
+		First(&classUser).Error
+	if err == nil {
+		return &classUser, nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to load class student",
+		}
+	}
 
+	// Not a member yet -> remove from any other class of the same type
+	var conflicting []*models.ClassStudent
 	if err := dbRef.
 		Where("user_id = ?", user.ID).
 		Where("class_id in ?", courseClassIDs).
-		Where("class_id != ?", currentClass.ID).
-		Find(&userClasses).Error; err != nil {
+		Find(&conflicting).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    500,
 			Message: "Failed to find class students",
 		}
 	}
 
-	if force {
-		//Remove from all classes of the same type that are not the requested ID
-		for _, uc := range userClasses {
-			if uc.ClassID != currentClass.ID {
-				if err := dbRef.
-					Model(uc).
-					Delete(&uc).Error; err != nil {
-					return nil, &common.ErrorResponse{
-						Code:    500,
-						Message: "Failed to remove student from class",
-					}
-				}
-			}
-		}
-	} else {
-		// List all conflicting classes and return error
-		if len(userClasses) != 0 {
-			res := []common.ErrorResources{}
-			for _, uc := range userClasses {
-				if uc.ClassID != currentClass.ID {
-					res = append(res, common.ErrorResources{
-						ResourceType: "class",
-						ResourceID:   uc.ClassID,
-					})
-				}
-			}
-
-			res = append(res, common.ErrorResources{
-				ResourceType: "user",
-				ResourceData: user.FullName(),
-			})
-
+	for _, uc := range conflicting {
+		if err := dbRef.Delete(uc).Error; err != nil {
 			return nil, &common.ErrorResponse{
-				Code:      409,
-				Message:   "Failed to assign user to class",
-				Details:   "User is already member of another class",
-				Resources: res,
+				Code:    500,
+				Message: "Failed to remove student from class",
 			}
 		}
 	}
 
-	var classUser *models.ClassStudent
-	if err := dbRef.
+	classUser = models.ClassStudent{
+		UserID:  user.ID,
+		ClassID: currentClass.ID,
+	}
+	if err := dbRef.Create(&classUser).Error; err != nil {
+		return nil, &common.ErrorResponse{
+			Code:    500,
+			Message: "Failed to add user to class",
+		}
+	}
+
+	return &classUser, nil
+}
+
+func UpsertClassTutor(dbRef *gorm.DB, user *models.User, class *models.Class) (*models.ClassTutor, *common.ErrorResponse) {
+	var classTutor models.ClassTutor
+	err := dbRef.
 		Where("user_id = ?", user.ID).
-		Where("class_id = ?", currentClass.ID).
-		Find(&classUser).Error; err != nil {
+		Where("class_id = ?", class.ID).
+		First(&classTutor).Error
+	if err == nil {
+		return &classTutor, nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to load class student ",
+			Message: "Failed to load class tutor",
 		}
 	}
 
-	if classUser.ID == 0 {
-		classUser.UserID = user.ID
-		classUser.ClassID = currentClass.ID
+	classTutor = models.ClassTutor{
+		UserID:  user.ID,
+		ClassID: class.ID,
 	}
-
-	if err := dbRef.
-		Save(&classUser).Error; err != nil {
+	if err := dbRef.Create(&classTutor).Error; err != nil {
 		return nil, &common.ErrorResponse{
 			Code:    500,
-			Message: "Failed to add user to course",
+			Message: "Failed to add tutor to class",
 		}
 	}
 
-	return classUser, nil
+	return &classTutor, nil
 }
 
 func GetMatchingActivity(concreteActivities []*inbus.ConcreteActivity, class *models.Class) (*inbus.ConcreteActivity, *common.ErrorResponse) {
+	// Day of the week
+	weekDayId := uint(0)
+	switch class.Day {
+	case enums.WeekDayMonday:
+		weekDayId = 1
+	case enums.WeekDayTuesday:
+		weekDayId = 2
+	case enums.WeekDayWednesday:
+		weekDayId = 3
+	case enums.WeekDayThursday:
+		weekDayId = 4
+	case enums.WeekDayFriday:
+		weekDayId = 5
+	case enums.WeekDaySaturday:
+		weekDayId = 6
+	case enums.WeekDaySunday:
+		weekDayId = 7
+	default:
+		panic(fmt.Sprintf("unexpected enums.WeekDayEnum: %#v", class.Day))
+	}
+
+	room := class.Room
+	if !strings.HasPrefix(room, "POR") {
+		room = "POR" + room
+	}
+
+	// Class type (fulltime only - combined classes aren't split by activity type)
+	classTypeId := ""
+	if class.StudyForm == enums.StudyFormFulltime {
+		switch class.Type {
+		case enums.ClassTypeC:
+			classTypeId = "C"
+		case enums.ClassTypeP:
+			classTypeId = "P"
+		default:
+			panic(fmt.Sprintf("unexpected enums.ClassTypeEnum: %#v", class.Type))
+		}
+	}
+
 	var matchingActivity *inbus.ConcreteActivity
 	for _, concreteActivity := range concreteActivities {
-		// Day of the week
-		weekDayId := uint(0)
-		switch class.Day {
-		case enums.WeekDayMonday:
-			weekDayId = 1
-		case enums.WeekDayTuesday:
-			weekDayId = 2
-		case enums.WeekDayWednesday:
-			weekDayId = 3
-		case enums.WeekDayThursday:
-			weekDayId = 4
-		case enums.WeekDayFriday:
-			weekDayId = 5
-		case enums.WeekDaySaturday:
-			weekDayId = 6
-		case enums.WeekDaySunday:
-			weekDayId = 7
-		default:
-			panic(fmt.Sprintf("unexpected enums.WeekDayEnum: %#v", class.Day))
-		}
 		if concreteActivity.WeekDayId != weekDayId {
 			continue
 		}
-
-		if !strings.HasPrefix(class.Room, "POR") {
-			class.Room = "POR" + class.Room
-		}
-
-		// Room number
-		if !strings.Contains(concreteActivity.RoomFullcodes, class.Room) {
+		if !strings.Contains(concreteActivity.RoomFullcodes, room) {
 			continue
 		}
-
-		// Time from
 		if class.TimeFrom+":00" != concreteActivity.BeginTime {
 			continue
 		}
-		// Time to
 		if class.TimeTo+":00" != concreteActivity.EndTime {
 			continue
 		}
+		if classTypeId != "" && classTypeId != concreteActivity.EducationTypeAbbrev {
+			continue
+		}
 
-		if matchingActivity == nil {
-			matchingActivity = concreteActivity
-		} else {
+		if matchingActivity != nil {
 			return nil, &common.ErrorResponse{
 				Code:    409,
 				Message: "Multiple schedule items matched",
 			}
 		}
-
-		if class.StudyForm == enums.StudyFormFulltime {
-			// Class type
-			classTypeId := "P"
-			switch class.Type {
-			case enums.ClassTypeC:
-				classTypeId = "C"
-			case enums.ClassTypeP:
-				classTypeId = "P"
-			default:
-				panic(fmt.Sprintf("unexpected enums.ClassTypeEnum: %#v", class.Type))
-			}
-			if classTypeId != concreteActivity.EducationTypeAbbrev {
-				continue
-			}
-		}
+		matchingActivity = concreteActivity
 	}
 
 	if matchingActivity == nil {
@@ -472,7 +505,6 @@ func GetMatchingActivity(concreteActivities []*inbus.ConcreteActivity, class *mo
 			Code:    409,
 			Message: "No schedule item matched",
 		}
-	} else {
-		return matchingActivity, nil
 	}
+	return matchingActivity, nil
 }

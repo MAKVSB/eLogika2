@@ -60,9 +60,6 @@
 			`api/v2/courses/${params.courseId}/classes/${params.classId}/students/import`,
 			{
 				method: 'POST',
-				body: {
-					force: true,
-				},
 			},
 		)
 			.then(() => {

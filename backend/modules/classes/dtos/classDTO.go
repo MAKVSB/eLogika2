@@ -27,16 +27,17 @@ func (m ClassDTO) From(d *models.Class) ClassDTO {
 		ID:      d.ID,
 		Version: d.Version,
 
-		Name:         d.Name,
-		Room:         d.Room,
-		Type:         d.Type,
-		StudyForm:    d.StudyForm,
-		TimeFrom:     d.TimeFrom,
-		TimeTo:       d.TimeTo,
-		Day:          d.Day,
-		WeekParity:   d.WeekParity,
-		StudentLimit: d.StudentLimit,
-		Tutors:       make([]ClassUserDTO, len(d.Tutors)),
+		Name:          d.Name,
+		Room:          d.Room,
+		Type:          d.Type,
+		StudyForm:     d.StudyForm,
+		TimeFrom:      d.TimeFrom,
+		TimeTo:        d.TimeTo,
+		Day:           d.Day,
+		WeekParity:    d.WeekParity,
+		StudentLimit:  d.StudentLimit,
+		ImportOptions: d.ImportOptions,
+		Tutors:        make([]ClassUserDTO, len(d.Tutors)),
 	}
 
 	for i, t := range d.Tutors {
