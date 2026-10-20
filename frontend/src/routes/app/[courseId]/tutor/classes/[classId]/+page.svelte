@@ -11,6 +11,7 @@
 		type ClassInsertResponse,
 		type ClassUpdateResponse,
 		type ClassGetByIdResponse,
+		type StringDate,
 	} from '$lib/api_types';
 	import * as Form from '$lib/components/ui/form';
 	import { goto } from '$app/navigation';
@@ -23,6 +24,13 @@
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import UserAddDialog from './UserAddDialog/UserAddDialog.svelte';
 	import { buttonVariants } from '$lib/components/ui/button';
+	import CustomDatesField, {
+		type CustomDateRowData,
+	} from './CustomDatesField/CustomDatesField.svelte';
+	import { getLocalTimeZone, parseDate, today } from '@internationalized/date';
+	import { getLocale } from '$lib/paraglide/runtime';
+
+	const locale = getLocale();
 
 	let { data, params } = $props();
 
@@ -32,6 +40,7 @@
 			data.courseItem.then((data) => setResult(data)).catch(() => {});
 		} else {
 			form.fields = defaultFormData;
+			setCustomDatesFromData([]);
 		}
 	});
 
@@ -47,6 +56,7 @@
 		day: WeekDayEnum.MONDAY,
 		weekParity: WeekParityEnum.BOTH,
 		studentLimit: 0,
+		customDates: [],
 		tutors: [],
 		importOptions: {
 			code: '',
@@ -54,8 +64,34 @@
 	};
 	let form = $state(Form.createForm(ClassUpdateRequestSchema, defaultFormData));
 
+	// Helper state for the date-field based custom dates list (ISO date strings live in the form).
+	// Each row carries a stable id so #each can key on something other than array position.
+	let nextCustomDateId = 0;
+	let customDateRows: CustomDateRowData[] = $state([]);
+
+	// Keep the form's ISO date strings in sync whenever a row is added, removed or edited
+	$effect(() => {
+		form.fields.customDates = customDateRows.map((row) => row.value.toString());
+	});
+
+	function setCustomDatesFromData(dates?: StringDate[] | null) {
+		customDateRows = (dates ?? []).map((date) => ({
+			id: nextCustomDateId++,
+			value: parseDate(String(date).slice(0, 10)),
+		}));
+	}
+
+	function addCustomDate() {
+		customDateRows.push({ id: nextCustomDateId++, value: today(getLocalTimeZone()) });
+	}
+
+	function removeCustomDate(id: number) {
+		customDateRows = customDateRows.filter((row) => row.id !== id);
+	}
+
 	function setResult(res: ClassGetByIdResponse | ClassInsertResponse | ClassUpdateResponse) {
 		form.fields = res.data;
+		setCustomDatesFromData(res.data.customDates);
 		console.log('Transfering 22');
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		goto(String(res.data.id), {
@@ -155,6 +191,17 @@
 					bind:value={form.fields.weekParity}
 					error={form.errors.weekParity ?? ''}
 				></Form.SingleSelect>
+				{#if form.fields.weekParity === WeekParityEnum.CUSTOM}
+					<CustomDatesField
+						rows={customDateRows}
+						{locale}
+						error={typeof form.errors.customDates === 'string'
+							? form.errors.customDates
+							: undefined}
+						onAdd={addCustomDate}
+						onRemove={removeCustomDate}
+					></CustomDatesField>
+				{/if}
 				<Form.TextInput
 					title={m.classes_studentslimit()}
 					name="studentLimit"

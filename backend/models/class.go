@@ -29,6 +29,7 @@ type Class struct {
 	Day           enums.WeekDayEnum    `gorm:"notnull;size:10"`
 	WeekParity    enums.WeekParityEnum `gorm:"notnull;size:7"`
 	StudentLimit  uint                 `gorm:"notnull"`
+	CustomDates   []time.Time          `gorm:"serializer:json"`
 	ImportOptions ClassImportOptions   `gorm:"serializer:json"`
 
 	Course   *Course        ``

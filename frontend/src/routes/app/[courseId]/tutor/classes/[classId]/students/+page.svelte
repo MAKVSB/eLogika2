@@ -14,6 +14,7 @@
 	import UserAddDialog from '../UserAddDialog/UserAddDialog.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { invalidate } from '$app/navigation';
+	import { toast } from 'svelte-sonner';
 
 	let { data, params } = $props();
 
@@ -68,6 +69,7 @@
 						`/api/v2/courses/${params.courseId}/classes/${params.classId}/students`,
 					);
 				});
+				toast.success(m.toast_success_import());
 			})
 			.catch(() => {});
 

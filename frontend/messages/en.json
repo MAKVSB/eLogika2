@@ -309,6 +309,7 @@
 				"value=BOTH": "Every week",
 				"value=EVEN": "Even weeks",
 				"value=ODD": "Odd weeks",
+				"value=CUSTOM": "Custom dates",
 				"value=*": "{value}"
 			}
 		}
@@ -442,6 +443,9 @@
 	"classes_studentslimit": "Max number of students",
 	"classes_timefrom": "Time from",
 	"classes_timeto": "Time to",
+	"classes_customdates": "Custom dates",
+	"classes_customdates_add": "Add date",
+	"classes_customdates_remove": "Remove date",
 	"classes_addtutor": "Add tutor",
 	"class_btn_students": "Students",
 	"menu_support": "Support & Feedback",

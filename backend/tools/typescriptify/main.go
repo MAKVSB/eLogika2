@@ -52,6 +52,7 @@ func main() {
 	converter.AddImport("export type StringDate = string | Date")
 
 	converter.ManageType(time.Time{}, typescriptify.TypeOptions{TSType: "StringDate", TSTransform: "new Date(__VALUE__)"})
+	converter.ManageType([]time.Time{}, typescriptify.TypeOptions{TSType: "StringDate[]"})
 
 	converter.ManageType(models.TipTapContent{}, typescriptify.TypeOptions{TSType: "JSONContent"})
 	converter.ManageType([]enums.NotificationEventEnum{}, typescriptify.TypeOptions{TSType: "NotificationEventEnum[]"})

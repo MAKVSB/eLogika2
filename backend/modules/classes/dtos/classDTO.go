@@ -1,6 +1,8 @@
 package dtos
 
 import (
+	"time"
+
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common/enums"
 )
@@ -18,6 +20,7 @@ type ClassDTO struct {
 	Day           enums.WeekDayEnum         `json:"day"`
 	WeekParity    enums.WeekParityEnum      `json:"weekParity"`
 	StudentLimit  uint                      `json:"studentLimit"`
+	CustomDates   []time.Time               `json:"customDates"`
 	Tutors        []ClassUserDTO            `json:"tutors"`
 	ImportOptions models.ClassImportOptions `json:"importOptions"`
 }
@@ -36,6 +39,7 @@ func (m ClassDTO) From(d *models.Class) ClassDTO {
 		Day:           d.Day,
 		WeekParity:    d.WeekParity,
 		StudentLimit:  d.StudentLimit,
+		CustomDates:   d.CustomDates,
 		ImportOptions: d.ImportOptions,
 		Tutors:        make([]ClassUserDTO, len(d.Tutors)),
 	}

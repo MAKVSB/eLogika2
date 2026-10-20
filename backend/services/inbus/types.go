@@ -3,6 +3,7 @@ package inbus
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"elogika.vsb.cz/backend/modules/common/enums"
 )
@@ -200,6 +201,38 @@ func (c *ConcreteActivity) WeekParity() enums.WeekParityEnum {
 	default:
 		return enums.WeekParityCustom
 	}
+}
+
+// Dates returns the concrete dates this activity takes place on, as reported by Inbus.
+func (c *ConcreteActivity) Dates() []time.Time {
+	dates := make([]time.Time, 0, len(c.WekActivities))
+	for _, weekActivity := range c.WekActivities {
+		if weekActivity.Date == "" {
+			continue
+		}
+
+		date, err := parseInbusDate(weekActivity.Date)
+		if err != nil {
+			continue
+		}
+
+		dates = append(dates, date)
+	}
+	return dates
+}
+
+func parseInbusDate(value string) (time.Time, error) {
+	layouts := []string{time.RFC3339, "2006-01-02T15:04:05", "2006-01-02"}
+
+	var lastErr error
+	for _, layout := range layouts {
+		date, err := time.Parse(layout, value)
+		if err == nil {
+			return date, nil
+		}
+		lastErr = err
+	}
+	return time.Time{}, lastErr
 }
 
 func (c *ConcreteActivity) ClassType() (enums.ClassTypeEnum, enums.StudyFormEnum) {

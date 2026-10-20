@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"strconv"
+	"time"
 
 	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
@@ -87,11 +88,22 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 		return err
 	}
 
+	// Classes for combined students are merged into a single class per course, regardless of
+	// how many concrete activities Inbus reports for them, with all their dates kept explicitly
+	// since combined students don't attend on a regular weekly basis.
+	const combinedImportCode = "COMBINED"
+	combinedClassesReset := map[string]bool{}
+
 	// Create or update classes
 	for _, concreteActivity := range *concreteActivities {
-		importCode := concreteActivity.ImportCode()
 		ctype, form := concreteActivity.ClassType()
 		day, _ := concreteActivity.Day()
+		isCombined := form == enums.StudyFormCombined
+
+		importCode := concreteActivity.ImportCode()
+		if isCombined {
+			importCode = combinedImportCode
+		}
 
 		foundClass := GetClassIfExists(existingClasses, importCode, form, ctype)
 		if foundClass == nil {
@@ -110,12 +122,26 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 		foundClass.TimeFrom = concreteActivity.BeginTime[:5]
 		foundClass.TimeTo = concreteActivity.EndTime[:5]
 		foundClass.Day = day
-		foundClass.WeekParity = concreteActivity.WeekParity()
 		foundClass.ImportOptions = models.ClassImportOptions{
-			Code: concreteActivity.ImportCode(),
+			Code: importCode,
+		}
+
+		if isCombined {
+			// Reset the accumulated dates once per import run so that cancelled/moved
+			// sessions don't linger from a previous import, then merge in every combined
+			// concrete activity's dates found during this run.
+			if !combinedClassesReset[importCode] {
+				foundClass.CustomDates = nil
+				combinedClassesReset[importCode] = true
+			}
+			foundClass.WeekParity = enums.WeekParityCustom
+			foundClass.CustomDates = MergeCustomDates(foundClass.CustomDates, concreteActivity.Dates())
+		} else {
+			foundClass.WeekParity = concreteActivity.WeekParity()
 		}
 
 		if err := transaction.Save(&foundClass).Error; err != nil {
+			utils.DebugPrintJSON(err)
 			transaction.Rollback()
 			return &common.ErrorResponse{
 				Code:    500,
@@ -219,4 +245,30 @@ func GetClassIfExists(classes []*models.Class, code string, studyForm enums.Stud
 		}
 	}
 	return nil
+}
+
+// MergeCustomDates merges next into existing, keeping the order dates were first seen in
+// and dropping duplicate calendar days.
+func MergeCustomDates(existing []time.Time, next []time.Time) []time.Time {
+	seen := make(map[string]struct{}, len(existing)+len(next))
+	merged := make([]time.Time, 0, len(existing)+len(next))
+
+	for _, date := range existing {
+		key := date.Format("2006-01-02")
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		merged = append(merged, date)
+	}
+	for _, date := range next {
+		key := date.Format("2006-01-02")
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		merged = append(merged, date)
+	}
+
+	return merged
 }

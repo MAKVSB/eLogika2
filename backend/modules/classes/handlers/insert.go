@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"regexp"
+	"time"
 
 	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
@@ -26,6 +27,7 @@ type ClassInsertRequest struct {
 	Day           enums.WeekDayEnum         `json:"day" binding:"required"`
 	WeekParity    enums.WeekParityEnum      `json:"weekParity" binding:"required"`
 	StudentLimit  uint                      `json:"studentLimit" binding:"required"`
+	CustomDates   []time.Time               `json:"customDates"`
 	ImportOptions models.ClassImportOptions `json:"importOptions" binding:"required"`
 }
 
@@ -96,6 +98,7 @@ func ClassInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, 
 		Day:           reqData.Day,
 		WeekParity:    reqData.WeekParity,
 		StudentLimit:  reqData.StudentLimit,
+		CustomDates:   reqData.CustomDates,
 		ImportOptions: reqData.ImportOptions,
 	}
 

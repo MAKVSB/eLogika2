@@ -303,6 +303,7 @@
 				"value=BOTH": "Každý týden",
 				"value=EVEN": "Sudé týdny",
 				"value=ODD": "Liché týdny",
+				"value=CUSTOM": "Vlastní data",
 				"value=*": "{value}"
 			}
 		}
@@ -435,6 +436,9 @@
 	"classes_type": "Typ",
 	"classes_timeto": "Čas do",
 	"classes_timefrom": "Čas od",
+	"classes_customdates": "Vlastní data",
+	"classes_customdates_add": "Přidat datum",
+	"classes_customdates_remove": "Odebrat datum",
 	"print": "Tisknout",
 	"menu_tutor_classes": "Třídy a studenti",
 	"testwriter_saveandsend": "Uložit a ukončit",
