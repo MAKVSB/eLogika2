@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 
 	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
@@ -70,7 +69,7 @@ func ImportStudents(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 	}
 
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
-		return ImportClassStudents(app, tx, course, class)
+		return ImportClassStudents(app, tx, course, class, true)
 	}); err != nil {
 		return err
 	}
@@ -81,22 +80,22 @@ func ImportStudents(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 	return nil
 }
 
-func ResolveConcreteActivity(concreteActivities []*inbus.ConcreteActivity, class *models.Class) (*inbus.ConcreteActivity, *common.ErrorResponse) {
-	if class.ImportOptions.Code != "" {
-		for _, concreteActivity := range concreteActivities {
-			if concreteActivity.ImportCode() == class.ImportOptions.Code {
-				return concreteActivity, nil
-			}
+func ResolveConcreteActivity(concreteActivities []*inbus.ConcreteActivity, class *models.Class) *inbus.ConcreteActivity {
+	if class.ImportOptions.Code == "" {
+		return nil
+	}
+	for _, concreteActivity := range concreteActivities {
+		if concreteActivity.ImportCode() == class.ImportOptions.Code {
+			return concreteActivity
 		}
 	}
-
-	return GetMatchingActivity(concreteActivities, class)
+	return nil
 }
 
-func ImportClassStudents(app *app.App, dbRef *gorm.DB, course *models.Course, class *models.Class) *common.ErrorResponse {
+func ImportClassStudents(app *app.App, dbRef *gorm.DB, course *models.Course, class *models.Class, strict bool) *common.ErrorResponse {
 	switch class.StudyForm {
 	case enums.StudyFormFulltime:
-		return ImportByConcreteActivity(app, dbRef, course, class)
+		return ImportByConcreteActivity(app, dbRef, course, class, strict)
 	case enums.StudyFormCombined:
 		return ImportPartTimeStudents(app, dbRef, course, class)
 	default:
@@ -104,7 +103,18 @@ func ImportClassStudents(app *app.App, dbRef *gorm.DB, course *models.Course, cl
 	}
 }
 
-func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Course, class *models.Class) *common.ErrorResponse {
+func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Course, class *models.Class, strict bool) *common.ErrorResponse {
+	if class.ImportOptions.Code == "" {
+		if strict {
+			return &common.ErrorResponse{
+				Code:    409,
+				Message: "Class is not linked to an inbus schedule item",
+				Details: "Set the import code on the class before importing students",
+			}
+		}
+		return nil
+	}
+
 	var courseClasses []*models.Class
 	if err := dbRef.
 		Where("course_id = ?", course.ID).
@@ -148,19 +158,16 @@ func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Cours
 		}
 	}
 
-	concreteActivity, err := ResolveConcreteActivity(*concreteActivities, class)
-	if err != nil {
-		return err
-	}
-
-	if class.ImportOptions.Code != concreteActivity.ImportCode() {
-		class.ImportOptions.Code = concreteActivity.ImportCode()
-		if err := dbRef.Save(class).Error; err != nil {
+	concreteActivity := ResolveConcreteActivity(*concreteActivities, class)
+	if concreteActivity == nil {
+		if strict {
 			return &common.ErrorResponse{
-				Code:    500,
-				Message: "Failed to link class to schedule item",
+				Code:    409,
+				Message: "Linked schedule item no longer exists in inbus",
+				Details: "Code: " + class.ImportOptions.Code,
 			}
 		}
+		return nil
 	}
 
 	concreteActivityStudents, err := app.InbusSrv.GetConcreteActivityStudents(concreteActivity.ConcreteActivityId)
@@ -431,80 +438,4 @@ func UpsertClassTutor(dbRef *gorm.DB, user *models.User, class *models.Class) (*
 	}
 
 	return &classTutor, nil
-}
-
-func GetMatchingActivity(concreteActivities []*inbus.ConcreteActivity, class *models.Class) (*inbus.ConcreteActivity, *common.ErrorResponse) {
-	// Day of the week
-	weekDayId := uint(0)
-	switch class.Day {
-	case enums.WeekDayMonday:
-		weekDayId = 1
-	case enums.WeekDayTuesday:
-		weekDayId = 2
-	case enums.WeekDayWednesday:
-		weekDayId = 3
-	case enums.WeekDayThursday:
-		weekDayId = 4
-	case enums.WeekDayFriday:
-		weekDayId = 5
-	case enums.WeekDaySaturday:
-		weekDayId = 6
-	case enums.WeekDaySunday:
-		weekDayId = 7
-	default:
-		panic(fmt.Sprintf("unexpected enums.WeekDayEnum: %#v", class.Day))
-	}
-
-	room := class.Room
-	if !strings.HasPrefix(room, "POR") {
-		room = "POR" + room
-	}
-
-	// Class type (fulltime only - combined classes aren't split by activity type)
-	classTypeId := ""
-	if class.StudyForm == enums.StudyFormFulltime {
-		switch class.Type {
-		case enums.ClassTypeC:
-			classTypeId = "C"
-		case enums.ClassTypeP:
-			classTypeId = "P"
-		default:
-			panic(fmt.Sprintf("unexpected enums.ClassTypeEnum: %#v", class.Type))
-		}
-	}
-
-	var matchingActivity *inbus.ConcreteActivity
-	for _, concreteActivity := range concreteActivities {
-		if concreteActivity.WeekDayId != weekDayId {
-			continue
-		}
-		if !strings.Contains(concreteActivity.RoomFullcodes, room) {
-			continue
-		}
-		if class.TimeFrom+":00" != concreteActivity.BeginTime {
-			continue
-		}
-		if class.TimeTo+":00" != concreteActivity.EndTime {
-			continue
-		}
-		if classTypeId != "" && classTypeId != concreteActivity.EducationTypeAbbrev {
-			continue
-		}
-
-		if matchingActivity != nil {
-			return nil, &common.ErrorResponse{
-				Code:    409,
-				Message: "Multiple schedule items matched",
-			}
-		}
-		matchingActivity = concreteActivity
-	}
-
-	if matchingActivity == nil {
-		return nil, &common.ErrorResponse{
-			Code:    409,
-			Message: "No schedule item matched",
-		}
-	}
-	return matchingActivity, nil
 }

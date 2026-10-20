@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"strconv"
 
 	"elogika.vsb.cz/backend/app"
@@ -11,6 +12,7 @@ import (
 	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description Updated list of tutors
@@ -81,6 +83,7 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 	// Already existing classes
 	existingClasses, _, err := app.ClassRepo.ListClasses(transaction, params.CourseID, userData.ID, nil, false, nil)
 	if err != nil {
+		transaction.Rollback()
 		return err
 	}
 
@@ -124,106 +127,59 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 		for _, teacherId := range concreteActivity.TeacherIds {
 			// Load user or create
 			var user models.User
-			{
-				if err := transaction.
-					Where("identity_provider_id = ?", teacherId).
-					Find(&user).Error; err != nil {
+			err := transaction.
+				Where("identity_provider = ?", enums.IdentityProviderVSB).
+				Where("identity_provider_id = ?", strconv.Itoa(int(teacherId))).
+				First(&user).Error
+
+			switch {
+			case err == nil:
+				// Existing user - nothing to update here, UpsertCourseUser/UpsertClassTutor below handle membership
+			case errors.Is(err, gorm.ErrRecordNotFound):
+				inbusIdentity, errResp := app.InbusSrv.GetUserIdentity(teacherId)
+				if errResp != nil {
+					transaction.Rollback()
+					return errResp
+				}
+
+				user = models.User{
+					Version:            1,
+					Username:           inbusIdentity.Login,
+					DegreeBefore:       inbusIdentity.DegreeBefore,
+					FirstName:          inbusIdentity.FirstName,
+					FamilyName:         inbusIdentity.SecondName,
+					DegreeAfter:        inbusIdentity.DegreeAfter,
+					Email:              inbusIdentity.Login + "@vsb.cz",
+					IdentityProvider:   enums.IdentityProviderVSB,
+					IdentityProviderID: strconv.Itoa(int(inbusIdentity.PersonId)),
+					Notification:       models.DefaultNotificationSettings,
+					Type:               enums.UserTypeNormal,
+				}
+				if err := transaction.Create(&user).Error; err != nil {
 					transaction.Rollback()
 					return &common.ErrorResponse{
 						Code:    500,
-						Message: "Failed to load tutor user profile",
+						Message: "Failed to save new user",
 					}
 				}
-				if user.ID == 0 {
-					// Create user
-					inbusIdentity, err := app.InbusSrv.GetUserIdentity(teacherId)
-					if err != nil {
-						return err
-					}
-
-					user.Version = user.Version + 1
-					user.Username = inbusIdentity.Login
-					user.DegreeBefore = inbusIdentity.DegreeBefore
-					user.FirstName = inbusIdentity.FirstName
-					user.FamilyName = inbusIdentity.SecondName
-					user.DegreeAfter = inbusIdentity.DegreeAfter
-					user.Email = inbusIdentity.Login + "@vsb.cz"
-					user.IdentityProvider = enums.IdentityProviderVSB
-					user.IdentityProviderID = strconv.Itoa(int(inbusIdentity.PersonId))
-					user.Notification = models.DefaultNotificationSettings
-					user.Type = enums.UserTypeNormal
-
-					if err := transaction.
-						Save(&user).Error; err != nil {
-						transaction.Rollback()
-						return &common.ErrorResponse{
-							Code:    500,
-							Message: "Failed to save new user",
-						}
-					}
+			default:
+				transaction.Rollback()
+				return &common.ErrorResponse{
+					Code:    500,
+					Message: "Failed to load tutor user profile",
 				}
 			}
 
-			// Load CourseUser or create
-			var courseUser models.CourseUser
-			{
-				if err := transaction.
-					Where("course_id = ?", course.ID).
-					Where("user_id = ?", user.ID).
-					Find(&courseUser).Error; err != nil {
-					transaction.Rollback()
-					return &common.ErrorResponse{
-						Code:    500,
-						Message: "Failed to load tutor",
-					}
-				}
-
-				if courseUser.ID == 0 {
-					courseUser = models.CourseUser{
-						CourseID:  course.ID,
-						UserID:    user.ID,
-						Roles:     []enums.CourseUserRoleEnum{enums.CourseUserRoleTutor},
-						StudyForm: nil,
-					}
-				}
-
-				if err := transaction.
-					Save(&courseUser).Error; err != nil {
-					transaction.Rollback()
-					return &common.ErrorResponse{
-						Code:    500,
-						Message: "Failed to add tutor to course",
-					}
-				}
+			// Add tutor role to the course, keeping any roles they already have
+			if _, err := UpsertCourseUser(transaction, course.ID, user.ID, enums.CourseUserRoleTutor, nil); err != nil {
+				transaction.Rollback()
+				return err
 			}
 
-			// Load ClassTutor or create
-			{
-				var classTutor models.ClassTutor
-				if err := transaction.
-					Where("class_id = ?", foundClass.ID).
-					Where("user_id = ?", user.ID).
-					Find(&classTutor).Error; err != nil {
-					transaction.Rollback()
-					return &common.ErrorResponse{
-						Code:    500,
-						Message: "Failed to load tutor from class",
-					}
-				}
-
-				if classTutor.ID == 0 {
-					classTutor = models.ClassTutor{
-						UserID:  user.ID,
-						ClassID: foundClass.ID,
-					}
-					if err := transaction.Save(&classTutor).Error; err != nil {
-						transaction.Rollback()
-						return &common.ErrorResponse{
-							Code:    500,
-							Message: "Failed to save tutor to class",
-						}
-					}
-				}
+			// Add tutor to the class if not already a member
+			if _, err := UpsertClassTutor(transaction, &user, foundClass); err != nil {
+				transaction.Rollback()
+				return err
 			}
 		}
 	}
@@ -231,11 +187,12 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 	// For each class import students
 	existingClasses, _, err = app.ClassRepo.ListClasses(transaction, params.CourseID, userData.ID, nil, true, nil)
 	if err != nil {
+		transaction.Rollback()
 		return err
 	}
 
 	for _, class := range existingClasses {
-		if err := ImportClassStudents(app, transaction, course, class); err != nil {
+		if err := ImportClassStudents(app, transaction, course, class, false); err != nil {
 			transaction.Rollback()
 			return err
 		}
