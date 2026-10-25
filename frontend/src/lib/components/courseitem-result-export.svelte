@@ -51,13 +51,13 @@
 
 		options = [
 			{
-				value: '',
+				value: `__header_${StudyFormEnum.FULLTIME}`,
 				display: m.study_form_enum({ value: StudyFormEnum.FULLTIME }),
 				enabled: false,
 				childs: recursiveMap(fulltime, m.study_form_enum({ value: StudyFormEnum.FULLTIME })),
 			},
 			{
-				value: '',
+				value: `__header_${StudyFormEnum.COMBINED}`,
 				display: m.study_form_enum({ value: StudyFormEnum.COMBINED }),
 				enabled: false,
 				childs: recursiveMap(combined, m.study_form_enum({ value: StudyFormEnum.COMBINED })),
