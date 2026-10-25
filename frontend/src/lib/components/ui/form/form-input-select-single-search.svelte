@@ -99,13 +99,14 @@
 				closeAndFocusTrigger();
 				onValueChange?.(option.value);
 			}}
-			style="margin-left: {indent * 10.25}rem;"
 		>
 			<CheckIcon class={cn(value !== option.value && 'text-transparent')} />
-			{option.display}
-			{#if option.tooltip}
-				({option.tooltip})
-			{/if}
+			<span style="padding-left: {indent * 1.25}rem;">
+				{option.display}
+				{#if option.tooltip}
+					({option.tooltip})
+				{/if}
+			</span>
 		</Command.Item>
 
 		{#if option.childs}

@@ -87,13 +87,14 @@
 				}
 				onValueChange?.(option.value);
 			}}
-			style="margin-left: {indent * 10.25}rem;"
 		>
-			<CheckIcon class={cn(value !== option.value && 'text-transparent')} />
-			{option.display}
-			{#if option.tooltip}
-				({option.tooltip})
-			{/if}
+			<CheckIcon class={cn(!value.includes(option.value) && 'text-transparent')} />
+			<span style="padding-left: {indent * 1.25}rem;">
+				{option.display}
+				{#if option.tooltip}
+					({option.tooltip})
+				{/if}
+			</span>
 		</Command.Item>
 
 		{#if option.childs}
@@ -109,41 +110,32 @@
 
 	<Popover.Root bind:open>
 		<Popover.Trigger disabled={disabled || loading} {name} {id}>
-			{#snippet child(props)}
-				{#if loading}
-					<Loader class="mx-auto"></Loader>
-				{:else}
-					<Button
-						{...props}
-						variant="outline"
-						class="w-full justify-between"
-						role="combobox"
-						aria-expanded={open}
-					>
-						{#if loading}
-							<Loader class="mx-auto"></Loader>
-						{:else}
-							<div class="flex flex-wrap items-end gap-y-2">
-								{#each value as svalue, index (index)}
-									<Button variant="default">
-										{triggerDisplay(svalue)}
-									</Button>
-									{#if index + 1 != value.length}
-										, &nbsp;
-									{/if}
-								{:else}
-									{placeholder}
-								{/each}
-							</div>
-						{/if}
-						<ChevronDownIcon class="opacity-50" />
-					</Button>
-				{/if}
-
-				<ChevronDownIcon class="opacity-50" />
+			{#snippet child({ props })}
+				<Button
+					{...props}
+					variant="outline"
+					class="w-full justify-between"
+					role="combobox"
+					aria-expanded={open}
+				>
+					{#if loading}
+						<Loader class="mx-auto"></Loader>
+					{:else}
+						<div class="flex flex-wrap items-end gap-2">
+							{#each value as svalue, index (index)}
+								<Button variant="default">
+									{triggerDisplay(svalue)}
+								</Button>
+							{:else}
+								{placeholder}
+							{/each}
+						</div>
+					{/if}
+					<ChevronDownIcon class="opacity-50" />
+				</Button>
 			{/snippet}
 		</Popover.Trigger>
-		<Popover.Content class="w-full max-w-svw p-0">
+		<Popover.Content class="max-w-svw min-w-(--bits-popover-anchor-width) p-0">
 			<Command.Root>
 				{#if searchable}
 					<Command.Input placeholder="Search" />

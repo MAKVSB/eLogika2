@@ -157,10 +157,10 @@
 				id="export_select"
 				name="export_select"
 				class="col-span-2"
-				wide={true}
+				wide
 				bind:value={form.fields.courseItems}
 				error={form.errors.courseItems}
-				bind:options
+				{options}
 			></Form.MultiSelect>
 			<div class="grid grid-cols-2">
 				<Form.Checkbox

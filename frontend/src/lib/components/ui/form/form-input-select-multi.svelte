@@ -72,13 +72,14 @@
 				onchange?.(e);
 			}}
 			disabled={option.enabled == false}
-			style="margin-left: {indent * 1.25}rem;"
 		>
-			{#if option.tooltip}
-				{option.display} ({option.tooltip})
-			{:else}
-				{option.display}
-			{/if}
+			<span style="padding-left: {indent * 1.25}rem;">
+				{#if option.tooltip}
+					{option.display} ({option.tooltip})
+				{:else}
+					{option.display}
+				{/if}
+			</span>
 		</Select.Item>
 		{#if option.childs}
 			{@render renderOptions(option.childs, indent + 1)}
