@@ -202,7 +202,7 @@ func (r *termRepository) ListJoinedStudents(
 	// Apply filters, sorting, pagination
 	if searchParams != nil {
 		var err *common.ErrorResponse
-		query, err = models.UserTerm{}.ApplyFilters(query, searchParams.ColumnFilters, models.UserTerm{}, map[string]interface{}{}, "")
+		query, err = models.UserTerm{}.ApplyFilters(query, searchParams.ColumnFilters, models.User{}, map[string]interface{}{}, "")
 		if err != nil {
 			return nil, 0, err
 		}
