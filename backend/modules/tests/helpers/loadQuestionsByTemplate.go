@@ -80,7 +80,7 @@ func LoadQuestionsByTemplate(template *models.Template, courseItem *models.Cours
 			}).Preload("Answers.Answer", func(db *gorm.DB) *gorm.DB {
 				return db.Select("id", "time_to_solve", "correct")
 			})
-			blockQuestionQuery = blockQuestionQuery.Where("answer_count > ?", blockData.AnswerCount)
+			blockQuestionQuery = blockQuestionQuery.Where("answer_count >= ?", blockData.AnswerCount)
 		}
 		// Requested question difficulty
 		blockQuestionQuery = blockQuestionQuery.Where("difficulty BETWEEN ? AND ?", blockData.DifficultyFrom, blockData.DifficultyTo)

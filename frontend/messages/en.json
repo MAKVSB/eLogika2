@@ -511,7 +511,7 @@
 	"course_import_semesterdate": "Date inside semester",
 	"testinstance_participants": "Participant",
 	"testinstance_bonuspoints": "Bonus points",
-	"testinstance_points": "Test points",
+	"testinstance_points": "Total points",
 	"testinstance_bonuspoints_reason": "Bonus points reason",
 	"toggle_periodic_update": "Periodically update data",
 	"course_item_tries": "Number of tries",

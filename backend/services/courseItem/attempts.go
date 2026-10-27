@@ -23,7 +23,7 @@ func (r *courseItemService) GetAttemptsLeft(
 		return db.Preload("Results", func(db *gorm.DB) *gorm.DB {
 			return db.
 				Where("student_id = ?", studentId).
-				Joins("INNER JOIN user_terms ON user_terms.user_id = student_id AND user_terms.term_id = course_item_results.term_id")
+				Joins("INNER JOIN user_terms ON user_terms.user_id = student_id AND user_terms.term_id = course_item_results.term_id AND user_terms.deleted_at IS NULL")
 		})
 	}
 	courseItem, err := r.LoadTree(dbRef, courseId, courseItemId, studentId, enums.CourseUserRoleStudent, &rootFilters, &rootFilters)
