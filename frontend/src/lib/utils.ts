@@ -99,3 +99,16 @@ export const byDisplay = (a, b) => {
 	const textB = (b?.display ?? '').toString();
 	return textA.localeCompare(textB, undefined, { sensitivity: 'base' });
 };
+
+// All test deadlines/schedules are set by the school in this timezone, so we pin
+// display to it rather than the viewer's device timezone - otherwise the same
+// deadline shows a different wall-clock time depending on the student's device settings.
+export const APP_TIMEZONE = 'Europe/Prague';
+
+export function formatDateTime(
+	dateTime: string | number | Date,
+	locale: string,
+	options: Intl.DateTimeFormatOptions = {},
+) {
+	return new Date(dateTime).toLocaleString(locale, { ...options, timeZone: APP_TIMEZONE });
+}

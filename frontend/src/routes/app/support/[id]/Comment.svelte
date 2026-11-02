@@ -2,7 +2,8 @@
 	import { type SupportTicketCommentDTO } from '$lib/api_types';
 	import TiptapRenderer from '$lib/components/tiptap-renderer/tiptap-renderer.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import { displayUserName } from '$lib/utils';
+	import { displayUserName, formatDateTime } from '$lib/utils';
+	import { getLocale } from '$lib/paraglide/runtime';
 
 	let {
 		comment,
@@ -17,7 +18,7 @@
 	<div class="flex flex-col gap-4 border-2 p-4">
 		{m.ticket_comment_sentby({
 			userString: displayUserName(comment.createdBy),
-			createdAt: new Date(comment.createdAt).toLocaleString('cs', {
+			createdAt: formatDateTime(comment.createdAt, getLocale(), {
 				dateStyle: 'short',
 				timeStyle: 'short',
 			}),

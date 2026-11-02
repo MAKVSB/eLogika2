@@ -12,6 +12,7 @@ import { m } from '$lib/paraglide/messages';
 import { getLocale } from '$lib/paraglide/runtime';
 import type { InitialTableState } from '@tanstack/table-core';
 import { SvelteDate } from 'svelte/reactivity';
+import { formatDateTime } from '$lib/utils';
 
 export const searchParam = 'search';
 
@@ -105,8 +106,8 @@ export const columns: ColDef<AnnouncementListItemDTO>[] = $state([
 				return m.announcement_time_always();
 			}
 			return [
-				timeFrom ? new SvelteDate(timeFrom).toLocaleString(getLocale()) : '…',
-				timeTo ? new SvelteDate(timeTo).toLocaleString(getLocale()) : '…',
+				timeFrom ? formatDateTime(new SvelteDate(timeFrom), getLocale()) : '…',
+				timeTo ? formatDateTime(new SvelteDate(timeTo), getLocale()) : '…',
 			].join(' – ');
 		},
 	},

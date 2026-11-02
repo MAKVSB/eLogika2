@@ -94,6 +94,22 @@ func LoadEnvVariables(filePaths *string) {
 		EMAIL_RPS:   getEnvFloat("EMAIL_RPS", 10),
 		EMAIL_BURST: getEnvInt("EMAIL_BURST", 5),
 	}
+
+	loadServerTimezone()
+}
+
+// loadServerTimezone pins time.Local to the school's timezone, so time.Now()
+// and .Local() produce consistent, deterministic results no matter what
+// timezone the host OS/container happens to be configured with (dev machine,
+// CI, prod server may all differ otherwise).
+func loadServerTimezone() {
+	tzName := getEnv("TZ", "Europe/Prague")
+	loc, err := time.LoadLocation(tzName)
+	if err != nil {
+		log.Printf("Warning: could not load timezone %q, falling back to UTC: %v", tzName, err)
+		loc = time.UTC
+	}
+	time.Local = loc
 }
 
 func getEnv(key string, fallback string) string {

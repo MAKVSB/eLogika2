@@ -2,6 +2,7 @@
 	import type { StringDate } from '$lib/api_types';
 	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
 	import { getLocale } from '$lib/paraglide/runtime';
+	import { formatDateTime } from '$lib/utils';
 
 	let {
 		dateTime,
@@ -17,7 +18,7 @@
 		<Tooltip.Root>
 			<Tooltip.Trigger class="w-full text-left">
 				<p>
-					{new Date(dateTime).toLocaleString('cs', {
+					{formatDateTime(dateTime, getLocale(), {
 						dateStyle: 'short',
 						timeStyle: showTime ? 'short' : undefined,
 					})}
@@ -25,7 +26,7 @@
 			</Tooltip.Trigger>
 			<Tooltip.Content class="grid grid-cols-2">
 				<p>
-					{new Date(dateTime).toLocaleString(getLocale())}
+					{formatDateTime(dateTime, getLocale())}
 				</p>
 			</Tooltip.Content>
 		</Tooltip.Root>

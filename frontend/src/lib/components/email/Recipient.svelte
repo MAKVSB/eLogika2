@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Table from '$lib/components/ui/table';
-	import { displayUserName } from '$lib/utils';
+	import { displayUserName, formatDateTime } from '$lib/utils';
 	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button';
 	import {
@@ -61,12 +61,12 @@
 				<Tooltip.Trigger class="w-full text-center">
 					{m.email_status_enum({ value: recipient.status })} <br />
 					{#if recipient.lastSendAttempt}
-						{new Date(recipient.lastSendAttempt).toLocaleString(getLocale())}
+						{formatDateTime(recipient.lastSendAttempt, getLocale())}
 					{/if}
 				</Tooltip.Trigger>
 				<Tooltip.Content class="flex max-w-60 flex-col">
 					{#each recipient.eventLog as event (event.time)}
-						<p><b>{new Date(event.time).toLocaleString(getLocale())}: </b>{event.message}</p>
+						<p><b>{formatDateTime(event.time, getLocale())}: </b>{event.message}</p>
 					{:else}
 						{m.email_no_events()}
 					{/each}

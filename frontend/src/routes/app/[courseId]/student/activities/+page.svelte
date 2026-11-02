@@ -7,6 +7,8 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$app/paths';
+	import { formatDateTime } from '$lib/utils';
+	import { getLocale } from '$lib/paraglide/runtime';
 
 	let isLoading = $state(true);
 
@@ -65,7 +67,7 @@
 								<Table.Cell>{item.courseItemName}</Table.Cell>
 								<Table.Cell>{item.termName}</Table.Cell>
 								<Table.Cell>
-									{new Date(item.editableUntil).toLocaleString('cs', {
+									{formatDateTime(item.editableUntil, getLocale(), {
 										dateStyle: 'short',
 										timeStyle: 'short',
 									})}

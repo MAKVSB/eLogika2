@@ -2,7 +2,7 @@
 	import type { QuestionCreatedByDTO, StringDate } from '$lib/api_types';
 	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import { displayUserName } from '$lib/utils';
+	import { displayUserName, formatDateTime } from '$lib/utils';
 
 	let {
 		user,
@@ -23,7 +23,7 @@
 				<p>
 					{displayUserName(user)}
 				</p>
-				({new Date(time).toLocaleString(getLocale())})
+				({formatDateTime(time, getLocale())})
 			</Tooltip.Content>
 		</Tooltip.Root>
 	</Tooltip.Provider>

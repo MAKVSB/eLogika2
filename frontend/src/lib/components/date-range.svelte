@@ -3,6 +3,7 @@
 	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
+	import { formatDateTime } from '$lib/utils';
 
 	let {
 		start,
@@ -24,7 +25,7 @@
 				{#if showLabel}
 					{m.date_range_from()}
 				{/if}
-				{new Date(start).toLocaleString('cs', {
+				{formatDateTime(start, getLocale(), {
 					dateStyle: 'short',
 					timeStyle: showTime ? 'short' : undefined,
 				})}
@@ -33,7 +34,7 @@
 				{#if showLabel}
 					{m.date_range_to()}
 				{/if}
-				{new Date(end).toLocaleString('cs', {
+				{formatDateTime(end, getLocale(), {
 					dateStyle: 'short',
 					timeStyle: showTime ? 'short' : undefined,
 				})}
@@ -44,13 +45,13 @@
 				{#if showLabel}
 					{m.date_range_from()}
 				{/if}
-				{new Date(start).toLocaleString(getLocale())}
+				{formatDateTime(start, getLocale())}
 			</p>
 			<p>
 				{#if showLabel}
 					{m.date_range_to()}
 				{/if}
-				{new Date(end).toLocaleString(getLocale())}
+				{formatDateTime(end, getLocale())}
 			</p>
 		</Tooltip.Content>
 	</Tooltip.Root>

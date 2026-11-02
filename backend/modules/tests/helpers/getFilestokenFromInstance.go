@@ -5,6 +5,7 @@ import (
 
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
+	"elogika.vsb.cz/backend/modules/common/enums"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -36,5 +37,10 @@ func GetFilesTokenFromInstance(c *gin.Context, userId uint, testInstance *models
 		}
 	}
 
-	return utils.GetFilesTokenCustomDuration(c, userId, files, time.Minute)
+	duration := time.Hour
+	if !isTutor && testInstance.State == enums.TestInstanceStateActive && testInstance.EndsAt != nil {
+		duration = time.Until(*testInstance.EndsAt)
+	}
+
+	return utils.GetFilesTokenCustomDuration(c, userId, files, duration)
 }

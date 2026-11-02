@@ -5,6 +5,7 @@
 	import { getTopMaintenances } from '$lib/maintenance.svelte';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { m } from '$lib/paraglide/messages';
+	import { formatDateTime } from '$lib/utils';
 
 	let { children } = $props();
 	let language = getLocale();
@@ -23,12 +24,12 @@
 								<p class="m-1">
 									{#if new Date(maintenanceRecord.schedule.showStart).getTime() < new Date().getTime() && new Date(maintenanceRecord.schedule.end).getTime() > new Date().getTime()}
 										<b>{m.date_range_from()}</b>
-										{new Date(maintenanceRecord.schedule.start).toLocaleString(language, {
+										{formatDateTime(maintenanceRecord.schedule.start, language, {
 											dateStyle: 'medium',
 											timeStyle: 'short',
 										})}
 										<b>{m.date_range_to()}</b>
-										{new Date(maintenanceRecord.schedule.end).toLocaleString(language, {
+										{formatDateTime(maintenanceRecord.schedule.end, language, {
 											dateStyle: 'medium',
 											timeStyle: 'short',
 										})} ->

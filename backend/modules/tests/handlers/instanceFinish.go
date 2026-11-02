@@ -49,6 +49,8 @@ func TestInstanceFinish(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 
 	// TODO validate from here
 
+	nowTime := time.Now()
+
 	if userRole != enums.CourseUserRoleStudent {
 		return &common.ErrorResponse{
 			Code:    403,
@@ -88,8 +90,8 @@ func TestInstanceFinish(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 			if err := initializers.DB.Create(&models.TestInstanceEvent{
 				TestInstanceID: params.InstanceID,
 				UserID:         userData.ID,
-				OccuredAt:      time.Time{},
-				ReceivedAt:     time.Time{},
+				OccuredAt:      nowTime,
+				ReceivedAt:     nowTime,
 				EventSource:    enums.TestInstanceEventSourceServer,
 				EventType:      enums.TestInstanceEventTypeInvalidIP,
 				EventData:      json.RawMessage(c.ClientIP()),
@@ -132,7 +134,6 @@ func TestInstanceFinish(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 
 	// TODO make sure points are not visible when instance active
 
-	nowTime := time.Now()
 	testInstance.State = enums.TestInstanceStateFinished
 	testInstance.EndedAt = &nowTime
 

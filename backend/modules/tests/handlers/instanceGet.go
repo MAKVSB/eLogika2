@@ -58,6 +58,8 @@ func TestInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 
 	// TODO validate from here
 
+	nowTime := time.Now()
+
 	testRepo := repositories.NewTestRepository()
 
 	var testInstance *models.TestInstance
@@ -72,8 +74,8 @@ func TestInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 				if err := tx.Create(&models.TestInstanceEvent{
 					TestInstanceID: params.InstanceID,
 					UserID:         userData.ID,
-					OccuredAt:      time.Time{},
-					ReceivedAt:     time.Time{},
+					OccuredAt:      nowTime,
+					ReceivedAt:     nowTime,
 					EventSource:    enums.TestInstanceEventSourceServer,
 					EventType:      enums.TestInstanceEventTypeInvalidIP,
 					EventData:      json.RawMessage(c.ClientIP()),

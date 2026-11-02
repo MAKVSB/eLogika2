@@ -2,7 +2,7 @@ import { type ColDef, type TableConfig } from '$lib/components/ui/data-table/ind
 import type { TestInstanceEventDTO } from '$lib/api_types';
 import { getLocale } from '$lib/paraglide/runtime';
 import { m } from '$lib/paraglide/messages';
-import { displayUserName } from '$lib/utils';
+import { displayUserName, formatDateTime } from '$lib/utils';
 import type { InitialTableState } from '@tanstack/table-core';
 
 export const searchParam = 'eventSearch';
@@ -63,7 +63,7 @@ export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 		columnName: m.instanceevent_occuredat(),
 		header: m.instanceevent_occuredat(),
 		cell: ({ row }) => {
-			return new Date(row.original.occuredAt).toLocaleString(getLocale());
+			return formatDateTime(row.original.occuredAt, getLocale());
 		},
 	},
 	{
@@ -71,7 +71,7 @@ export const columns: ColDef<TestInstanceEventDTO>[] = $state([
 		columnName: m.instanceevent_receivedat(),
 		header: m.instanceevent_receivedat(),
 		cell: ({ row }) => {
-			return new Date(row.original.receivedAt).toLocaleString(getLocale());
+			return formatDateTime(row.original.receivedAt, getLocale());
 		},
 	},
 	{

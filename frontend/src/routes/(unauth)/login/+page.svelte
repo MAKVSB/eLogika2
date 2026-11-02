@@ -9,7 +9,7 @@
 	import { IdentityProviderEnum, type AuthRequest, type AuthResponse } from '$lib/api_types';
 	import { onMount } from 'svelte';
 	import { AuthRequestSchema } from '$lib/schemas';
-	import { redirectAfterLogin } from '$lib/utils';
+	import { redirectAfterLogin, formatDateTime } from '$lib/utils';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getMaintenances } from '$lib/maintenance.svelte';
 
@@ -90,11 +90,11 @@
 						{#if maintenanceRecord.critical}
 							<p>
 								<b>{m.date_range_from()}</b>
-								{new Date(maintenanceRecord.schedule.start).toLocaleString(language)}
+								{formatDateTime(maintenanceRecord.schedule.start, language)}
 							</p>
 							<p>
 								<b>{m.date_range_to()}</b>
-								{new Date(maintenanceRecord.schedule.end).toLocaleString(language)}
+								{formatDateTime(maintenanceRecord.schedule.end, language)}
 							</p>
 						{/if}
 					</Card.Content>

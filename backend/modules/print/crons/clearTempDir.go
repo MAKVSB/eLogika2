@@ -23,7 +23,7 @@ func ClearTempDir() {
 			continue
 		}
 
-		t, err := time.Parse("20060102_150405", dateTime)
+		t, err := time.ParseInLocation("20060102_150405", dateTime, time.Local)
 		if err != nil {
 			continue
 		}

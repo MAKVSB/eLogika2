@@ -2,6 +2,7 @@
 	import type { StringDate } from '$lib/api_types';
 	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
 	import { getLocale } from '$lib/paraglide/runtime';
+	import { formatDateTime } from '$lib/utils';
 
 	let {
 		start,
@@ -22,7 +23,7 @@
 			<p>
 				{showLabel ? 'From' : ''}
 				{#if start}
-					{new Date(start).toLocaleString(getLocale(), {
+					{formatDateTime(start, getLocale(), {
 						dateStyle: 'short',
 						timeStyle: showTime ? 'short' : undefined,
 					})}
@@ -33,7 +34,7 @@
 			<p>
 				{showLabel ? ', To' : ''}
 				{#if end}
-					{new Date(end).toLocaleString(getLocale(), {
+					{formatDateTime(end, getLocale(), {
 						dateStyle: 'short',
 						timeStyle: showTime ? 'short' : undefined,
 					})}
@@ -46,7 +47,7 @@
 			<p>
 				{showLabel ? 'From' : ''}
 				{#if start}
-					{new Date(start).toLocaleString(getLocale())}
+					{formatDateTime(start, getLocale())}
 				{:else}
 					-
 				{/if}
@@ -55,7 +56,7 @@
 			<p>
 				{showLabel ? 'To' : ''}
 				{#if end}
-					{new Date(end).toLocaleString(getLocale())}
+					{formatDateTime(end, getLocale())}
 				{:else}
 					-
 				{/if}

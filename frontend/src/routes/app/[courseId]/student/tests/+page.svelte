@@ -15,6 +15,8 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { invalidate } from '$app/navigation';
+	import { formatDateTime } from '$lib/utils';
+	import { getLocale } from '$lib/paraglide/runtime';
 
 	let { data, params } = $props();
 
@@ -114,14 +116,14 @@
 								<Table.Cell>{item.termName}</Table.Cell>
 								<Table.Cell>{m.test_instance_state_enum({ value: item.state })}</Table.Cell>
 								<Table.Cell>
-									{new Date(item.startUntil).toLocaleString('cs', {
+									{formatDateTime(item.startUntil, getLocale(), {
 										dateStyle: 'short',
 										timeStyle: 'short',
 									})}
 								</Table.Cell>
 								<Table.Cell>
 									{#if item.startedAt && new Date(item.startedAt).getTime() > 0}
-										{new Date(item.startedAt).toLocaleString('cs', {
+										{formatDateTime(item.startedAt, getLocale(), {
 											dateStyle: 'short',
 											timeStyle: 'short',
 										})}
@@ -129,7 +131,7 @@
 								</Table.Cell>
 								<Table.Cell>
 									{#if item.endsAt && new Date(item.endsAt).getTime() > 0}
-										{new Date(item.endsAt).toLocaleString('cs', {
+										{formatDateTime(item.endsAt, getLocale(), {
 											dateStyle: 'short',
 											timeStyle: 'short',
 										})}

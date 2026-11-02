@@ -3,7 +3,7 @@
 	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import { displayUserName } from '$lib/utils';
+	import { displayUserName, formatDateTime } from '$lib/utils';
 
 	let { users }: { users: QuestionCheckedByDTO[] } = $props();
 	const showItems = 4;
@@ -20,7 +20,7 @@
 								{displayUserName(user)}
 							</td>
 							<td>
-								{new Date(user.checkedAt).toLocaleDateString(getLocale())}
+								{formatDateTime(user.checkedAt, getLocale(), { dateStyle: 'short' })}
 							</td>
 						</tr>
 					{/each}
@@ -38,7 +38,7 @@
 				<p>
 					{displayUserName(user)}
 				</p>
-				({new Date(user.checkedAt).toLocaleString(getLocale())})
+				({formatDateTime(user.checkedAt, getLocale())})
 			{/each}
 		</Tooltip.Content>
 	</Tooltip.Root>

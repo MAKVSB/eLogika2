@@ -7,6 +7,7 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { resolve } from '$app/paths';
+	import { formatDateTime } from '$lib/utils';
 
 	let { data, params } = $props();
 </script>
@@ -103,15 +104,15 @@
 										<Tooltip.Content class="grid grid-cols-2">
 											<p>Active from:</p>
 											<p>
-												{new Date(result.termActiveFrom).toLocaleString(getLocale())}
+												{formatDateTime(result.termActiveFrom, getLocale())}
 											</p>
 											<p>Active to:</p>
 											<p>
-												{new Date(result.termActiveTo).toLocaleString(getLocale())}
+												{formatDateTime(result.termActiveTo, getLocale())}
 											</p>
 											<p>Instance started at:</p>
 											<p>
-												{new Date(result.instanceStartTime).toLocaleString(getLocale())}
+												{formatDateTime(result.instanceStartTime, getLocale())}
 											</p>
 										</Tooltip.Content>
 									</Tooltip.Root>
@@ -127,7 +128,7 @@
 										<Tooltip.Trigger>{result.updatedBy}</Tooltip.Trigger>
 										<Tooltip.Content>
 											<p>
-												{new Date(result.updatedAt).toLocaleString(getLocale())}
+												{formatDateTime(result.updatedAt, getLocale())}
 											</p>
 										</Tooltip.Content>
 									</Tooltip.Root>
