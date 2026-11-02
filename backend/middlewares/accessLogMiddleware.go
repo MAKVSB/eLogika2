@@ -21,6 +21,10 @@ func (w bodyLogWriter) Write(b []byte) (int, error) {
 	return w.ResponseWriter.Write(b)
 }
 
+// IP of the school's safety department network scanner.
+// Its 404 probe requests are noise and are not persisted.
+const scannerIPAddress = "158.196.149.163"
+
 func AccessLogMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
@@ -68,6 +72,10 @@ func AccessLogMiddleware() gin.HandlerFunc {
 
 		go func() {
 			if logEntry.Method == "OPTIONS" {
+				return
+			}
+
+			if logEntry.HTTPStatus == 404 && logEntry.IPAddress == scannerIPAddress {
 				return
 			}
 			// Place regexes of routes where i want to preserve body in logs here
