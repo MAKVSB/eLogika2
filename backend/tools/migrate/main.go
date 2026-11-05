@@ -423,6 +423,29 @@ var migrations = []MigrationFn{
 			return nil
 		},
 	},
+	{
+		Name: "20261105_allow_empty_answers_courseitem_31_35",
+		Run: func(tx *gorm.DB) error {
+			var tests []models.Test
+			if err := tx.
+				Unscoped().
+				Where("course_item_id IN ?", []uint{31, 35}).
+				Find(&tests).Error; err != nil {
+				return errors.New("migration failed")
+			}
+
+			for _, test := range tests {
+				for i := range test.Blocks {
+					test.Blocks[i].AllowEmptyAnswers = true
+				}
+
+				if err := tx.Save(&test).Error; err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	},
 }
 
 func RunMigrations(db *gorm.DB) error {
