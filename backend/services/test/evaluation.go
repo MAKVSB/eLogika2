@@ -57,14 +57,10 @@ func (ts testService) EvaluateInstance(dbRef *gorm.DB, testInstanceId uint, tuto
 	var testInstance *models.TestInstance
 	if err := dbRef.Unscoped().
 		Preload("Questions", func(db *gorm.DB) *gorm.DB {
-			if forced {
-				return db.InnerJoins("TestQuestion").
-					Preload("Answers", func(db *gorm.DB) *gorm.DB {
-						return db.InnerJoins("TestQuestionAnswer").InnerJoins("TestQuestionAnswer.Answer")
-					})
-			} else {
-				return db.InnerJoins("TestQuestion")
-			}
+			return db.InnerJoins("TestQuestion").
+				Preload("Answers", func(db *gorm.DB) *gorm.DB {
+					return db.InnerJoins("TestQuestionAnswer").InnerJoins("TestQuestionAnswer.Answer")
+				})
 		}).
 		InnerJoins("Result").
 		InnerJoins("Test").
@@ -85,6 +81,8 @@ func (ts testService) EvaluateInstance(dbRef *gorm.DB, testInstanceId uint, tuto
 		blockMap[testBlock.ID] = &testBlock
 	}
 
+	blank := testInstance.StartedAt == nil || isTestInstanceBlank(testInstance)
+
 	iPointsSum := 0
 	final := true
 	for _, question := range testInstance.Questions {
@@ -93,7 +91,11 @@ func (ts testService) EvaluateInstance(dbRef *gorm.DB, testInstanceId uint, tuto
 		}
 
 		if forced {
-			question.EarnedIPoints = ts.EvaluateInstanceQuestion(question, blockMap[question.TestQuestion.BlockID])
+			if blank {
+				question.EarnedIPoints = 0
+			} else {
+				question.EarnedIPoints = ts.EvaluateInstanceQuestion(question, blockMap[question.TestQuestion.BlockID])
+			}
 			if err := dbRef.Save(&question).Error; err != nil {
 				return nil, 0, &common.ErrorResponse{
 					Code:    500,
@@ -127,6 +129,27 @@ func (ts testService) EvaluateInstance(dbRef *gorm.DB, testInstanceId uint, tuto
 	}
 
 	return testInstance, oldPoints, nil
+}
+
+// isTestInstanceBlank reports whether the student left every question untouched:
+// no checkbox selected and no text written anywhere in the instance.
+func isTestInstanceBlank(testInstance *models.TestInstance) bool {
+	for _, question := range testInstance.Questions {
+		switch question.TestQuestion.QuestionFormat {
+		case enums.QuestionFormatOpen:
+			if question.TextAnswer != nil {
+				return false
+			}
+		case enums.QuestionFormatTest:
+			for _, answer := range question.Answers {
+				if answer.Selected {
+					return false
+				}
+			}
+		}
+	}
+
+	return true
 }
 
 func (ts testService) EvaluateInstanceQuestion(iq *models.TestInstanceQuestion, block *models.TestBlock) int {
