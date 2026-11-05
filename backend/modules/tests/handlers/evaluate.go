@@ -56,7 +56,7 @@ func TestEvaluate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO,
 	if err != nil {
 		return err
 	}
-	if courseItem.IsManagable {
+	if !courseItem.IsManagable {
 		return &common.ErrorResponse{
 			Code:    403,
 			Message: "Not enough permissions",
