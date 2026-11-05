@@ -63,17 +63,16 @@ func UserUpdate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *
 	// TODO validate from here
 	updatingUser := userData.ID
 
-	// check permissions
-	if userData.Type == enums.UserTypeAdmin {
-		if params.UserID != nil {
-			updatingUser = *params.UserID
+	// check permissions - everyone may update their own profile, only admins may update others
+	if params.UserID != nil && *params.UserID != userData.ID {
+		if userData.Type != enums.UserTypeAdmin {
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Not enough permissions",
+				Details: "Code: 99",
+			}
 		}
-	} else {
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Not enough permissions",
-			Details: "Code: 99",
-		}
+		updatingUser = *params.UserID
 	}
 
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {

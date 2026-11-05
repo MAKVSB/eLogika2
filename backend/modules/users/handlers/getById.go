@@ -45,17 +45,16 @@ func GetByID(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *com
 	// TODO validate from here
 	updatingUser := userData.ID
 
-	// check permissions
-	if userData.Type == enums.UserTypeAdmin {
-		if params.UserID != nil {
-			updatingUser = *params.UserID
+	// check permissions - everyone may view their own profile, only admins may view others
+	if params.UserID != nil && *params.UserID != userData.ID {
+		if userData.Type != enums.UserTypeAdmin {
+			return &common.ErrorResponse{
+				Code:    403,
+				Message: "Not enough permissions",
+				Details: "Code: 118",
+			}
 		}
-	} else {
-		return &common.ErrorResponse{
-			Code:    403,
-			Message: "Not enough permissions",
-			Details: "Code: 118",
-		}
+		updatingUser = *params.UserID
 	}
 
 	var user models.User
