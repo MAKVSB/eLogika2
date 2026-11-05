@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"time"
+
 	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
@@ -10,6 +12,7 @@ import (
 	"elogika.vsb.cz/backend/modules/users/dtos"
 	"elogika.vsb.cz/backend/utils"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // @Description User data
@@ -59,6 +62,12 @@ func GetByID(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *com
 	if err := initializers.DB.
 		Preload("UserCourses").
 		Preload("UserCourses.Course").
+		Preload("ApiTokens", func(db *gorm.DB) *gorm.DB {
+			return db.
+				Where("token_type = ?", enums.JWTTokenTypeApi).
+				Where("expires_at > ?", time.Now()).
+				Where("revoked_at IS NULL")
+		}).
 		First(&user, updatingUser).Error; err != nil {
 		return &common.ErrorResponse{
 			Code:    404,

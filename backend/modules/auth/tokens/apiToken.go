@@ -173,8 +173,6 @@ func (t *ApiToken) New(user dtos.LoggedUserDTO, name string, expiresAt time.Time
 		return "", err
 	}
 
-	initializers.DB.Create(&t.AuthToken)
-
 	claims := jwt.MapClaims{
 		"iss":  t.Issuer,
 		"sub":  t.UserID,
