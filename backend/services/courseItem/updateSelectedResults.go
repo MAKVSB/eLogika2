@@ -199,6 +199,7 @@ func BuildResultTree(courseItem *models.CourseItem, studentId uint) *CourseItemR
 			itemResult.Results = append(itemResult.Results, childResult.Results...)
 		}
 		itemResult.Points = utils.Round(itemResult.Points, 2)
+		itemResult.Points = clampNegative(itemResult.Points, courseItem.AllowNegative)
 		itemResult.Points = min(itemResult.Points, float64(courseItem.PointsMax))
 
 		// Minimum points not met
@@ -295,6 +296,7 @@ func makeCourseItemResults(termResults []*models.CourseItemResult, courseItem *m
 		}
 
 		tempTermResult.Points = utils.Round(tempTermResult.Points, 2)
+		tempTermResult.Points = clampNegative(tempTermResult.Points, courseItem.AllowNegative)
 		tempTermResult.Points = min(tempTermResult.Points, float64(courseItem.PointsMax))
 
 		// Minimum points not met
@@ -315,6 +317,7 @@ func makeCourseItemResults(termResults []*models.CourseItemResult, courseItem *m
 			tempTermResult.Points = 0.0
 		} else {
 			tempTermResult.Points = utils.Round(pickedResult.Points+pickedResult.BonusPoints, 2)
+			tempTermResult.Points = clampNegative(tempTermResult.Points, courseItem.AllowNegative)
 			tempTermResult.Points = min(tempTermResult.Points, float64(courseItem.PointsMax))
 			if tempTermResult.Points < float64(courseItem.PointsMin) {
 				tempTermResult.RequirementsMet = false

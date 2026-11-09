@@ -38,7 +38,7 @@
 			answerCount: 4,
 			answerDistribution: AnswerDistributionEnum.MINIMUM_ONE_CORRECT_ONE_INCORRECT,
 			wrongAnswerPercentage: 100,
-			allowEmptyAnswers: false,
+			allowEmptyAnswers: true,
 			mixInsideBlock: true,
 			segments: [],
 			deleted: false,

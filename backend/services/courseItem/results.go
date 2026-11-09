@@ -55,13 +55,21 @@ func (cis courseItemService) ViewResults(
 	return calculateResultRecursive(rootItem, studentId), nil
 }
 
+func clampNegative(points float64, allowNegative bool) float64 {
+	if !allowNegative {
+		return max(points, 0)
+	}
+	return points
+}
+
 func calculateResultRecursive(courseItem *models.CourseItem, studentId uint) *CourseItemResult {
 	relevantResult := pickResult(courseItem.Results, courseItem.ID, courseItem.EvaluateByAttempt, studentId)
 	if relevantResult != nil {
+		points := clampNegative(relevantResult.PointsTotal, courseItem.AllowNegative)
 		return &CourseItemResult{
 			CourseItem:      courseItem,
-			Points:          relevantResult.PointsTotal,
-			RequirementsMet: !courseItem.Mandatory || relevantResult.PointsTotal >= float64(courseItem.PointsMin),
+			Points:          points,
+			RequirementsMet: !courseItem.Mandatory || points >= float64(courseItem.PointsMin),
 		}
 	} else if len(courseItem.Children) != 0 {
 		itemResult := &CourseItemResult{
@@ -89,6 +97,7 @@ func calculateResultRecursive(courseItem *models.CourseItem, studentId uint) *Co
 			itemResult.Results = append(itemResult.Results, childResult.Results...)
 		}
 		itemResult.Points = utils.Round(itemResult.Points, 2)
+		itemResult.Points = clampNegative(itemResult.Points, courseItem.AllowNegative)
 		itemResult.Points = min(itemResult.Points, float64(courseItem.PointsMax))
 
 		// Minimum points not met
