@@ -424,12 +424,12 @@ var migrations = []MigrationFn{
 		},
 	},
 	{
-		Name: "20261105_allow_empty_answers_courseitem_31_35",
+		Name: "20261105_allow_empty_answers_courseitem_31_32_35_39",
 		Run: func(tx *gorm.DB) error {
 			var tests []models.Test
 			if err := tx.
 				Unscoped().
-				Where("course_item_id IN ?", []uint{31, 35}).
+				Where("course_item_id IN ?", []uint{31, 32, 35, 39}).
 				Find(&tests).Error; err != nil {
 				return errors.New("migration failed")
 			}
