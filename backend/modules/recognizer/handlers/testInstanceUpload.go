@@ -256,7 +256,7 @@ func RecognizerTestSave(app *app.App, c *gin.Context, userData authdtos.LoggedUs
 				}
 
 				notification, _ := models.CreateNotification(
-					userData.ID,
+					newInstance.ParticipantID,
 					enums.NotificationEventGradeChanged,
 					enums.NotificationEventGradeChangedData{
 						TutorName:      userData.FullName(),

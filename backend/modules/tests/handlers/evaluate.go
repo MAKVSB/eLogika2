@@ -85,7 +85,7 @@ func TestEvaluate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO,
 				}
 
 				notification, _ := models.CreateNotification(
-					userData.ID,
+					newInstance.ParticipantID,
 					enums.NotificationEventGradeChanged,
 					enums.NotificationEventGradeChangedData{
 						TutorName:      userData.FullName(),
@@ -142,7 +142,7 @@ func TestEvaluate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO,
 					}
 
 					notification, _ := models.CreateNotification(
-						userData.ID,
+						newInstance.ParticipantID,
 						enums.NotificationEventGradeChanged,
 						enums.NotificationEventGradeChangedData{
 							TutorName:      userData.FullName(),

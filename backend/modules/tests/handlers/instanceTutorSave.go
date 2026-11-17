@@ -133,7 +133,7 @@ func TestInstanceTutorSave(app *app.App, c *gin.Context, userData authdtos.Logge
 			}
 
 			notification, err2 := models.CreateNotification(
-				testInstance.Term.CreatedByID,
+				testInstance.ParticipantID,
 				enums.NotificationEventGradeChanged,
 				enums.NotificationEventGradeChangedData{
 					TutorName:      userData.FullName(),
