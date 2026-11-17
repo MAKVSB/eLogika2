@@ -21,6 +21,12 @@
 	import type { ErrorObject } from '$lib/components/ui/form';
 	import { courseStore } from '$lib/stores';
 	import { resolve } from '$app/paths';
+	import DateField from '$lib/components/ui/date-field/date-field.svelte';
+	import { Label } from '$lib/components/ui/label';
+	import { parseDate, type CalendarDate } from '@internationalized/date';
+	import { getLocale } from '$lib/paraglide/runtime';
+
+	const locale = getLocale();
 
 	let { data, params } = $props();
 
@@ -29,8 +35,27 @@
 			data.course.then((data) => setResult(data)).catch(() => {});
 		} else {
 			form.fields = defaultFormData;
+			importDateField = undefined;
 		}
 	});
+
+	// Helper state for the date-field based import date (an ISO date string lives in the form).
+	let importDateField: CalendarDate | undefined = $state(undefined);
+
+	function parseImportDate(date?: string): CalendarDate | undefined {
+		if (!date) {
+			return undefined;
+		}
+		try {
+			return parseDate(date.slice(0, 10));
+		} catch {
+			return undefined;
+		}
+	}
+
+	function handleImportDateChange() {
+		form.fields.importOptions.date = importDateField ? importDateField.toString() : '';
+	}
 
 	const defaultFormData: CourseDTO = {
 		id: 0,
@@ -53,6 +78,7 @@
 
 	function setResult(res: CourseGetByIdResponse | CourseInsertResponse | CourseUpdateResponse) {
 		form.fields = res.data;
+		importDateField = parseImportDate(res.data.importOptions.date);
 		goto(resolve('/app/[courseId]/tutor/course', { courseId: params.courseId }), {
 			replaceState: true,
 		});
@@ -202,14 +228,22 @@
 							{disabled}
 							error={((form.errors.importOptions as ErrorObject) ?? {}).code ?? ''}
 						></Form.TextInput>
-						<Form.TextInput
-							title={m.course_import_semesterdate()}
-							name="import_date"
-							id="import_date"
-							bind:value={form.fields.importOptions.date}
-							{disabled}
-							error={((form.errors.importOptions as ErrorObject) ?? {}).date ?? ''}
-						></Form.TextInput>
+						<div class="flex flex-col gap-2">
+							<Label for="import_date">{m.course_import_semesterdate()}</Label>
+							<DateField
+								id="import_date"
+								name="import_date"
+								bind:value={importDateField}
+								{locale}
+								{disabled}
+								onValueChange={handleImportDateChange}
+							></DateField>
+							{#if ((form.errors.importOptions as ErrorObject) ?? {}).date}
+								<p class="text-sm text-red-500">
+									{((form.errors.importOptions as ErrorObject) ?? {}).date}
+								</p>
+							{/if}
+						</div>
 					</div>
 				</div>
 			</div>

@@ -43,7 +43,7 @@ type App struct {
 	ClassSrv         services.ClassServiceI
 	CourseItemSrv    services_course_item.CourseItemServiceI
 	CourseSrv        services.CourseServiceI
-	InbusSrv         inbus.InbusClientI
+	ImportFactory    ImportProviderFactoryI
 	MailSenderSrv    services.MailSenderServiceI
 	MailSrv          services.MailServiceI
 	QuestionSrv      services.QuestionServiceI
@@ -85,7 +85,7 @@ func CreateApp() *App {
 	app.ClassSrv = services.NewClassService(app.ClassRepo, app.CourseRepo)
 	app.CourseItemSrv = services_course_item.NewCourseItemService(app.CourseItemRepo)
 	app.CourseSrv = services.NewCourseService(app.CourseRepo)
-	app.InbusSrv = inbus.InitInbusClient()
+	app.ImportFactory = NewImportProviderFactory(inbus.InitInbusClient())
 	app.MailSenderSrv = services.NewMailSenderService(app.EmailRepo)
 	app.MailSrv = services.NewMailService(app.EmailRepo)
 	app.QuestionSrv = services.NewQuestionService(app.QuestionRepo)

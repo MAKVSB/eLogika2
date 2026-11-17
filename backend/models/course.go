@@ -10,6 +10,10 @@ import (
 type CourseImportOptions struct {
 	Date string `json:"date"`
 	Code string `json:"code"`
+	// Inbus IDs resolved from Code and Date. They are recalculated on every course save,
+	// so they are never set by the client.
+	SemesterID       *uint `json:"semesterId" validate:"optional"`
+	SubjectVersionID *uint `json:"subjectId" validate:"optional"`
 }
 
 type Course struct {

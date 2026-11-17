@@ -537,7 +537,7 @@
 	"toggle_periodic_update": "Periodicky aktualizovat data",
 	"testinstance_bonuspoints_reason": "Odůvodnění bonusových bodů",
 	"course_import_code": "Kód předmětu",
-	"course_import_semesterdate": "Datum uvnitř semestru (yyyy-mm-dd)",
+	"course_import_semesterdate": "Datum uvnitř semestru",
 	"courseitem_maxattempts": "Maximální počet pokusů",
 	"courseitem_allownegative": "Započítávat negativní výsledky",
 	"points_total": "Celkem\n",

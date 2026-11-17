@@ -60,6 +60,18 @@ func CourseDuplicate(app *app.App, c *gin.Context, userData authdtos.LoggedUserD
 		}
 	}
 
+	// Resolve the import provider and the IDs matching the import code. The provider is
+	// resolved from the original course being duplicated, since the copy's ID doesn't exist
+	// yet.
+	provider, err := app.ImportFactory.ForCourse(params.CourseID)
+	if err != nil {
+		return err
+	}
+	importOptions, err := provider.ResolveCourseImportOptions(reqData.ImportOptions)
+	if err != nil {
+		return err
+	}
+
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 		// Copy course
 		var courseData *models.Course
@@ -75,7 +87,7 @@ func CourseDuplicate(app *app.App, c *gin.Context, userData authdtos.LoggedUserD
 		// Set modified data
 		courseData.Year = reqData.Year
 		courseData.Semester = reqData.Semester
-		courseData.ImportOptions = reqData.ImportOptions
+		courseData.ImportOptions = importOptions
 		// Set new IDs
 		courseData.ID = 0
 		if err := tx.Save(&courseData).Error; err != nil {

@@ -66,6 +66,17 @@ func CourseInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO,
 		}
 	}
 
+	// Resolve the import provider and the IDs matching the import code. There is no course
+	// yet to resolve a tenant from, so this always uses the default provider.
+	provider, err := app.ImportFactory.Default()
+	if err != nil {
+		return err
+	}
+	importOptions, err := provider.ResolveCourseImportOptions(reqData.ImportOptions)
+	if err != nil {
+		return err
+	}
+
 	course := &models.Course{
 		ID:            0,
 		Version:       1,
@@ -77,7 +88,7 @@ func CourseInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO,
 		Semester:      reqData.Semester,
 		PointsMin:     reqData.PointsMin,
 		PointsMax:     reqData.PointsMax,
-		ImportOptions: reqData.ImportOptions,
+		ImportOptions: importOptions,
 	}
 
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {

@@ -69,6 +69,16 @@ func Update(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userR
 		}
 	}
 
+	// Resolve the import provider and the IDs matching the import code
+	provider, err := app.ImportFactory.ForCourse(params.CourseID)
+	if err != nil {
+		return err
+	}
+	importOptions, err := provider.ResolveCourseImportOptions(reqData.ImportOptions)
+	if err != nil {
+		return err
+	}
+
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 		course, err := app.CourseSrv.GetCourseByID(tx, params.CourseID, userData.ID, userRole, nil, true, &reqData.Version)
 		if err != nil {
@@ -89,7 +99,7 @@ func Update(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userR
 		course.PointsMin = reqData.PointsMin
 		course.PointsMax = reqData.PointsMax
 		course.Semester = reqData.Semester
-		course.ImportOptions = reqData.ImportOptions
+		course.ImportOptions = importOptions
 
 		if err := tx.Save(&course).Error; err != nil {
 			return &common.ErrorResponse{

@@ -92,6 +92,24 @@ func ResolveConcreteActivity(concreteActivities []*inbus.ConcreteActivity, class
 	return nil
 }
 
+func CourseImportIDs(app *app.App, course *models.Course) (provider inbus.InbusClientI, subjectVersionId uint, semesterId uint, errResp *common.ErrorResponse) {
+	provider, errResp = app.ImportFactory.ForCourse(course.ID)
+	if errResp != nil {
+		return nil, 0, 0, errResp
+	}
+
+	options := course.ImportOptions
+	if options.SubjectVersionID == nil || options.SemesterID == nil {
+		return nil, 0, 0, &common.ErrorResponse{
+			Code:    409,
+			Message: "Course is not linked to an inbus subject",
+			Details: "Set the import code and the semester date on the course before importing",
+		}
+	}
+
+	return provider, *options.SubjectVersionID, *options.SemesterID, nil
+}
+
 func ImportClassStudents(app *app.App, dbRef *gorm.DB, course *models.Course, class *models.Class, strict bool) *common.ErrorResponse {
 	switch class.StudyForm {
 	case enums.StudyFormFulltime:
@@ -133,20 +151,14 @@ func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Cours
 		courseClassesIDs = append(courseClassesIDs, courseClass.ID)
 	}
 
-	// Get set-up semester ID
-	semester, err := app.InbusSrv.GetSemesterFromDate(course.ImportOptions.Date)
-	if err != nil {
-		return err
-	}
-
-	// Get subject code
-	subject, err := app.InbusSrv.GetSubjectVersionFromcode(course.ImportOptions.Code)
+	// Get set-up import provider, subject version and semester IDs
+	provider, subjectVersionId, semesterId, err := CourseImportIDs(app, course)
 	if err != nil {
 		return err
 	}
 
 	// Get schedule activities
-	concreteActivities, err := app.InbusSrv.GetConcreteActivities(subject.SubjectVersionId, &semester.SemesterId)
+	concreteActivities, err := provider.GetConcreteActivities(subjectVersionId, &semesterId)
 	if err != nil {
 		return err
 	}
@@ -170,7 +182,7 @@ func ImportByConcreteActivity(app *app.App, dbRef *gorm.DB, course *models.Cours
 		return nil
 	}
 
-	concreteActivityStudents, err := app.InbusSrv.GetConcreteActivityStudents(concreteActivity.ConcreteActivityId)
+	concreteActivityStudents, err := provider.GetConcreteActivityStudents(concreteActivity.ConcreteActivityId)
 	if err != nil {
 		return &common.ErrorResponse{
 			Code:    409,
@@ -221,19 +233,13 @@ func ImportPartTimeStudents(app *app.App, dbRef *gorm.DB, course *models.Course,
 		courseClassesIDs = append(courseClassesIDs, courseClass.ID)
 	}
 
-	// Get set-up semester ID
-	semester, err := app.InbusSrv.GetSemesterFromDate(course.ImportOptions.Date)
+	// Get set-up import provider, subject version and semester IDs
+	provider, subjectVersionId, semesterId, err := CourseImportIDs(app, course)
 	if err != nil {
 		return err
 	}
 
-	// Get subject code
-	subject, err := app.InbusSrv.GetSubjectVersionFromcode(course.ImportOptions.Code)
-	if err != nil {
-		return err
-	}
-
-	subjectVersionStudents, err := app.InbusSrv.GetSubjectVersionStudents(subject.SubjectVersionId, semester.SemesterId)
+	subjectVersionStudents, err := provider.GetSubjectVersionStudents(subjectVersionId, semesterId)
 	if err != nil {
 		return err
 	}

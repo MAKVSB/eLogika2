@@ -11,6 +11,7 @@ import (
 	"elogika.vsb.cz/backend/repositories"
 	"elogika.vsb.cz/backend/services"
 	services_course_item "elogika.vsb.cz/backend/services/courseItem"
+	"elogika.vsb.cz/backend/services/inbus"
 	services_test "elogika.vsb.cz/backend/services/test"
 	"elogika.vsb.cz/backend/utils"
 	"gorm.io/gorm"
@@ -440,6 +441,32 @@ var migrations = []MigrationFn{
 				}
 
 				if err := tx.Save(&test).Error; err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	},
+	{
+		// Backfills CourseImportOptions.SubjectVersionID/SemesterID, which used to be resolved
+		// from Code/Date on every import run. They are now resolved and stored on the course
+		// itself whenever it is saved, so existing courses need a one-off backfill.
+		Name: "20261117_backfill_course_import_ids",
+		Run: func(tx *gorm.DB) error {
+			var courses []*models.Course
+			if err := tx.Unscoped().Find(&courses).Error; err != nil {
+				return errors.New("migration failed")
+			}
+
+			client := inbus.InitInbusClient()
+			for _, course := range courses {
+				resolved, errResp := client.ResolveCourseImportOptions(course.ImportOptions)
+				if errResp != nil {
+					return fmt.Errorf("resolve import options for course %d: %s", course.ID, errResp.Message)
+				}
+
+				course.ImportOptions = resolved
+				if err := tx.Save(course).Error; err != nil {
 					return err
 				}
 			}

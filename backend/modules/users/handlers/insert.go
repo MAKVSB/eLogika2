@@ -92,7 +92,12 @@ func UserInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO) *
 		}
 	}
 	if matched {
-		data, err := app.InbusSrv.GetUserIdentityByLogin(reqData.Username)
+		provider, errResp := app.ImportFactory.Default()
+		if errResp != nil {
+			return errResp
+		}
+
+		data, err := provider.GetUserIdentityByLogin(reqData.Username)
 		if err != nil {
 			return &common.ErrorResponse{
 				Code:    404,

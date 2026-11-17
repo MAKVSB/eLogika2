@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"elogika.vsb.cz/backend/initializers"
+	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
 )
 
@@ -154,6 +155,31 @@ func (api *InbusClient) GetSemesterFromDate(date string) (*InbusSemester, *commo
 		}
 	}
 	return semester, nil
+}
+
+func (api *InbusClient) ResolveCourseImportOptions(options models.CourseImportOptions) (models.CourseImportOptions, *common.ErrorResponse) {
+	options.SemesterID = nil
+	options.SubjectVersionID = nil
+
+	if options.Code == "" {
+		return options, nil
+	}
+
+	subject, err := api.GetSubjectVersionFromcode(options.Code)
+	if err != nil {
+		return options, err
+	}
+	options.SubjectVersionID = &subject.SubjectVersionId
+
+	if options.Date != "" {
+		semester, err := api.GetSemesterFromDate(options.Date)
+		if err != nil {
+			return options, err
+		}
+		options.SemesterID = &semester.SemesterId
+	}
+
+	return options, nil
 }
 
 func (api *InbusClient) GetSubjectVersionFromcode(code string) (*SubjectVersion, *common.ErrorResponse) {

@@ -61,20 +61,14 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 		return err
 	}
 
-	// Get set-up semester ID
-	semester, err := app.InbusSrv.GetSemesterFromDate(course.ImportOptions.Date)
-	if err != nil {
-		return err
-	}
-
-	// Get subject code
-	subject, err := app.InbusSrv.GetSubjectVersionFromcode(course.ImportOptions.Code)
+	// Get set-up import provider, subject version and semester IDs
+	provider, subjectVersionId, semesterId, err := CourseImportIDs(app, course)
 	if err != nil {
 		return err
 	}
 
 	// Get schedule activitity
-	concreteActivities, err := app.InbusSrv.GetConcreteActivities(subject.SubjectVersionId, &semester.SemesterId)
+	concreteActivities, err := provider.GetConcreteActivities(subjectVersionId, &semesterId)
 	if err != nil {
 		return err
 	}
@@ -162,7 +156,7 @@ func ImportClasses(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 			case err == nil:
 				// Existing user - nothing to update here, UpsertCourseUser/UpsertClassTutor below handle membership
 			case errors.Is(err, gorm.ErrRecordNotFound):
-				inbusIdentity, errResp := app.InbusSrv.GetUserIdentity(teacherId)
+				inbusIdentity, errResp := provider.GetUserIdentity(teacherId)
 				if errResp != nil {
 					transaction.Rollback()
 					return errResp
