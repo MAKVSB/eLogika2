@@ -273,7 +273,8 @@ func main() {
 		AddEnum(enums.EmailQueueStatusEnumAll).
 		AddEnum(enums.NotificationEventEnumAll).
 		AddEnum(enums.IdentityProviderEnumAll).
-		AddEnum(enums.FileIntentEnumAll)
+		AddEnum(enums.FileIntentEnumAll).
+		AddEnum(enums.AttendanceRequirementUnitEnumAll)
 
 	err := converter.ConvertToFile(frontendPath + "/src/lib/api_types.ts")
 	if err != nil {
@@ -326,6 +327,7 @@ func main() {
 		"enums.EmailQueueStatusEnum",
 		"enums.NotificationEventEnum",
 		"enums.FileIntentEnum",
+		"enums.AttendanceRequirementUnitEnum",
 	}
 	for _, enumName := range enums {
 		customTypeHandlers["elogika.vsb.cz/backend/modules/common/"+enumName] = func(c *zen.Converter, t reflect.Type, v string, indent int) string {

@@ -165,6 +165,21 @@
 			}
 		}
 	],
+	"attendance_requirement_unit_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=PERCENT": "%",
+				"value=COUNT": "lekcí",
+				"value=*": "{value}"
+			}
+		}
+	],
 	"category_name": "Jméno",
 	"category_steps_count": "Počet kroků",
 	"category_chapter": "Kapitola",
@@ -527,6 +542,15 @@
 	"course_item_points_min_max": "Body",
 	"course_item_passed": "Splnil požadavky",
 	"results_testactivities": "Výsledky testů a aktivit",
+	"attendance_title": "Docházka",
+	"attendance_lectures": "Přednášky",
+	"attendance_exercises": "Cvičení",
+	"attendance_attended": "Účast",
+	"attendance_total": "Celkem",
+	"attendance_percentage": "Procenta",
+	"attendance_requirements_title": "Povinná docházka",
+	"attendance_required_percent": "Požadováno (%)",
+	"attendance_required_count": "Požadováno (počet)",
 	"courseitem_result_name": "Aktivita / Test",
 	"points_max": "Maximum",
 	"points_min": "Minimum",

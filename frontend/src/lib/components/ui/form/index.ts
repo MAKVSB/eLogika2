@@ -1,4 +1,5 @@
 import TextInput from './form-input-text.svelte';
+import ValueUnit from './form-input-value-unit.svelte';
 import YearInput from './form-input-year.svelte';
 import MultiSelect from './form-input-select-multi.svelte';
 import MultiSelectSearch from './form-input-select-multi-search.svelte';
@@ -16,6 +17,7 @@ import type { ErrorObject, SelectOption, SelectOptions } from './types';
 export {
 	Form as Root,
 	TextInput,
+	ValueUnit,
 	YearInput,
 	TextArea,
 	SingleSelect,

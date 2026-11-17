@@ -164,6 +164,21 @@
 			}
 		}
 	],
+	"attendance_requirement_unit_enum": [
+		{
+			"declarations": [
+				"input value"
+			],
+			"selectors": [
+				"value"
+			],
+			"match": {
+				"value=PERCENT": "%",
+				"value=COUNT": "lessons",
+				"value=*": "{value}"
+			}
+		}
+	],
 	"category_name": "Name",
 	"category_steps_count": "Steps count",
 	"category_chapter": "Chapter name",
@@ -541,6 +556,15 @@
 	"course_item_passed": "Passed",
 	"results_testactivities": "Tests and activities",
 	"points_total": "Total",
+	"attendance_title": "Attendance",
+	"attendance_lectures": "Lectures",
+	"attendance_exercises": "Exercises",
+	"attendance_attended": "Attended",
+	"attendance_total": "Total",
+	"attendance_percentage": "Percentage",
+	"attendance_requirements_title": "Required attendance",
+	"attendance_required_percent": "Required (%)",
+	"attendance_required_count": "Required (count)",
 	"courseitem_allownegative": "Allow negative",
 	"courseitem_maxattempts": "Maximum attempts",
 	"courseitem_max_points": "Maximum points",

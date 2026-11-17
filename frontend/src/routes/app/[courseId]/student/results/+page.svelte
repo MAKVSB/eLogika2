@@ -10,6 +10,11 @@
 	import { formatDateTime } from '$lib/utils';
 
 	let { data, params } = $props();
+
+	function attendancePercent(attended: number, total: number): number {
+		if (total <= 0) return 0;
+		return Math.round((attended / total) * 100);
+	}
 </script>
 
 {#snippet TableHeader()}
@@ -21,6 +26,15 @@
 		<Table.Head>{m.course_item_passed()}</Table.Head>
 		<Table.Head>{m.course_item_includeinsum()}</Table.Head>
 		<Table.Head>{m.course_item_tries()}</Table.Head>
+	</Table.Row>
+{/snippet}
+
+{#snippet TableHeaderAttendance()}
+	<Table.Row>
+		<Table.Head></Table.Head>
+		<Table.Head>{m.attendance_attended()}</Table.Head>
+		<Table.Head>{m.attendance_total()}</Table.Head>
+		<Table.Head>{m.attendance_percentage()}</Table.Head>
 	</Table.Row>
 {/snippet}
 
@@ -85,6 +99,41 @@
 				</Table.Footer>
 			</Table.Root>
 		</div>
+
+		{#if staticResourceData.attendance}
+			<div class="flex flex-col gap-4">
+				<h1 class="text-2xl">{m.attendance_title()}:</h1>
+				<Table.Root>
+					<Table.Header class="bg-muted/50 border-t font-medium">
+						{@render TableHeaderAttendance()}
+					</Table.Header>
+					<Table.Body>
+						<Table.Row>
+							<Table.Cell>{m.attendance_lectures()}</Table.Cell>
+							<Table.Cell>{staticResourceData.attendance.attendedLectures}</Table.Cell>
+							<Table.Cell>{staticResourceData.attendance.totalLectures}</Table.Cell>
+							<Table.Cell
+								>{attendancePercent(
+									staticResourceData.attendance.attendedLectures,
+									staticResourceData.attendance.totalLectures,
+								)}%</Table.Cell
+							>
+						</Table.Row>
+						<Table.Row>
+							<Table.Cell>{m.attendance_exercises()}</Table.Cell>
+							<Table.Cell>{staticResourceData.attendance.attendedExercises}</Table.Cell>
+							<Table.Cell>{staticResourceData.attendance.totalExercises}</Table.Cell>
+							<Table.Cell
+								>{attendancePercent(
+									staticResourceData.attendance.attendedExercises,
+									staticResourceData.attendance.totalExercises,
+								)}%</Table.Cell
+							>
+						</Table.Row>
+					</Table.Body>
+				</Table.Root>
+			</div>
+		{/if}
 
 		<div class="flex flex-col gap-4">
 			<h1 class="text-2xl">{m.results_testactivities()}:</h1>

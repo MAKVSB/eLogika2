@@ -26,6 +26,8 @@ type CourseUpdateRequest struct {
 	PointsMax     float64                    `json:"pointsMax"`                                            // Maximum points
 	ImportOptions models.CourseImportOptions `json:"importOptions" binding:"required"`
 	Version       uint                       `json:"version" binding:"required"` // Version signature to prevent concurrency problems
+
+	AttendanceRequirements models.CourseAttendanceRequirements `json:"attendanceRequirements"`
 }
 
 // @Description Newly created course
@@ -100,6 +102,7 @@ func Update(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userR
 		course.PointsMax = reqData.PointsMax
 		course.Semester = reqData.Semester
 		course.ImportOptions = importOptions
+		course.AttendanceRequirements = reqData.AttendanceRequirements
 
 		if err := tx.Save(&course).Error; err != nil {
 			return &common.ErrorResponse{

@@ -19,6 +19,7 @@ type StudentCourseItemListResponse struct {
 	TotalMax    float64                           `json:"totalMax"`
 	TotalPassed bool                              `json:"totalPassed"`
 	Results     []dtos.StudentCourseItemResultDTO `json:"results"`
+	Attendance  *dtos.StudentAttendanceDTO        `json:"attendance"`
 }
 
 // @Summary List all available course items in course
@@ -124,6 +125,20 @@ func ListForStudent(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 		dtoList2[i] = dtos.StudentCourseItemResultDTO{}.From(res)
 	}
 
+	var attendanceDTO *dtos.StudentAttendanceDTO
+	if course.ImportOptions.SubjectVersionID != nil && course.ImportOptions.SemesterID != nil {
+		if provider, err := app.ImportFactory.ForCourse(course.ID); err == nil {
+			if attendance, err := provider.GetAttendance(
+				userData.Username,
+				*course.ImportOptions.SubjectVersionID,
+				*course.ImportOptions.SemesterID,
+			); err == nil {
+				dto := dtos.StudentAttendanceDTO{}.From(attendance)
+				attendanceDTO = &dto
+			}
+		}
+	}
+
 	c.JSON(200, StudentCourseItemListResponse{
 		Items:       dtoList,
 		Results:     dtoList2,
@@ -131,6 +146,7 @@ func ListForStudent(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 		TotalMin:    course.PointsMin,
 		TotalMax:    course.PointsMax,
 		TotalPassed: totalPassed,
+		Attendance:  attendanceDTO,
 	})
 
 	return nil

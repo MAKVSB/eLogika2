@@ -16,6 +16,28 @@ type CourseImportOptions struct {
 	SubjectVersionID *uint `json:"subjectId" validate:"optional"`
 }
 
+// AttendanceRequirement is the attendance a student needs to reach, expressed either as a
+// percentage or as an exact count (Unit picks which one Value means). It is not currently
+// enforced anywhere; it is stored so course settings have a single place to define it ahead
+// of the enforcement logic.
+type AttendanceRequirement struct {
+	Value float64                             `json:"value"`
+	Unit  enums.AttendanceRequirementUnitEnum `json:"unit"`
+}
+
+// StudyFormAttendanceRequirements groups the lecture/exercise requirements for one study form.
+type StudyFormAttendanceRequirements struct {
+	Lectures  AttendanceRequirement `json:"lectures"`
+	Exercises AttendanceRequirement `json:"exercises"`
+}
+
+// CourseAttendanceRequirements splits the required attendance by study form, since fulltime
+// and combined students commonly have different attendance expectations.
+type CourseAttendanceRequirements struct {
+	Fulltime StudyFormAttendanceRequirements `json:"fulltime"`
+	Combined StudyFormAttendanceRequirements `json:"combined"`
+}
+
 type Course struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`
@@ -35,6 +57,8 @@ type Course struct {
 	PointsMin     float64             `gorm:"notnull"`
 	PointsMax     float64             `gorm:"notnull"`
 	ImportOptions CourseImportOptions `gorm:"serializer:json"`
+
+	AttendanceRequirements CourseAttendanceRequirements `gorm:"serializer:json"`
 
 	Announcements  []*Announcement ``
 	AutoBonusOrder []uint          `gorm:"serializer:json"`

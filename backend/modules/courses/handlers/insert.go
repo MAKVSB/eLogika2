@@ -26,6 +26,8 @@ type CourseInsertRequest struct {
 	PointsMin     float64                    `json:"pointsMin"`                                            // Minimum required points to pass
 	PointsMax     float64                    `json:"pointsMax"`                                            // Maximum points
 	ImportOptions models.CourseImportOptions `json:"importOptions" binding:"required"`
+
+	AttendanceRequirements models.CourseAttendanceRequirements `json:"attendanceRequirements"`
 }
 
 // @Description Newly created course
@@ -89,6 +91,8 @@ func CourseInsert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO,
 		PointsMin:     reqData.PointsMin,
 		PointsMax:     reqData.PointsMax,
 		ImportOptions: importOptions,
+
+		AttendanceRequirements: reqData.AttendanceRequirements,
 	}
 
 	if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {

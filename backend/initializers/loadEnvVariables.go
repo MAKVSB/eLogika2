@@ -36,6 +36,8 @@ type AppConfig struct {
 	INBUS_BASE_URL            string
 	INBUS_CLIENT_ID           string
 	INBUS_CLIENT_SECRET       string
+	ATTENDANCE_BASE_URL       string
+	ATTENDANCE_TOKEN          string
 	MAX_COURSEITEM_TREE_DEPTH int
 	UPDATER_PATH              string
 
@@ -83,6 +85,8 @@ func LoadEnvVariables(filePaths *string) {
 		INBUS_BASE_URL:            getEnv("INBUS_BASE_URL", "https://inbus.vsb.cz/"),
 		INBUS_CLIENT_ID:           getEnv("INBUS_CLIENT_ID", ""),
 		INBUS_CLIENT_SECRET:       getEnv("INBUS_CLIENT_SECRET", ""),
+		ATTENDANCE_BASE_URL:       getEnv("ATTENDANCE_BASE_URL", "https://elogika.vsb.cz/evidence/"),
+		ATTENDANCE_TOKEN:          getEnv("ATTENDANCE_TOKEN", ""),
 		MAX_COURSEITEM_TREE_DEPTH: 5,
 		UPDATER_PATH:              getEnv("UPDATER_PATH", "../updater.exe"),
 

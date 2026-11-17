@@ -4,6 +4,8 @@
 		type CourseInsertRequest,
 		type CourseInsertResponse,
 		SemesterEnum,
+		StudyFormEnum,
+		AttendanceRequirementUnitEnum,
 		type CourseDTO,
 		type CourseUpdateRequest,
 		type CourseUpdateResponse,
@@ -57,6 +59,22 @@
 		form.fields.importOptions.date = importDateField ? importDateField.toString() : '';
 	}
 
+	function attendanceError(
+		studyForm: 'fulltime' | 'combined',
+		kind: 'lectures' | 'exercises',
+		field: 'value' | 'unit',
+	): string {
+		const root = (form.errors.attendanceRequirements as ErrorObject) ?? {};
+		const studyFormErr = (root[studyForm] as ErrorObject) ?? {};
+		const kindErr = (studyFormErr[kind] as ErrorObject) ?? {};
+		return (kindErr[field] as string) ?? '';
+	}
+
+	const attendanceUnitOptions = enumToOptions(
+		AttendanceRequirementUnitEnum,
+		m.attendance_requirement_unit_enum,
+	);
+
 	const defaultFormData: CourseDTO = {
 		id: 0,
 		version: 0,
@@ -71,6 +89,16 @@
 		importOptions: {
 			date: '',
 			code: '',
+		},
+		attendanceRequirements: {
+			fulltime: {
+				lectures: { value: 0, unit: AttendanceRequirementUnitEnum.PERCENT },
+				exercises: { value: 0, unit: AttendanceRequirementUnitEnum.PERCENT },
+			},
+			combined: {
+				lectures: { value: 0, unit: AttendanceRequirementUnitEnum.PERCENT },
+				exercises: { value: 0, unit: AttendanceRequirementUnitEnum.PERCENT },
+			},
 		},
 		filesToken: '',
 	};
@@ -243,6 +271,61 @@
 									{((form.errors.importOptions as ErrorObject) ?? {}).date}
 								</p>
 							{/if}
+						</div>
+					</div>
+				</div>
+				<div class="flex flex-col gap-4">
+					<h3>{m.attendance_requirements_title()}:</h3>
+					<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+						<div class="flex flex-col gap-4 rounded-md border p-3">
+							<h4 class="font-medium">{m.study_form_enum({ value: StudyFormEnum.FULLTIME })}</h4>
+							<Form.ValueUnit
+								title={m.attendance_lectures()}
+								name="attendance_fulltime_lectures"
+								id="attendance_fulltime_lectures"
+								bind:value={form.fields.attendanceRequirements.fulltime.lectures.value}
+								bind:unit={form.fields.attendanceRequirements.fulltime.lectures.unit}
+								unitOptions={attendanceUnitOptions}
+								defaultUnit={AttendanceRequirementUnitEnum.PERCENT}
+								{disabled}
+								error={attendanceError('fulltime', 'lectures', 'value')}
+							></Form.ValueUnit>
+							<Form.ValueUnit
+								title={m.attendance_exercises()}
+								name="attendance_fulltime_exercises"
+								id="attendance_fulltime_exercises"
+								bind:value={form.fields.attendanceRequirements.fulltime.exercises.value}
+								bind:unit={form.fields.attendanceRequirements.fulltime.exercises.unit}
+								unitOptions={attendanceUnitOptions}
+								defaultUnit={AttendanceRequirementUnitEnum.PERCENT}
+								{disabled}
+								error={attendanceError('fulltime', 'exercises', 'value')}
+							></Form.ValueUnit>
+						</div>
+						<div class="flex flex-col gap-4 rounded-md border p-3">
+							<h4 class="font-medium">{m.study_form_enum({ value: StudyFormEnum.COMBINED })}</h4>
+							<Form.ValueUnit
+								title={m.attendance_lectures()}
+								name="attendance_combined_lectures"
+								id="attendance_combined_lectures"
+								bind:value={form.fields.attendanceRequirements.combined.lectures.value}
+								bind:unit={form.fields.attendanceRequirements.combined.lectures.unit}
+								unitOptions={attendanceUnitOptions}
+								defaultUnit={AttendanceRequirementUnitEnum.PERCENT}
+								{disabled}
+								error={attendanceError('combined', 'lectures', 'value')}
+							></Form.ValueUnit>
+							<Form.ValueUnit
+								title={m.attendance_exercises()}
+								name="attendance_combined_exercises"
+								id="attendance_combined_exercises"
+								bind:value={form.fields.attendanceRequirements.combined.exercises.value}
+								bind:unit={form.fields.attendanceRequirements.combined.exercises.unit}
+								unitOptions={attendanceUnitOptions}
+								defaultUnit={AttendanceRequirementUnitEnum.PERCENT}
+								{disabled}
+								error={attendanceError('combined', 'exercises', 'value')}
+							></Form.ValueUnit>
 						</div>
 					</div>
 				</div>
