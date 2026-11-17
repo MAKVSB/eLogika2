@@ -44,13 +44,6 @@ type CourseItemRepositoryI interface {
 		rootFilters *(func(*gorm.DB) *gorm.DB),
 		childFilters *(func(*gorm.DB) *gorm.DB),
 	) (*models.CourseItem, *common.ErrorResponse)
-	LoadParentTree(
-		dbRef *gorm.DB,
-		courseID uint,
-		rootCourseItemID uint,
-		rootFilters *(func(*gorm.DB) *gorm.DB),
-		childFilters *(func(*gorm.DB) *gorm.DB),
-	) (*models.CourseItem, *common.ErrorResponse)
 	LoadTreeCourse(
 		dbRef *gorm.DB,
 		courseId uint,
@@ -241,54 +234,6 @@ func (r *courseItemRepository) LoadTree(
 
 	for i := range initializers.GlobalAppConfig.MAX_COURSEITEM_TREE_DEPTH {
 		path := strings.Repeat("Children.", i+1)
-
-		query = query.Preload(path[:len(path)-1], func(db *gorm.DB) *gorm.DB {
-			if childFilters != nil {
-				db = (*childFilters)(db)
-			}
-			return db.
-				Joins("ActivityDetail").
-				Joins("GroupDetail").
-				Joins("TestDetail")
-		})
-	}
-
-	var courseItem *models.CourseItem
-	if err := query.
-		First(&courseItem, rootCourseItemID).Error; err != nil {
-		return nil, &common.ErrorResponse{
-			Code:    404,
-			Message: "Failed to fetch courseItem",
-			Details: err.Error(),
-		}
-	}
-
-	return courseItem, nil
-}
-
-func (r *courseItemRepository) LoadParentTree(
-	dbRef *gorm.DB,
-	courseID uint,
-	rootCourseItemID uint,
-	rootFilters *(func(*gorm.DB) *gorm.DB),
-	childFilters *(func(*gorm.DB) *gorm.DB),
-) (*models.CourseItem, *common.ErrorResponse) {
-	query := dbRef.
-		Where("course_id = ?", courseID).
-		Joins("ActivityDetail").
-		Joins("GroupDetail").
-		Joins("TestDetail")
-
-	if rootFilters != nil {
-		query = (*rootFilters)(query)
-	}
-
-	if childFilters != nil {
-		query = (*childFilters)(query)
-	}
-
-	for i := range initializers.GlobalAppConfig.MAX_COURSEITEM_TREE_DEPTH {
-		path := strings.Repeat("Parent.", i+1)
 
 		query = query.Preload(path[:len(path)-1], func(db *gorm.DB) *gorm.DB {
 			if childFilters != nil {

@@ -34,33 +34,6 @@ func (r *courseItemService) LoadTree(
 	return r.courseItemRepo.LoadTree(dbRef, courseId, rootCourseItemID, rootFilters, &newChildFilters)
 }
 
-func (r *courseItemService) LoadParentTree(
-	dbRef *gorm.DB,
-	courseId uint,
-	rootCourseItemID uint,
-	userId uint,
-	userRole enums.CourseUserRoleEnum,
-	rootFilters *(func(*gorm.DB) *gorm.DB),
-	childFilters *(func(*gorm.DB) *gorm.DB),
-) (*models.CourseItem, *common.ErrorResponse) {
-	// roleBasedModfifier, err := r.RoleBasedFilter(dbRef, courseId, userRole, userId)
-	// if err != nil {
-	// 	return nil, err
-	// }
-
-	newChildFilters := func(db *gorm.DB) *gorm.DB {
-		// if roleBasedModfifier != nil {
-		// 	db = (*roleBasedModfifier)(db)
-		// }
-		if childFilters != nil {
-			db = (*childFilters)(db)
-		}
-		return db
-	}
-
-	return r.courseItemRepo.LoadTree(dbRef, courseId, rootCourseItemID, rootFilters, &newChildFilters)
-}
-
 func (r *courseItemService) LoadTreeCourse(
 	dbRef *gorm.DB,
 	courseId uint,

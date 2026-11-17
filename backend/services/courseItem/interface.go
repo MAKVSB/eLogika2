@@ -39,15 +39,6 @@ type CourseItemServiceI interface {
 		rootFilters *(func(*gorm.DB) *gorm.DB),
 		childFilters *(func(*gorm.DB) *gorm.DB),
 	) (*models.CourseItem, *common.ErrorResponse)
-	LoadParentTree(
-		dbRef *gorm.DB,
-		courseId uint,
-		rootCourseItemID uint,
-		userId uint,
-		userRole enums.CourseUserRoleEnum,
-		rootFilters *(func(*gorm.DB) *gorm.DB),
-		childFilters *(func(*gorm.DB) *gorm.DB),
-	) (*models.CourseItem, *common.ErrorResponse)
 	LoadTreeCourse(
 		dbRef *gorm.DB,
 		courseId uint,
