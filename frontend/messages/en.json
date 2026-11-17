@@ -565,6 +565,7 @@
 	"attendance_requirements_title": "Required attendance",
 	"attendance_required_percent": "Required (%)",
 	"attendance_required_count": "Required (count)",
+	"attendance_required": "Required",
 	"courseitem_allownegative": "Allow negative",
 	"courseitem_maxattempts": "Maximum attempts",
 	"courseitem_max_points": "Maximum points",

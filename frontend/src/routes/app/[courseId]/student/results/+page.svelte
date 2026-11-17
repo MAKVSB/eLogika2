@@ -8,12 +8,31 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { resolve } from '$app/paths';
 	import { formatDateTime } from '$lib/utils';
+	import { AttendanceRequirementUnitEnum, type AttendanceRequirement } from '$lib/api_types';
 
 	let { data, params } = $props();
 
 	function attendancePercent(attended: number, total: number): number {
 		if (total <= 0) return 0;
 		return Math.round((attended / total) * 100);
+	}
+
+	// null = no requirement was set for this course/study form, so there is nothing to compare against.
+	function attendanceMeetsRequirement(
+		attended: number,
+		total: number,
+		required: AttendanceRequirement,
+	): boolean | null {
+		if (required.value <= 0) return null;
+		if (required.unit === AttendanceRequirementUnitEnum.COUNT) {
+			return attended >= required.value;
+		}
+		return attendancePercent(attended, total) >= required.value;
+	}
+
+	function attendanceRequiredLabel(required: AttendanceRequirement): string {
+		if (required.value <= 0) return '-';
+		return `${required.value} ${m.attendance_requirement_unit_enum({ value: required.unit })}`;
 	}
 </script>
 
@@ -35,6 +54,27 @@
 		<Table.Head>{m.attendance_attended()}</Table.Head>
 		<Table.Head>{m.attendance_total()}</Table.Head>
 		<Table.Head>{m.attendance_percentage()}</Table.Head>
+		<Table.Head>{m.attendance_required()}</Table.Head>
+	</Table.Row>
+{/snippet}
+
+{#snippet AttendanceRow(
+	label: string,
+	attended: number,
+	total: number,
+	required: AttendanceRequirement,
+)}
+	{@const meetsRequirement = attendanceMeetsRequirement(attended, total, required)}
+	<Table.Row>
+		<Table.Cell>{label}</Table.Cell>
+		<Table.Cell>{attended}</Table.Cell>
+		<Table.Cell>{total}</Table.Cell>
+		<Table.Cell
+			class={meetsRequirement === null ? '' : meetsRequirement ? 'text-green-500' : 'text-red-500'}
+		>
+			{attendancePercent(attended, total)}%
+		</Table.Cell>
+		<Table.Cell>{attendanceRequiredLabel(required)}</Table.Cell>
 	</Table.Row>
 {/snippet}
 
@@ -108,28 +148,18 @@
 						{@render TableHeaderAttendance()}
 					</Table.Header>
 					<Table.Body>
-						<Table.Row>
-							<Table.Cell>{m.attendance_lectures()}</Table.Cell>
-							<Table.Cell>{staticResourceData.attendance.attendedLectures}</Table.Cell>
-							<Table.Cell>{staticResourceData.attendance.totalLectures}</Table.Cell>
-							<Table.Cell
-								>{attendancePercent(
-									staticResourceData.attendance.attendedLectures,
-									staticResourceData.attendance.totalLectures,
-								)}%</Table.Cell
-							>
-						</Table.Row>
-						<Table.Row>
-							<Table.Cell>{m.attendance_exercises()}</Table.Cell>
-							<Table.Cell>{staticResourceData.attendance.attendedExercises}</Table.Cell>
-							<Table.Cell>{staticResourceData.attendance.totalExercises}</Table.Cell>
-							<Table.Cell
-								>{attendancePercent(
-									staticResourceData.attendance.attendedExercises,
-									staticResourceData.attendance.totalExercises,
-								)}%</Table.Cell
-							>
-						</Table.Row>
+						{@render AttendanceRow(
+							m.attendance_lectures(),
+							staticResourceData.attendance.attendedLectures,
+							staticResourceData.attendance.totalLectures,
+							staticResourceData.attendance.requiredLectures,
+						)}
+						{@render AttendanceRow(
+							m.attendance_exercises(),
+							staticResourceData.attendance.attendedExercises,
+							staticResourceData.attendance.totalExercises,
+							staticResourceData.attendance.requiredExercises,
+						)}
 					</Table.Body>
 				</Table.Root>
 			</div>

@@ -551,6 +551,7 @@
 	"attendance_requirements_title": "Povinná docházka",
 	"attendance_required_percent": "Požadováno (%)",
 	"attendance_required_count": "Požadováno (počet)",
+	"attendance_required": "Požadováno",
 	"courseitem_result_name": "Aktivita / Test",
 	"points_max": "Maximum",
 	"points_min": "Minimum",
