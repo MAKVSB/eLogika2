@@ -36,27 +36,27 @@ var attendanceHTTPClient = &http.Client{
 
 // GetAttendance loads a student's attendance for a subject version in a given semester from
 // the elogika evidence service, and caps the reported totals at the number of weeks elapsed
-// since the semester started (see elapsedWeeksFor).
-func (api *InbusClient) GetAttendance(login string, subjectVersionId uint, semesterId uint, semesterDate string) (*StudentAttendance, *common.ErrorResponse) {
+// since that subject actually started teaching (see elapsedWeeksFor).
+func (api *InbusClient) GetAttendance(login string, subjectVersionId uint, semesterId uint) (*StudentAttendance, *common.ErrorResponse) {
 	attendance, err := api.fetchAttendance(login, subjectVersionId, semesterId)
 	if err != nil {
 		return nil, err
 	}
 
-	capAttendanceTotals(attendance, api.elapsedWeeksFor(semesterDate))
+	capAttendanceTotals(attendance, api.elapsedWeeksFor(subjectVersionId, semesterId))
 
 	return attendance, nil
 }
 
 // GetAttendanceBatch loads attendance for several students in the same subject version and
-// semester, e.g. for a tutor viewing a whole class. The elapsed-weeks lookup (one extra Inbus
-// call) happens once up front and is reused for every student, instead of once per student as
-// a naive loop over GetAttendance would do.
+// semester, e.g. for a tutor viewing a whole class. The elapsed-weeks lookup is resolved once
+// up front and reused for every student, instead of once per student as a naive loop over
+// GetAttendance would do.
 //
 // A student whose evidence lookup fails is left out of the returned map rather than failing
 // the whole batch, so one missing/unknown login doesn't block everyone else's data.
-func (api *InbusClient) GetAttendanceBatch(logins []string, subjectVersionId uint, semesterId uint, semesterDate string) (map[string]*StudentAttendance, *common.ErrorResponse) {
-	elapsedWeeks := api.elapsedWeeksFor(semesterDate)
+func (api *InbusClient) GetAttendanceBatch(logins []string, subjectVersionId uint, semesterId uint) (map[string]*StudentAttendance, *common.ErrorResponse) {
+	elapsedWeeks := api.elapsedWeeksFor(subjectVersionId, semesterId)
 
 	result := make(map[string]*StudentAttendance, len(logins))
 	for _, login := range logins {
@@ -72,33 +72,44 @@ func (api *InbusClient) GetAttendanceBatch(logins []string, subjectVersionId uin
 	return result, nil
 }
 
-// elapsedWeeksFor resolves how many weeks have elapsed in the semester identified by
-// semesterDate (the same date string used to resolve a semesterId via GetSemesterFromDate).
-// It returns nil if semesterDate is empty or the semester/date could not be resolved, in
-// which case callers should leave totals uncapped.
-//
-// The evidence service always reports the full-semester total, which makes the
-// attended/total ratio look artificially low before the semester ends. The elapsed count
-// lets callers only ever lower that total, never raise it above what the evidence service
-// itself returned, so a semester that's long over still reports its real (full) total. This
-// is an approximation (it assumes one weekly occurrence and does not know about
-// cancelled/moved sessions) until the evidence service can report the elapsed count itself.
-func (api *InbusClient) elapsedWeeksFor(semesterDate string) *uint {
-	if semesterDate == "" {
-		return nil
-	}
-
-	semester, err := api.GetSemesterFromDate(semesterDate)
-	if err != nil {
-		return nil
-	}
-
-	weeks, ok := semester.ElapsedWeeks()
+func (api *InbusClient) elapsedWeeksFor(subjectVersionId uint, semesterId uint) *uint {
+	earliest, ok := api.firstTeachingDate(subjectVersionId, semesterId)
 	if !ok {
 		return nil
 	}
 
+	days := time.Since(earliest).Hours() / 24
+	if days < 0 {
+		return nil
+	}
+
+	weeks := uint(days/7) + 1
 	return &weeks
+}
+
+func (api *InbusClient) firstTeachingDate(subjectVersionId uint, semesterId uint) (time.Time, bool) {
+	return api.scheduleStartCache.Get(subjectVersionId, semesterId)
+}
+
+// loadFirstTeachingDate is the (uncached) Inbus schedule fetch behind firstTeachingDate.
+func (api *InbusClient) loadFirstTeachingDate(subjectVersionId uint, semesterId uint) (time.Time, bool) {
+	activities, errResp := api.GetConcreteActivities(subjectVersionId, &semesterId)
+	if errResp != nil || activities == nil {
+		return time.Time{}, false
+	}
+
+	var earliest time.Time
+	found := false
+	for _, activity := range *activities {
+		for _, date := range activity.Dates() {
+			if !found || date.Before(earliest) {
+				earliest = date
+				found = true
+			}
+		}
+	}
+
+	return earliest, found
 }
 
 // capAttendanceTotals lowers attendance's totals to elapsedWeeks when it is known and smaller,

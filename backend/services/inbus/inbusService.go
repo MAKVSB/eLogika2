@@ -20,6 +20,8 @@ type InbusClient struct {
 	BaseURL string
 	client  *http.Client
 	token   *TokenData
+
+	scheduleStartCache *scheduleStartCache
 }
 
 var (
@@ -36,6 +38,9 @@ func InitInbusClient() *InbusClient {
 		}
 
 		instance.updateToken()
+
+		instance.scheduleStartCache = newScheduleStartCache(instance.loadFirstTeachingDate)
+		instance.scheduleStartCache.Start()
 	})
 	return instance
 }

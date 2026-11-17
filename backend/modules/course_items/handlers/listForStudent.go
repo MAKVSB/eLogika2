@@ -132,7 +132,6 @@ func ListForStudent(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 				userData.Username,
 				*course.ImportOptions.SubjectVersionID,
 				*course.ImportOptions.SemesterID,
-				course.ImportOptions.Date,
 			); err == nil {
 				required := course.AttendanceRequirements.Fulltime
 				if courseUser.StudyForm != nil && *courseUser.StudyForm == enums.StudyFormCombined {

@@ -221,23 +221,6 @@ func (c *ConcreteActivity) Dates() []time.Time {
 	return dates
 }
 
-// ElapsedWeeks returns how many weeks of the semester have started as of now, counting the
-// week containing BeginDate as week 1. It returns false if BeginDate could not be parsed or
-// the semester has not started yet.
-func (s *InbusSemester) ElapsedWeeks() (uint, bool) {
-	begin, err := parseInbusDate(s.BeginDate)
-	if err != nil {
-		return 0, false
-	}
-
-	days := time.Since(begin).Hours() / 24
-	if days < 0 {
-		return 0, false
-	}
-
-	return uint(days/7) + 1, true
-}
-
 func parseInbusDate(value string) (time.Time, error) {
 	layouts := []string{time.RFC3339, "2006-01-02T15:04:05", "2006-01-02"}
 
