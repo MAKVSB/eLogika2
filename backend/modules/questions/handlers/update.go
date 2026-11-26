@@ -101,6 +101,16 @@ func QuestionUpdate(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 
 }
 
+func countActiveAnswers(answers []dtos.QuestionAnswerAdminDTO) uint {
+	count := uint(0)
+	for _, answer := range answers {
+		if !answer.Deleted {
+			count++
+		}
+	}
+	return count
+}
+
 func asNewVersion(app *app.App, userData authdtos.LoggedUserDTO, reqData *QuestionUpdateRequest, params *QuestionUpdateParams, userRole enums.CourseUserRoleEnum) (uint, *common.ErrorResponse) {
 	var newQuestionId uint
 	err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
@@ -130,7 +140,7 @@ func asNewVersion(app *app.App, userData authdtos.LoggedUserDTO, reqData *Questi
 			ManagedBy:          question.ManagedBy,
 			Active:             reqData.Active,
 			QuestionGroupID:    question.QuestionGroupID,
-			AnswerCount:        uint(len(reqData.Answers)),
+			AnswerCount:        countActiveAnswers(reqData.Answers),
 		}
 
 		if err := tx.Save(&newQuestion).Error; err != nil {
@@ -233,7 +243,7 @@ func updateExisting(app *app.App, userData authdtos.LoggedUserDTO, reqData *Ques
 		question.QuestionFormat = reqData.QuestionFormat
 		question.IncludeAnswerSpace = reqData.IncludeAnswerSpace
 		question.Active = reqData.Active
-		question.AnswerCount = uint(len(reqData.Answers))
+		question.AnswerCount = countActiveAnswers(reqData.Answers)
 		question.UpdatedByID = userData.ID
 
 		if err := tx.Save(&question).Error; err != nil {

@@ -18,7 +18,7 @@
 	import { toast } from 'svelte-sonner';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 	import { ClassUpdateRequestSchema } from '$lib/schemas';
-	import { enumToOptions } from '$lib/utils.js';
+	import { enumToOptions, APP_TIMEZONE } from '$lib/utils.js';
 	import { m } from '$lib/paraglide/messages.js';
 	import TutorView from './TutorView/TutorView.svelte';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
@@ -27,7 +27,7 @@
 	import CustomDatesField, {
 		type CustomDateRowData,
 	} from './CustomDatesField/CustomDatesField.svelte';
-	import { getLocalTimeZone, parseDate, today } from '@internationalized/date';
+	import { parseDate, today } from '@internationalized/date';
 	import { getLocale } from '$lib/paraglide/runtime';
 
 	const locale = getLocale();
@@ -82,7 +82,7 @@
 	}
 
 	function addCustomDate() {
-		customDateRows.push({ id: nextCustomDateId++, value: today(getLocalTimeZone()) });
+		customDateRows.push({ id: nextCustomDateId++, value: today(APP_TIMEZONE) });
 	}
 
 	function removeCustomDate(id: number) {

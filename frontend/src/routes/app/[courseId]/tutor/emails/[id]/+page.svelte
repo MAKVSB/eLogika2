@@ -15,13 +15,9 @@
 	import { toast } from 'svelte-sonner';
 	import DateField from '$lib/components/ui/date-field/date-field.svelte';
 	import { Label } from '$lib/components/ui/label';
-	import {
-		getLocalTimeZone,
-		now,
-		parseAbsoluteToLocal,
-		ZonedDateTime,
-	} from '@internationalized/date';
+	import { now, parseAbsolute, ZonedDateTime } from '@internationalized/date';
 	import { getLocale } from '$lib/paraglide/runtime';
+	import { APP_TIMEZONE } from '$lib/utils';
 	import Recipients from '$lib/components/email/Recipients.svelte';
 
 	let { data, params } = $props();
@@ -35,20 +31,20 @@
 		}
 	});
 
-	let helperFieldScheduledFor: ZonedDateTime = $state(now(getLocalTimeZone()).add({ minutes: 5 }));
+	let helperFieldScheduledFor: ZonedDateTime = $state(now(APP_TIMEZONE).add({ minutes: 5 }));
 
 	const defaultFormData: Omit<EmailMessageDTO, 'sender' | 'createdAt'> = {
 		id: 0,
 		subject: '',
 		body: '',
-		scheduledFor: now(getLocalTimeZone()).add({ minutes: 5 }).toAbsoluteString(),
+		scheduledFor: now(APP_TIMEZONE).add({ minutes: 5 }).toAbsoluteString(),
 		recipients: [],
 	};
 	let form = $state(Form.createForm(EmailInsertRequestSchema, defaultFormData));
 
 	function setResult(res: EmailGetByIdResponse | EmailInsertResponse | EmailUpdateResponse) {
 		form.fields = res.data;
-		helperFieldScheduledFor = parseAbsoluteToLocal(res.data.scheduledFor);
+		helperFieldScheduledFor = parseAbsolute(res.data.scheduledFor, APP_TIMEZONE);
 		goto(String(res.data.id), {
 			replaceState: true,
 		});

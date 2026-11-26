@@ -12,9 +12,9 @@
 	import { page } from '$app/state';
 	import { Label } from '$lib/components/ui/label';
 	import DateRangeField from '$lib/components/ui/date-range-field/date-range-field.svelte';
-	import { displayUserName, enumToOptions } from '$lib/utils';
+	import { displayUserName, enumToOptions, APP_TIMEZONE } from '$lib/utils';
 	import { m } from '$lib/paraglide/messages';
-	import { parseAbsoluteToLocal } from '@internationalized/date';
+	import { parseAbsolute } from '@internationalized/date';
 	import { courseStore } from '$lib/stores';
 	import { invalidateAll } from '$app/navigation';
 	import QuestionDetail from './QuestionDetail.svelte';
@@ -79,10 +79,12 @@
 	let showCorrect = $state(false);
 
 	let timeRange = $derived({
-		start: instanceData.startedAt ? parseAbsoluteToLocal(instanceData.startedAt) : undefined,
+		start: instanceData.startedAt
+			? parseAbsolute(instanceData.startedAt, APP_TIMEZONE)
+			: undefined,
 		end:
 			instanceData.endedAt || instanceData.endsAt
-				? parseAbsoluteToLocal(instanceData.endedAt ?? instanceData.endsAt)
+				? parseAbsolute(instanceData.endedAt ?? instanceData.endsAt, APP_TIMEZONE)
 				: undefined,
 	});
 </script>

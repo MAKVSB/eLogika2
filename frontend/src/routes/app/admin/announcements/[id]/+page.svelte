@@ -17,10 +17,11 @@
 	import { AnnouncementInsertRequestSchema } from '$lib/schemas';
 	import { ColorOptions } from '$lib/components/ui/announcements/index.js';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import { parseAbsoluteToLocal, type ZonedDateTime } from '@internationalized/date';
+	import { parseAbsolute, type ZonedDateTime } from '@internationalized/date';
 	import DateRangeField from '$lib/components/ui/date-range-field/date-range-field.svelte';
 	import { Label } from '$lib/components/ui/label';
 	import type { DateRange } from 'bits-ui';
+	import { APP_TIMEZONE } from '$lib/utils';
 
 	let { data, params } = $props();
 
@@ -51,8 +52,8 @@
 	function setTimeRangeFromData(timeFrom?: StringDate | null, timeTo?: StringDate | null) {
 		noTimeLimit = !timeFrom && !timeTo;
 		timeRange = {
-			start: timeFrom ? parseAbsoluteToLocal(String(timeFrom)) : undefined,
-			end: timeTo ? parseAbsoluteToLocal(String(timeTo)) : undefined,
+			start: timeFrom ? parseAbsolute(String(timeFrom), APP_TIMEZONE) : undefined,
+			end: timeTo ? parseAbsolute(String(timeTo), APP_TIMEZONE) : undefined,
 		};
 	}
 

@@ -12,12 +12,8 @@
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
-	import {
-		getLocalTimeZone,
-		ZonedDateTime,
-		now,
-		parseAbsoluteToLocal,
-	} from '@internationalized/date';
+	import { ZonedDateTime, now, parseAbsolute } from '@internationalized/date';
+	import { APP_TIMEZONE } from '$lib/utils';
 	import type {
 		TermDTO,
 		TermsGetByIdResponse,
@@ -54,16 +50,16 @@
 		signOut: ZonedDateTimeRange;
 	} = $state({
 		active: {
-			start: now(getLocalTimeZone()),
-			end: now(getLocalTimeZone()).add({ days: 7 }),
+			start: now(APP_TIMEZONE),
+			end: now(APP_TIMEZONE).add({ days: 7 }),
 		},
 		signIn: {
-			start: now(getLocalTimeZone()),
-			end: now(getLocalTimeZone()).add({ days: 7 }),
+			start: now(APP_TIMEZONE),
+			end: now(APP_TIMEZONE).add({ days: 7 }),
 		},
 		signOut: {
-			start: now(getLocalTimeZone()),
-			end: now(getLocalTimeZone()).add({ days: 7 }),
+			start: now(APP_TIMEZONE),
+			end: now(APP_TIMEZONE).add({ days: 7 }),
 		},
 	});
 
@@ -150,18 +146,18 @@
 		form.fields = res.data;
 
 		helperFields.active = {
-			start: parseAbsoluteToLocal(res.data.activeFrom),
-			end: parseAbsoluteToLocal(res.data.activeTo),
+			start: parseAbsolute(res.data.activeFrom, APP_TIMEZONE),
+			end: parseAbsolute(res.data.activeTo, APP_TIMEZONE),
 		};
 
 		helperFields.signIn = {
-			start: parseAbsoluteToLocal(res.data.signInFrom),
-			end: parseAbsoluteToLocal(res.data.signInTo),
+			start: parseAbsolute(res.data.signInFrom, APP_TIMEZONE),
+			end: parseAbsolute(res.data.signInTo, APP_TIMEZONE),
 		};
 
 		helperFields.signOut = {
-			start: parseAbsoluteToLocal(res.data.signOutFrom),
-			end: parseAbsoluteToLocal(res.data.signOutTo),
+			start: parseAbsolute(res.data.signOutFrom, APP_TIMEZONE),
+			end: parseAbsolute(res.data.signOutTo, APP_TIMEZONE),
 		};
 	}
 

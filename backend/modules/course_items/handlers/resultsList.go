@@ -50,12 +50,6 @@ func ListResults(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, 
 		return err
 	}
 
-	var courseItemIDs []uint
-	courseItemIDs = append(courseItemIDs, courseItem.ID)
-	for _, courseItemChildren := range courseItem.Children {
-		courseItemIDs = append(courseItemIDs, courseItemChildren.ID)
-	}
-
 	studyFormFilter := func(db *gorm.DB) *gorm.DB {
 		return db.Where("course_users.study_form = ?", courseItem.StudyForm)
 	}
@@ -63,23 +57,6 @@ func ListResults(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, 
 	users, err := app.CourseSrv.GetTeachedStudents(initializers.DB, params.CourseID, userData.ID, userRole, &studyFormFilter)
 	if err != nil {
 		return err
-	}
-
-	var results []*models.CourseItemResult
-	if err := initializers.DB.
-		InnerJoins("Term").
-		Preload("CourseItem").
-		Preload("CourseItem.Parent").
-		Preload("TestInstance").
-		Preload("ActivityInstance").
-		Order("course_item_results.course_item_id, Term.active_from, course_item_results.created_at DESC").
-		Where("course_item_results.course_item_id in ?", courseItemIDs).
-		Find(&results).Error; err != nil {
-		return &common.ErrorResponse{
-			Code:    500,
-			Message: "Failed to fetch student results",
-			Details: err.Error(),
-		}
 	}
 
 	var courseItemIds []uint

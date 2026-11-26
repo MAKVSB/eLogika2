@@ -25,6 +25,7 @@ type AppConfig struct {
 	PLATFORM                  string
 	GIN_RELEASE_MODE          bool
 	DB_URL                    string
+	DB_DEBUG                  bool
 	ACCESS_SECRET             []byte
 	ACCESS_LENGTH             time.Duration
 	REFRESH_SECRET            []byte
@@ -74,6 +75,7 @@ func LoadEnvVariables(filePaths *string) {
 		PLATFORM:                  getEnvPlatform("PLATFORM"),
 		GIN_RELEASE_MODE:          getEnvBool("GIN_RELEASE_MODE", false),
 		DB_URL:                    getEnv("DB_URL", ""),
+		DB_DEBUG:                  getEnvBool("DB_DEBUG", false),
 		ACCESS_SECRET:             []byte(getEnv("ACCESS_SECRET", "")),
 		ACCESS_LENGTH:             parseAdvancedDuration("ACCESS_LENGTH", time.Minute*15),
 		REFRESH_SECRET:            []byte(getEnv("REFRESH_SECRET", "")),
@@ -106,8 +108,15 @@ func LoadEnvVariables(filePaths *string) {
 // and .Local() produce consistent, deterministic results no matter what
 // timezone the host OS/container happens to be configured with (dev machine,
 // CI, prod server may all differ otherwise).
+// appTimezone must stay fixed regardless of the ambient TZ env var the host
+// OS/container may already export (common on deploy platforms/CI), otherwise
+// time.Local silently diverges from the frontend's hardcoded APP_TIMEZONE
+// ('Europe/Prague' in frontend/src/lib/utils.ts), causing printed times to
+// disagree with what the app displays.
+const appTimezone = "Europe/Prague"
+
 func loadServerTimezone() {
-	tzName := getEnv("TZ", "Europe/Prague")
+	tzName := appTimezone
 	loc, err := time.LoadLocation(tzName)
 	if err != nil {
 		log.Printf("Warning: could not load timezone %q, falling back to UTC: %v", tzName, err)

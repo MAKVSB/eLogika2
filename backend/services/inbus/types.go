@@ -226,7 +226,10 @@ func parseInbusDate(value string) (time.Time, error) {
 
 	var lastErr error
 	for _, layout := range layouts {
-		date, err := time.Parse(layout, value)
+		// Inbus sends these naive (no offset) layouts as wall-clock time in the
+		// school's own timezone, so they must be parsed in time.Local, not UTC -
+		// time.Parse would otherwise silently mislabel them as UTC.
+		date, err := time.ParseInLocation(layout, value, time.Local)
 		if err == nil {
 			return date, nil
 		}

@@ -160,6 +160,10 @@ func (r *questionService) SyncAnswers(
 ) *common.ErrorResponse {
 	answerIds := make([]uint, 0)
 	for _, answer := range answers {
+		if answer.Deleted {
+			continue
+		}
+
 		if newQuestionVersion {
 			answer.ID = 0
 		}
@@ -240,7 +244,7 @@ func (r *questionService) SyncAnswers(
 		}
 
 		for _, item := range itemsToDelete {
-			questionUsed, err := r.questionRepo.IsAnswerUsedByTest(dbRef, item.ID)
+			questionUsed, err := r.questionRepo.IsAnswerUsedByTest(dbRef, item.AnswerID)
 			if err != nil {
 				return err
 			}

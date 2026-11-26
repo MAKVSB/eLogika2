@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	_ "time/tzdata"
 
 	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/docs"
@@ -48,7 +49,7 @@ import (
 
 func init() {
 	initializers.LoadEnvVariables(nil)
-	initializers.ConnectToDB(false)
+	initializers.ConnectToDB(initializers.GlobalAppConfig.DB_DEBUG)
 	if initializers.GlobalAppConfig.ACCESS_TOKEN_REVOKE_SYNC {
 		helpers.StartRevokedTokenSync(initializers.DB, 10*time.Minute)
 	}

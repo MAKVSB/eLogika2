@@ -53,7 +53,7 @@
 				})
 				.catch(() => {});
 		} else {
-			form.fields = defaultFormData;
+			courseItemsForm.fields = defaultCourseItemsFormData;
 		}
 	});
 
@@ -84,13 +84,13 @@
 
 			options = [
 				{
-					value: '',
+					value: 'group-fulltime',
 					display: m.study_form_enum({ value: StudyFormEnum.FULLTIME }),
 					enabled: false,
 					childs: recursiveMap(fulltime, m.study_form_enum({ value: StudyFormEnum.FULLTIME })),
 				},
 				{
-					value: '',
+					value: 'group-combined',
 					display: m.study_form_enum({ value: StudyFormEnum.COMBINED }),
 					enabled: false,
 					childs: recursiveMap(combined, m.study_form_enum({ value: StudyFormEnum.COMBINED })),
