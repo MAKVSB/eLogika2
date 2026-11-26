@@ -473,6 +473,72 @@ var migrations = []MigrationFn{
 			return nil
 		},
 	},
+	{
+		// One question in the test on this course item was invalid (teacher's mistake).
+		// Voids that question for every test instance on the course item (clears its
+		// selected checkboxes, so nobody is scored on it, whether they'd originally
+		// gotten it right or wrong), adds back the bonus points it was worth, then
+		// re-evaluates each instance through the normal scoring path.
+		Name: "20261126_fix_invalid_question_courseitem_38",
+		Run: func(tx *gorm.DB) error {
+			const courseItemID = 38
+			const invalidQuestionID = 249 // id in the "questions" table, not test_questions.id
+			const bonusPoints = 1.67
+			const bonusReason = "chybná otázka"
+
+			var testInstanceIDs []uint
+			if err := tx.
+				Model(&models.TestInstance{}).
+				Where("course_item_id = ?", courseItemID).
+				Pluck("id", &testInstanceIDs).Error; err != nil {
+				return errors.New("migration failed: failed to load test instances")
+			}
+
+			testService := services_test.NewTestService(repositories.NewTestRepository(), services_course_item.NewCourseItemService(repositories.NewCourseItemRepository()))
+
+			for _, testInstanceID := range testInstanceIDs {
+				// Remove every selected answer for the invalid question in this instance
+				if err := tx.
+					Model(&models.TestInstanceQuestionAnswer{}).
+					Where("test_instance_question_id IN (?)", tx.
+						Model(&models.TestInstanceQuestion{}).
+						Select("test_instance_questions.id").
+						Joins("JOIN test_questions ON test_questions.id = test_instance_questions.test_question_id").
+						Where("test_instance_questions.test_instance_id = ? AND test_questions.question_id = ?", testInstanceID, invalidQuestionID),
+					).
+					Update("selected", false).Error; err != nil {
+					return err
+				}
+
+				// Add the bonus points and reason
+				var result models.CourseItemResult
+				if err := tx.
+					Where("test_instance_id = ?", testInstanceID).
+					First(&result).Error; err != nil {
+					return err
+				}
+
+				result.BonusPoints += bonusPoints
+				if result.BonusPointsReason == "" {
+					result.BonusPointsReason = bonusReason
+				} else {
+					result.BonusPointsReason = result.BonusPointsReason + "; " + bonusReason
+				}
+
+				if err := tx.Save(&result).Error; err != nil {
+					return err
+				}
+
+				// Re-evaluate through the normal scoring path, so Points/PointsTotal/Final
+				// reflect the cleared question and the new bonus consistently.
+				if _, _, err := testService.EvaluateInstance(tx, testInstanceID, nil, true); err != nil {
+					return errors.New("migration failed: evaluation error")
+				}
+			}
+
+			return nil
+		},
+	},
 }
 
 func RunMigrations(db *gorm.DB) error {

@@ -70,17 +70,17 @@ func (asp AnswerSheetPrinter) GenerateAnswerSheets(testData *models.Test, testIn
 			// Title strings
 			pdf.SetXY(70, 50)
 
-			headingLines := make([]string, 0)
-			if len(testData.Course.Name) > maxHeadingLineChars-9 {
-				headingLines = append(headingLines, "Předmět: "+testData.Course.Name[:maxHeadingLineChars-9-3]+"...")
-			} else {
-				headingLines = append(headingLines, "Předmět: "+testData.Course.Name)
+			testLine := buildHeadingLine("Test: ", testData.CourseItem.Name)
+			if testData.Group != "" {
+				testLine += " (" + testData.Group + ")"
 			}
 
-			headingLines = append(headingLines, "Datum: "+testData.Term.ActiveFrom.Local().Format("02.01.2006"))
-			headingLines = append(headingLines, "Čas: "+testData.Term.ActiveFrom.Local().Format("15:04")+" - "+testData.Term.ActiveTo.Local().Format("15:04"))
-			headingLines = append(headingLines, "Test: "+testData.CourseItem.Name)
-			headingLines = append(headingLines, "Varianta: "+testData.Group)
+			headingLines := make([]string, 0)
+			headingLines = append(headingLines, buildHeadingLine("Předmět: ", testData.Course.Name))
+			headingLines = append(headingLines, testLine)
+			headingLines = append(headingLines, buildHeadingLine("Termín: ", testData.Term.Name))
+			headingLines = append(headingLines, "Datum: "+testData.Term.ActiveFrom.Local().Format("02.01.2006")+", "+testData.Term.ActiveFrom.Local().Format("15:04")+" - "+testData.Term.ActiveTo.Local().Format("15:04"))
+			headingLines = append(headingLines, buildHeadingLine("Místnost: ", testData.Term.Classroom))
 
 			pdf.MultiCell(220, 14, strings.Join(headingLines, "\n"), "", "L", false)
 
@@ -113,6 +113,15 @@ func (asp AnswerSheetPrinter) GenerateAnswerSheets(testData *models.Test, testIn
 	}
 
 	return outputPath, pdf.PageCount()
+}
+
+func buildHeadingLine(label string, value string) string {
+	maxValueChars := maxHeadingLineChars - len([]rune(label))
+	valueRunes := []rune(value)
+	if len(valueRunes) > maxValueChars {
+		return label + string(valueRunes[:maxValueChars-3]) + "..."
+	}
+	return label + value
 }
 
 func SplitToSheets(testData *models.Test) []*SheetData {

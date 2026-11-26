@@ -87,7 +87,9 @@ func (r *questionRepository) GetQuestionByID(
 			InnerJoins("CreatedBy").
 			Preload("CheckedBy").
 			Preload("CheckedBy.User").
-			Preload("Answers").
+			Preload("Answers", func(db *gorm.DB) *gorm.DB {
+				return db.Where("question_answers.deleted_at IS NULL")
+			}).
 			Preload("Answers.Answer").
 			Preload("Answers.Answer.ContentFiles")
 	}
