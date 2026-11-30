@@ -307,3 +307,134 @@ func Test_findNearestTerm(t *testing.T) {
 		})
 	}
 }
+
+func Test_pickTermResult(t *testing.T) {
+	// Setup constant values for testing
+	itemID := uint(10)
+	studentId := uint(1)
+
+	now := time.Date(2026, 1, 31, 12, 0, 0, 0, time.UTC)
+	dayAgo := now.AddDate(0, 0, -1)
+
+	// Test item with two terms, the later one being the weaker attempt
+	testItem := func(strategy enums.EvaluateByAttemptEnum, withResults bool) *models.CourseItem {
+		firstTerm := &models.Term{ID: 1, CourseItemID: itemID, ActiveFrom: dayAgo}
+		secondTerm := &models.Term{ID: 2, CourseItemID: itemID, ActiveFrom: now}
+		if withResults {
+			firstTerm.Results = []*models.CourseItemResult{
+				{CourseItemID: itemID, StudentID: studentId, Points: 20},
+			}
+			secondTerm.Results = []*models.CourseItemResult{
+				{CourseItemID: itemID, StudentID: studentId, Points: 5},
+			}
+		}
+
+		return &models.CourseItem{
+			ID:                itemID,
+			Type:              enums.CourseItemTypeTest,
+			EvaluateByAttempt: strategy,
+			IncludeInResults:  true,
+			PointsMax:         100,
+			Terms:             []*models.Term{firstTerm, secondTerm},
+		}
+	}
+
+	tests := []struct {
+		name       string
+		courseItem *models.CourseItem
+		wantPoints float64
+	}{
+		{
+			name:       "Pick the better attempt when evaluating by best",
+			courseItem: testItem(enums.EvaluateByAttemptBest, true),
+			wantPoints: 20,
+		},
+		{
+			name:       "Pick the latest attempt when evaluating by last",
+			courseItem: testItem(enums.EvaluateByAttemptLast, true),
+			wantPoints: 5,
+		},
+		{
+			name:       "Return an unattempted result when the student has no results",
+			courseItem: testItem(enums.EvaluateByAttemptBest, false),
+			wantPoints: 0,
+		},
+		{
+			name:       "Return an unattempted result when the student has no results in the last term",
+			courseItem: testItem(enums.EvaluateByAttemptLast, false),
+			wantPoints: 0,
+		},
+		{
+			name:       "Return an unattempted result for an unknown evaluation strategy",
+			courseItem: testItem("", true),
+			wantPoints: 0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := pickTermResult(tt.courseItem, studentId)
+
+			// A missing node would panic in BuildResultTree, so it must never be nil
+			if got == nil {
+				t.Fatalf("pickTermResult() = nil, want a result with %v points", tt.wantPoints)
+			}
+			assert.Equal(t, got.Points, tt.wantPoints)
+		})
+	}
+}
+
+func Test_BuildResultTree(t *testing.T) {
+	// Setup constant values for testing
+	studentId := uint(1)
+	now := time.Date(2026, 1, 31, 12, 0, 0, 0, time.UTC)
+
+	// Test item nested two groups deep, mirroring a course -> group -> test tree
+	leaf := func(id uint, strategy enums.EvaluateByAttemptEnum, points float64, withResults bool) *models.CourseItem {
+		term := &models.Term{ID: id * 10, CourseItemID: id, ActiveFrom: now}
+		if withResults {
+			term.Results = []*models.CourseItemResult{
+				{CourseItemID: id, StudentID: studentId, Points: points},
+			}
+		}
+
+		return &models.CourseItem{
+			ID:                id,
+			Type:              enums.CourseItemTypeTest,
+			EvaluateByAttempt: strategy,
+			IncludeInResults:  true,
+			PointsMax:         100,
+			Terms:             []*models.Term{term},
+		}
+	}
+
+	group := func(id uint, children ...*models.CourseItem) *models.CourseItem {
+		return &models.CourseItem{
+			ID:               id,
+			Type:             enums.CourseItemTypeGroup,
+			GroupDetail:      &models.CourseItemGroup{},
+			IncludeInResults: true,
+			PointsMax:        100,
+			Children:         children,
+		}
+	}
+
+	t.Run("should sum nested items evaluated by best", func(t *testing.T) {
+		root := group(100, group(101, leaf(1, enums.EvaluateByAttemptBest, 20, true)))
+
+		got := BuildResultTree(root, studentId)
+
+		assert.Equal(t, got.Points, float64(20))
+	})
+
+	t.Run("should count an item without results as zero points", func(t *testing.T) {
+		root := group(100, group(101,
+			leaf(1, enums.EvaluateByAttemptLast, 20, true),
+			leaf(2, enums.EvaluateByAttemptLast, 0, false),
+		))
+
+		got := BuildResultTree(root, studentId)
+
+		assert.Equal(t, got.Points, float64(20))
+	})
+}

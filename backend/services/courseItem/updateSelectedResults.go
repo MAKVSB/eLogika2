@@ -184,6 +184,9 @@ func BuildResultTree(courseItem *models.CourseItem, studentId uint) *CourseItemR
 		// If type == "group", children are not empty
 		for _, childCourseItem := range courseItem.Children {
 			childResult := BuildResultTree(childCourseItem, studentId)
+			if childResult == nil {
+				continue
+			}
 			// If not inner object requirements met, its parent reqiurements are also not met
 			if !childResult.RequirementsMet {
 				itemResult.RequirementsMet = false
@@ -230,6 +233,9 @@ func pickTermResult(courseItem *models.CourseItem, studentId uint) *CourseItemRe
 
 		for _, term := range courseItem.Terms {
 			termResults := makeCourseItemResults(term.Results, courseItem, studentId)
+			if termResults == nil {
+				continue
+			}
 
 			if bestTerm == nil {
 				bestTerm = termResults
@@ -249,6 +255,10 @@ func pickTermResult(courseItem *models.CourseItem, studentId uint) *CourseItemRe
 				}
 			}
 		}
+
+		if bestTerm != nil {
+			return bestTerm
+		}
 	case enums.EvaluateByAttemptLast:
 		var lastTerm *models.Term
 		for _, term := range courseItem.Terms {
@@ -257,13 +267,16 @@ func pickTermResult(courseItem *models.CourseItem, studentId uint) *CourseItemRe
 			}
 		}
 
-		return makeCourseItemResults(lastTerm.Results, courseItem, studentId)
+		if lastTerm != nil {
+			return makeCourseItemResults(lastTerm.Results, courseItem, studentId)
+		}
 	}
-	return nil
+
+	return makeCourseItemResults(nil, courseItem, studentId)
 }
 
 func makeCourseItemResults(termResults []*models.CourseItemResult, courseItem *models.CourseItem, studentId uint) *CourseItemResult {
-	if courseItem == nil || termResults == nil {
+	if courseItem == nil {
 		return nil
 	}
 
@@ -280,6 +293,9 @@ func makeCourseItemResults(termResults []*models.CourseItemResult, courseItem *m
 		// If type == "group", children are not empty
 		for _, childCourseItem := range courseItem.Children {
 			innerTempTermResult := makeCourseItemResults(termResults, childCourseItem, studentId)
+			if innerTempTermResult == nil {
+				continue
+			}
 			// If not inner object requirements met, its parent reqiurements are also not met
 			if !innerTempTermResult.RequirementsMet {
 				tempTermResult.RequirementsMet = false
