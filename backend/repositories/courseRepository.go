@@ -120,7 +120,7 @@ func (r *courseRepository) GetUserCoursesByUserID(
 		query := dbRef
 
 		if includeAnnouncements {
-			query.Preload("Announcements", func(db *gorm.DB) *gorm.DB {
+			query = query.Preload("Announcements", func(db *gorm.DB) *gorm.DB {
 				return db.
 					Where("active = ?", true).
 					Where("time_from IS NULL OR time_from <= ?", time.Now()).

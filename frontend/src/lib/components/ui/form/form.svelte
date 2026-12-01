@@ -30,9 +30,13 @@
 
 	function validate(): boolean {
 		form.errors = {};
+		let valid = true;
 
 		if (addedValidation) {
 			form.errors = addedValidation(form.fields);
+			// These used to be rendered but not enforced: the submit went through whenever the
+			// schema itself was happy, so any rule the schema cannot express was advisory only.
+			valid = Object.keys(form.errors).length === 0;
 		}
 
 		const result = form.schema.safeParse(form.fields);
@@ -52,11 +56,14 @@
 					}
 				}
 			}
+			valid = false;
+		}
+
+		if (!valid) {
 			toast.error(m.validation_error());
 			// TODO write whats wrong ?
-			return false;
 		}
-		return true;
+		return valid;
 	}
 
 	async function handleSubmit(event: SubmitEvent) {
@@ -75,6 +82,13 @@
 
 		if (onsubmit) {
 			await onsubmit(event).catch((err) => {
+				// Only an ApiError carries .data; anything else is a bug in the submit handler
+				// and used to crash here on `in undefined`, hiding the real stack trace.
+				if (!err?.data) {
+					console.error(err);
+					toast.error(m.toast_error_unexpected());
+					return;
+				}
 				if ('formErrors' in err.data) {
 					const combinedErrors = deepMerge(form.errors, err.data.formErrors);
 					console.log(combinedErrors);
