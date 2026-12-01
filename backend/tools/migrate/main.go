@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"time"
 
 	"elogika.vsb.cz/backend/initializers"
@@ -474,244 +473,244 @@ var migrations = []MigrationFn{
 			return nil
 		},
 	},
-	{
-		// One question in the test on this course item was invalid (teacher's mistake).
-		// Voids that question for every test instance on the course item (clears its
-		// selected checkboxes, so nobody is scored on it, whether they'd originally
-		// gotten it right or wrong), adds back the bonus points it was worth, then
-		// re-evaluates each instance through the normal scoring path.
-		Name: "20261126_fix_invalid_question_courseitem_38",
-		Run: func(tx *gorm.DB) error {
-			const courseItemID = 38
-			const invalidQuestionID = 249 // id in the "questions" table, not test_questions.id
-			const bonusPoints = 1.67
-			const bonusReason = "chybná otázka"
+	// {
+	// 	// One question in the test on this course item was invalid (teacher's mistake).
+	// 	// Voids that question for every test instance on the course item (clears its
+	// 	// selected checkboxes, so nobody is scored on it, whether they'd originally
+	// 	// gotten it right or wrong), adds back the bonus points it was worth, then
+	// 	// re-evaluates each instance through the normal scoring path.
+	// 	Name: "20261126_fix_invalid_question_courseitem_38",
+	// 	Run: func(tx *gorm.DB) error {
+	// 		const courseItemID = 38
+	// 		const invalidQuestionID = 249 // id in the "questions" table, not test_questions.id
+	// 		const bonusPoints = 1.67
+	// 		const bonusReason = "chybná otázka"
 
-			var testInstanceIDs []uint
-			if err := tx.
-				Model(&models.TestInstance{}).
-				Where("course_item_id = ?", courseItemID).
-				Pluck("id", &testInstanceIDs).Error; err != nil {
-				return errors.New("migration failed: failed to load test instances")
-			}
+	// 		var testInstanceIDs []uint
+	// 		if err := tx.
+	// 			Model(&models.TestInstance{}).
+	// 			Where("course_item_id = ?", courseItemID).
+	// 			Pluck("id", &testInstanceIDs).Error; err != nil {
+	// 			return errors.New("migration failed: failed to load test instances")
+	// 		}
 
-			testService := services_test.NewTestService(repositories.NewTestRepository(), services_course_item.NewCourseItemService(repositories.NewCourseItemRepository()))
+	// 		testService := services_test.NewTestService(repositories.NewTestRepository(), services_course_item.NewCourseItemService(repositories.NewCourseItemRepository()))
 
-			for _, testInstanceID := range testInstanceIDs {
-				// Remove every selected answer for the invalid question in this instance
-				if err := tx.
-					Model(&models.TestInstanceQuestionAnswer{}).
-					Where("test_instance_question_id IN (?)", tx.
-						Model(&models.TestInstanceQuestion{}).
-						Select("test_instance_questions.id").
-						Joins("JOIN test_questions ON test_questions.id = test_instance_questions.test_question_id").
-						Where("test_instance_questions.test_instance_id = ? AND test_questions.question_id = ?", testInstanceID, invalidQuestionID),
-					).
-					Update("selected", false).Error; err != nil {
-					return err
-				}
+	// 		for _, testInstanceID := range testInstanceIDs {
+	// 			// Remove every selected answer for the invalid question in this instance
+	// 			if err := tx.
+	// 				Model(&models.TestInstanceQuestionAnswer{}).
+	// 				Where("test_instance_question_id IN (?)", tx.
+	// 					Model(&models.TestInstanceQuestion{}).
+	// 					Select("test_instance_questions.id").
+	// 					Joins("JOIN test_questions ON test_questions.id = test_instance_questions.test_question_id").
+	// 					Where("test_instance_questions.test_instance_id = ? AND test_questions.question_id = ?", testInstanceID, invalidQuestionID),
+	// 				).
+	// 				Update("selected", false).Error; err != nil {
+	// 				return err
+	// 			}
 
-				// Add the bonus points and reason
-				var result models.CourseItemResult
-				if err := tx.
-					Where("test_instance_id = ?", testInstanceID).
-					First(&result).Error; err != nil {
-					return err
-				}
+	// 			// Add the bonus points and reason
+	// 			var result models.CourseItemResult
+	// 			if err := tx.
+	// 				Where("test_instance_id = ?", testInstanceID).
+	// 				First(&result).Error; err != nil {
+	// 				return err
+	// 			}
 
-				result.BonusPoints += bonusPoints
-				if result.BonusPointsReason == "" {
-					result.BonusPointsReason = bonusReason
-				} else {
-					result.BonusPointsReason = result.BonusPointsReason + "; " + bonusReason
-				}
+	// 			result.BonusPoints += bonusPoints
+	// 			if result.BonusPointsReason == "" {
+	// 				result.BonusPointsReason = bonusReason
+	// 			} else {
+	// 				result.BonusPointsReason = result.BonusPointsReason + "; " + bonusReason
+	// 			}
 
-				if err := tx.Save(&result).Error; err != nil {
-					return err
-				}
+	// 			if err := tx.Save(&result).Error; err != nil {
+	// 				return err
+	// 			}
 
-				// Re-evaluate through the normal scoring path, so Points/PointsTotal/Final
-				// reflect the cleared question and the new bonus consistently.
-				if _, _, err := testService.EvaluateInstance(tx, testInstanceID, nil, true); err != nil {
-					return errors.New("migration failed: evaluation error")
-				}
-			}
+	// 			// Re-evaluate through the normal scoring path, so Points/PointsTotal/Final
+	// 			// reflect the cleared question and the new bonus consistently.
+	// 			if _, _, err := testService.EvaluateInstance(tx, testInstanceID, nil, true); err != nil {
+	// 				return errors.New("migration failed: evaluation error")
+	// 			}
+	// 		}
 
-			return nil
-		},
-	},
-	{
-		// Third and final pass over course item 38. The previous migration
-		// (20261126_fix_invalid_question_courseitem_38) handed the 1.67 bonus to every
-		// instance on the course item, but the teacher's mistake only reached the
-		// instances that actually had the broken answer set generated into them. This
-		// recomputes the bonus for every instance from scratch and OVERWRITES whatever
-		// the previous migration left behind (it sets the value, it does not add to it).
-		//
-		// Rules, in the order they are evaluated:
-		//  1. no checked answer anywhere in the instance                -> 0 points, no reason
-		//  2. at least one checked answer AND question 249 is among the
-		//     generated questions AND it was generated with one of the
-		//     broken answers                                            -> 1.67 points, "chybná otázka"
-		//  3. everything else                                           -> 0 points, no reason
-		//
-		// Every instance is logged with the inputs its decision was made from, so the run
-		// can be checked line by line against the rules above.
-		Name: "20261130_recompute_bonus_courseitem_38",
-		Run: func(tx *gorm.DB) error {
-			const logPrefix = "20261130_recompute_bonus_courseitem_38"
+	// 		return nil
+	// 	},
+	// },
+	// {
+	// 	// Third and final pass over course item 38. The previous migration
+	// 	// (20261126_fix_invalid_question_courseitem_38) handed the 1.67 bonus to every
+	// 	// instance on the course item, but the teacher's mistake only reached the
+	// 	// instances that actually had the broken answer set generated into them. This
+	// 	// recomputes the bonus for every instance from scratch and OVERWRITES whatever
+	// 	// the previous migration left behind (it sets the value, it does not add to it).
+	// 	//
+	// 	// Rules, in the order they are evaluated:
+	// 	//  1. no checked answer anywhere in the instance                -> 0 points, no reason
+	// 	//  2. at least one checked answer AND question 249 is among the
+	// 	//     generated questions AND it was generated with one of the
+	// 	//     broken answers                                            -> 1.67 points, "chybná otázka"
+	// 	//  3. everything else                                           -> 0 points, no reason
+	// 	//
+	// 	// Every instance is logged with the inputs its decision was made from, so the run
+	// 	// can be checked line by line against the rules above.
+	// 	Name: "20261130_recompute_bonus_courseitem_38",
+	// 	Run: func(tx *gorm.DB) error {
+	// 		const logPrefix = "20261130_recompute_bonus_courseitem_38"
 
-			const courseItemID = 38
-			const invalidQuestionID = 249 // id in the "questions" table, not test_questions.id
-			const bonusPoints = 1.67
-			const bonusReason = "chybná otázka"
+	// 		const courseItemID = 38
+	// 		const invalidQuestionID = 249 // id in the "questions" table, not test_questions.id
+	// 		const bonusPoints = 1.67
+	// 		const bonusReason = "chybná otázka"
 
-			// ids in the "answers" table: the broken answer set of question 249.
-			// Question 249 is only faulty in the tests it was generated into with one of
-			// these; generated with any other answer set it is a perfectly valid question.
-			invalidAnswerIDs := []uint{11427, 11428, 11429, 11430, 11431, 11432, 11433, 11434}
+	// 		// ids in the "answers" table: the broken answer set of question 249.
+	// 		// Question 249 is only faulty in the tests it was generated into with one of
+	// 		// these; generated with any other answer set it is a perfectly valid question.
+	// 		invalidAnswerIDs := []uint{11427, 11428, 11429, 11430, 11431, 11432, 11433, 11434}
 
-			var courseItem models.CourseItem
-			if err := tx.First(&courseItem, courseItemID).Error; err != nil {
-				return fmt.Errorf("%s: failed to load course item %d: %w", logPrefix, courseItemID, err)
-			}
+	// 		var courseItem models.CourseItem
+	// 		if err := tx.First(&courseItem, courseItemID).Error; err != nil {
+	// 			return fmt.Errorf("%s: failed to load course item %d: %w", logPrefix, courseItemID, err)
+	// 		}
 
-			var instances []*models.TestInstance
-			if err := tx.
-				Where("course_item_id = ?", courseItemID).
-				Order("id").
-				Find(&instances).Error; err != nil {
-				return fmt.Errorf("%s: failed to load test instances: %w", logPrefix, err)
-			}
+	// 		var instances []*models.TestInstance
+	// 		if err := tx.
+	// 			Where("course_item_id = ?", courseItemID).
+	// 			Order("id").
+	// 			Find(&instances).Error; err != nil {
+	// 			return fmt.Errorf("%s: failed to load test instances: %w", logPrefix, err)
+	// 		}
 
-			courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+	// 		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
 
-			var empty, awarded, other, changed, missingResult int
+	// 		var empty, awarded, other, changed, missingResult int
 
-			log.Printf("%s: %d test instances on course item %d", logPrefix, len(instances), courseItemID)
+	// 		log.Printf("%s: %d test instances on course item %d", logPrefix, len(instances), courseItemID)
 
-			for _, instance := range instances {
-				// Rule 1 input: did the student check anything at all in this instance?
-				var checkedAnswers int64
-				if err := tx.
-					Model(&models.TestInstanceQuestionAnswer{}).
-					Joins("JOIN test_instance_questions ON test_instance_questions.id = test_instance_question_answers.test_instance_question_id").
-					Where("test_instance_questions.test_instance_id = ?", instance.ID).
-					Where("test_instance_question_answers.selected = ?", true).
-					Count(&checkedAnswers).Error; err != nil {
-					return fmt.Errorf("%s: failed to count checked answers of instance %d: %w", logPrefix, instance.ID, err)
-				}
+	// 		for _, instance := range instances {
+	// 			// Rule 1 input: did the student check anything at all in this instance?
+	// 			var checkedAnswers int64
+	// 			if err := tx.
+	// 				Model(&models.TestInstanceQuestionAnswer{}).
+	// 				Joins("JOIN test_instance_questions ON test_instance_questions.id = test_instance_question_answers.test_instance_question_id").
+	// 				Where("test_instance_questions.test_instance_id = ?", instance.ID).
+	// 				Where("test_instance_question_answers.selected = ?", true).
+	// 				Count(&checkedAnswers).Error; err != nil {
+	// 				return fmt.Errorf("%s: failed to count checked answers of instance %d: %w", logPrefix, instance.ID, err)
+	// 			}
 
-				// Rule 2 input: was question 249 generated into this instance, and was it
-				// generated with one of the broken answers?
-				//
-				// This deliberately stops at test_question_answers instead of walking through
-				// test_instance_question_answers. Which answers were generated into the test is
-				// owned by test_question_answers.test_question_id, so joining on that FK is both
-				// what the rule says and immune to the known class of bug where an instance
-				// answer row points at another question's answer (course item 7's old incident).
-				// Also note answer_id exists on test_instance_question_answers as a dead legacy
-				// column, so it always has to be qualified.
-				var invalidAnswers int64
-				if err := tx.
-					Model(&models.TestInstanceQuestion{}).
-					Joins("JOIN test_questions ON test_questions.id = test_instance_questions.test_question_id").
-					Joins("JOIN test_question_answers ON test_question_answers.test_question_id = test_questions.id").
-					Where("test_instance_questions.test_instance_id = ?", instance.ID).
-					Where("test_questions.question_id = ?", invalidQuestionID).
-					Where("test_question_answers.answer_id IN ?", invalidAnswerIDs).
-					Count(&invalidAnswers).Error; err != nil {
-					return fmt.Errorf("%s: failed to count broken answers of instance %d: %w", logPrefix, instance.ID, err)
-				}
+	// 			// Rule 2 input: was question 249 generated into this instance, and was it
+	// 			// generated with one of the broken answers?
+	// 			//
+	// 			// This deliberately stops at test_question_answers instead of walking through
+	// 			// test_instance_question_answers. Which answers were generated into the test is
+	// 			// owned by test_question_answers.test_question_id, so joining on that FK is both
+	// 			// what the rule says and immune to the known class of bug where an instance
+	// 			// answer row points at another question's answer (course item 7's old incident).
+	// 			// Also note answer_id exists on test_instance_question_answers as a dead legacy
+	// 			// column, so it always has to be qualified.
+	// 			var invalidAnswers int64
+	// 			if err := tx.
+	// 				Model(&models.TestInstanceQuestion{}).
+	// 				Joins("JOIN test_questions ON test_questions.id = test_instance_questions.test_question_id").
+	// 				Joins("JOIN test_question_answers ON test_question_answers.test_question_id = test_questions.id").
+	// 				Where("test_instance_questions.test_instance_id = ?", instance.ID).
+	// 				Where("test_questions.question_id = ?", invalidQuestionID).
+	// 				Where("test_question_answers.answer_id IN ?", invalidAnswerIDs).
+	// 				Count(&invalidAnswers).Error; err != nil {
+	// 				return fmt.Errorf("%s: failed to count broken answers of instance %d: %w", logPrefix, instance.ID, err)
+	// 			}
 
-				newBonusPoints := 0.0
-				newBonusReason := ""
-				rule := 0
+	// 			newBonusPoints := 0.0
+	// 			newBonusReason := ""
+	// 			rule := 0
 
-				switch {
-				case checkedAnswers == 0:
-					// Rule 1: nothing was ever filled in, so there is nothing to compensate.
-					rule = 1
-					empty++
-				case invalidAnswers > 0:
-					// Rule 2: the student sat a test that contained the broken question.
-					rule = 2
-					newBonusPoints = bonusPoints
-					newBonusReason = bonusReason
-					awarded++
-				default:
-					// Rule 3: a real attempt, but on a test the mistake never reached.
-					rule = 3
-					other++
-				}
+	// 			switch {
+	// 			case checkedAnswers == 0:
+	// 				// Rule 1: nothing was ever filled in, so there is nothing to compensate.
+	// 				rule = 1
+	// 				empty++
+	// 			case invalidAnswers > 0:
+	// 				// Rule 2: the student sat a test that contained the broken question.
+	// 				rule = 2
+	// 				newBonusPoints = bonusPoints
+	// 				newBonusReason = bonusReason
+	// 				awarded++
+	// 			default:
+	// 				// Rule 3: a real attempt, but on a test the mistake never reached.
+	// 				rule = 3
+	// 				other++
+	// 			}
 
-				var result models.CourseItemResult
-				err := tx.
-					Where("test_instance_id = ?", instance.ID).
-					First(&result).Error
-				if errors.Is(err, gorm.ErrRecordNotFound) {
-					log.Printf(
-						"%s: instance=%d student=%d checked=%d broken=%d rule=%d -> SKIPPED, no result row",
-						logPrefix, instance.ID, instance.ParticipantID, checkedAnswers, invalidAnswers, rule,
-					)
-					missingResult++
-					continue
-				}
-				if err != nil {
-					return fmt.Errorf("%s: failed to load result of instance %d: %w", logPrefix, instance.ID, err)
-				}
+	// 			var result models.CourseItemResult
+	// 			err := tx.
+	// 				Where("test_instance_id = ?", instance.ID).
+	// 				First(&result).Error
+	// 			if errors.Is(err, gorm.ErrRecordNotFound) {
+	// 				log.Printf(
+	// 					"%s: instance=%d student=%d checked=%d broken=%d rule=%d -> SKIPPED, no result row",
+	// 					logPrefix, instance.ID, instance.ParticipantID, checkedAnswers, invalidAnswers, rule,
+	// 				)
+	// 				missingResult++
+	// 				continue
+	// 			}
+	// 			if err != nil {
+	// 				return fmt.Errorf("%s: failed to load result of instance %d: %w", logPrefix, instance.ID, err)
+	// 			}
 
-				oldBonusPoints := result.BonusPoints
-				oldBonusReason := result.BonusPointsReason
+	// 			oldBonusPoints := result.BonusPoints
+	// 			oldBonusReason := result.BonusPointsReason
 
-				// points_total is the field every result DTO actually displays, and it is
-				// normally kept in sync by EvaluateInstance (points + bonus). The previous
-				// migration left it holding the 1.67 for everyone, and RepickAllResults will
-				// not necessarily refresh it: it only recomputes points_total through
-				// SplitBonusPoints, which returns early for students who have no autobonus
-				// assignment. So it is written here, the same way EvaluateInstance writes it.
-				newPointsTotal := utils.Round(result.Points+newBonusPoints, 2)
+	// 			// points_total is the field every result DTO actually displays, and it is
+	// 			// normally kept in sync by EvaluateInstance (points + bonus). The previous
+	// 			// migration left it holding the 1.67 for everyone, and RepickAllResults will
+	// 			// not necessarily refresh it: it only recomputes points_total through
+	// 			// SplitBonusPoints, which returns early for students who have no autobonus
+	// 			// assignment. So it is written here, the same way EvaluateInstance writes it.
+	// 			newPointsTotal := utils.Round(result.Points+newBonusPoints, 2)
 
-				if oldBonusPoints != newBonusPoints || oldBonusReason != newBonusReason || result.PointsTotal != newPointsTotal {
-					changed++
-				}
+	// 			if oldBonusPoints != newBonusPoints || oldBonusReason != newBonusReason || result.PointsTotal != newPointsTotal {
+	// 				changed++
+	// 			}
 
-				log.Printf(
-					"%s: instance=%d student=%d checked=%d broken=%d rule=%d -> bonus %.2f %q total %.2f (was bonus %.2f %q total %.2f)",
-					logPrefix, instance.ID, instance.ParticipantID, checkedAnswers, invalidAnswers, rule,
-					newBonusPoints, newBonusReason, newPointsTotal, oldBonusPoints, oldBonusReason, result.PointsTotal,
-				)
+	// 			log.Printf(
+	// 				"%s: instance=%d student=%d checked=%d broken=%d rule=%d -> bonus %.2f %q total %.2f (was bonus %.2f %q total %.2f)",
+	// 				logPrefix, instance.ID, instance.ParticipantID, checkedAnswers, invalidAnswers, rule,
+	// 				newBonusPoints, newBonusReason, newPointsTotal, oldBonusPoints, oldBonusReason, result.PointsTotal,
+	// 			)
 
-				// A map is used on purpose: with a struct, GORM would skip the zero values
-				// that rules 1 and 3 need written (0 points and an empty reason).
-				if err := tx.
-					Model(&result).
-					Updates(map[string]any{
-						"bonus_points":        newBonusPoints,
-						"bonus_points_reason": newBonusReason,
-						"points_total":        newPointsTotal,
-					}).Error; err != nil {
-					return fmt.Errorf("%s: failed to update result %d: %w", logPrefix, result.ID, err)
-				}
+	// 			// A map is used on purpose: with a struct, GORM would skip the zero values
+	// 			// that rules 1 and 3 need written (0 points and an empty reason).
+	// 			if err := tx.
+	// 				Model(&result).
+	// 				Updates(map[string]any{
+	// 					"bonus_points":        newBonusPoints,
+	// 					"bonus_points_reason": newBonusReason,
+	// 					"points_total":        newPointsTotal,
+	// 				}).Error; err != nil {
+	// 				return fmt.Errorf("%s: failed to update result %d: %w", logPrefix, result.ID, err)
+	// 			}
 
-				// Same call the application makes after a test is finished or re-evaluated:
-				// it totals the points and picks the attempt that counts.
-				if errResp := courseItemService.RepickAllResults(tx, courseItem.CourseID, instance.ParticipantID); errResp != nil {
-					return fmt.Errorf(
-						"%s: failed to repick results of student %d: %s: %s",
-						logPrefix, instance.ParticipantID, errResp.Message, errResp.Details,
-					)
-				}
-			}
+	// 			// Same call the application makes after a test is finished or re-evaluated:
+	// 			// it totals the points and picks the attempt that counts.
+	// 			if errResp := courseItemService.RepickAllResults(tx, courseItem.CourseID, instance.ParticipantID); errResp != nil {
+	// 				return fmt.Errorf(
+	// 					"%s: failed to repick results of student %d: %s: %s",
+	// 					logPrefix, instance.ParticipantID, errResp.Message, errResp.Details,
+	// 				)
+	// 			}
+	// 		}
 
-			log.Printf(
-				"%s: done. instances=%d rule1_empty=%d rule2_bonus=%d rule3_none=%d changed=%d skipped_no_result=%d",
-				logPrefix, len(instances), empty, awarded, other, changed, missingResult,
-			)
+	// 		log.Printf(
+	// 			"%s: done. instances=%d rule1_empty=%d rule2_bonus=%d rule3_none=%d changed=%d skipped_no_result=%d",
+	// 			logPrefix, len(instances), empty, awarded, other, changed, missingResult,
+	// 		)
 
-			return nil
-		},
-	},
+	// 		return nil
+	// 	},
+	// },
 }
 
 func RunMigrations(db *gorm.DB) error {

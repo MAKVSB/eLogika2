@@ -567,6 +567,7 @@
 	"courseitem_allownegative": "Započítávat negativní výsledky",
 	"points_total": "Celkem\n",
 	"courseitem_max_points": "Maximum bodů",
+	"courseitem_max_points_recalculation_warning": "Po uložení se nový maximální počet bodů rozpočítá mezi otázky všech už vygenerovaných testů této položky a všechny odevzdané testy se znovu ohodnotí. Studentům, kterým se změní výsledek, přijde notifikace.",
 	"courseitem_group_pick_max": "Maximální počet volitelných aktivit",
 	"courseitem_name": "Název",
 	"result_selected": "Započítáno",

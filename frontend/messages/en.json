@@ -569,6 +569,7 @@
 	"courseitem_allownegative": "Allow negative",
 	"courseitem_maxattempts": "Maximum attempts",
 	"courseitem_max_points": "Maximum points",
+	"courseitem_max_points_recalculation_warning": "On save, the new maximum is spread over the questions of every test already generated for this item and every submitted test is re-evaluated. Students whose result changes are notified.",
 	"courseitem_min_points": "Minimum points",
 	"courseitem_name": "Name",
 	"result_selected": "Selected",

@@ -29,6 +29,8 @@
 	import { m } from '$lib/paraglide/messages';
 	import { z } from 'zod/v4';
 	import CourseitemResultExport from '$lib/components/courseitem-result-export.svelte';
+	import * as Alert from '$lib/components/ui/alert/index.js';
+	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 
 	let { data, params } = $props();
 	let toNewQuestion = $state(false);
@@ -156,6 +158,7 @@
 		}
 
 		form.fields = res.data;
+		savedPointsMax = res.data.pointsMax;
 		isEditable = res.data.isEditable;
 		isManagable = res.data.isManagable;
 		console.log('Transfering 24');
@@ -201,6 +204,18 @@
 
 	let isEditable = $state(true);
 	let isManagable = $state(false);
+
+	// The maximum as it is currently stored. Editing it away from this value is what triggers
+	// the server-side recalculation of every already generated test of this item.
+	let savedPointsMax = $state<number | null>(null);
+
+	let pointsMaxTriggersRecalculation = $derived(
+		!data.creating &&
+			form.fields.type == CourseItemTypeEnum.TEST &&
+			savedPointsMax !== null &&
+			Number.isFinite(Number(form.fields.pointsMax)) &&
+			Number(form.fields.pointsMax) !== savedPointsMax,
+	);
 </script>
 
 {#snippet additionalButtons()}
@@ -296,6 +311,14 @@
 						disabled={!isEditable}
 					></Form.SingleSelect>
 				</div>
+				{#if pointsMaxTriggersRecalculation}
+					<Alert.Root variant="yellow">
+						<TriangleAlertIcon />
+						<Alert.Description>
+							{m.courseitem_max_points_recalculation_warning()}
+						</Alert.Description>
+					</Alert.Root>
+				{/if}
 				<div class="grid grid-cols-4 gap-4">
 					<Form.TextInput
 						title={m.courseitem_maxattempts()}

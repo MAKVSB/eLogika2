@@ -26,7 +26,11 @@ func (ts testService) AssignMaxPointsPerQuestion(test *models.Test, maxPoints ui
 		}
 	}
 	for _, testQuestion := range test.Questions {
-		blockMap[testQuestion.BlockID].Questions = append(blockMap[testQuestion.BlockID].Questions, testQuestion)
+		block, ok := blockMap[testQuestion.BlockID]
+		if !ok {
+			continue
+		}
+		block.Questions = append(block.Questions, testQuestion)
 	}
 
 	// Přepočet maxPoints na tisíciny

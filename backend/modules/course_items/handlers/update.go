@@ -139,6 +139,8 @@ func Update(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userR
 			}
 		}
 
+		pointsMaxChanged := courseItem.PointsMax != reqData.PointsMax
+
 		courseItem.Version = courseItem.Version + 1
 		courseItem.Name = reqData.Name
 		courseItem.PointsMin = reqData.PointsMin
@@ -215,6 +217,12 @@ func Update(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userR
 			}
 		}
 
+		if pointsMaxChanged && courseItem.Type == enums.CourseItemTypeTest {
+			if err := recalculateTests(app, tx, courseItem, userData, userRole); err != nil {
+				return err
+			}
+		}
+
 		return nil
 	}); err != nil {
 		return err
@@ -239,6 +247,46 @@ func Update(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userR
 	c.JSON(200, CourseItemUpdateResponse{
 		Data: dtos.CourseItemDTO{}.From(courseItem, filesToken),
 	})
+
+	return nil
+}
+
+func recalculateTests(
+	app *app.App,
+	tx *gorm.DB,
+	courseItem *models.CourseItem,
+	userData authdtos.LoggedUserDTO,
+	userRole enums.CourseUserRoleEnum,
+) *common.ErrorResponse {
+	changes, err := app.TestSrv.RecalculateCourseItemTests(tx, courseItem, &userData.ID)
+	if err != nil {
+		return err
+	}
+
+	if len(changes) == 0 {
+		return nil
+	}
+
+	course, err := app.CourseSrv.GetCourseByID(tx, courseItem.CourseID, userData.ID, userRole, nil, false, nil)
+	if err != nil {
+		return err
+	}
+
+	for _, change := range changes {
+		notification, _ := models.CreateNotification(
+			change.Instance.ParticipantID,
+			enums.NotificationEventGradeChanged,
+			enums.NotificationEventGradeChangedData{
+				TutorName:      userData.FullName(),
+				CourseID:       courseItem.CourseID,
+				CourseName:     course.Name,
+				CourseItemName: courseItem.Name,
+				TermName:       change.Instance.Term.Name,
+				Result:         change.PointsAfter,
+			},
+		)
+		_ = app.NotificationSrv.SendNotificationAsync(tx, notification)
+	}
 
 	return nil
 }

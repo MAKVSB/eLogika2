@@ -20,6 +20,11 @@ type TestServiceI interface {
 		userId uint,
 	) *common.ErrorResponse
 	AssignMaxPointsPerQuestion(test *models.Test, maxPoints uint)
+	RecalculateCourseItemTests(
+		dbRef *gorm.DB,
+		courseItem *models.CourseItem,
+		tutorId *uint,
+	) ([]InstanceEvaluationChange, *common.ErrorResponse)
 	EvaluateInstance(dbRef *gorm.DB, testInstanceId uint, tutorId *uint, forced bool) (*models.TestInstance, float64, *common.ErrorResponse)
 	EvaluateInstanceQuestion(iq *models.TestInstanceQuestion, block *models.TestBlock) int
 	GenerateTestUsers(
