@@ -16,6 +16,7 @@
 	import { enumToOptions } from '$lib/utils';
 	import { resolve } from '$app/paths';
 	import { DataTableSearchParams } from '$lib/api_types_static';
+	import { m } from '$lib/paraglide/messages';
 
 	let {
 		openState = $bindable(),
@@ -93,15 +94,15 @@
 
 <Dialog.Content class="max-h-full w-300 overflow-scroll sm:max-h-[90%] sm:max-w-[90%]">
 	<Dialog.Header>
-		<Dialog.Title>Create instance for student</Dialog.Title>
+		<Dialog.Title>{m.test_instance_create()}</Dialog.Title>
 	</Dialog.Header>
 
 	<Form.SingleSelect
-		title="Instance form"
+		title={m.test_instance_form()}
 		name="instanceForm"
 		id="instandeForm"
 		bind:value={instanceForm}
-		options={enumToOptions(TestInstanceFormEnum)}
+		options={enumToOptions(TestInstanceFormEnum, m.test_instance_form_enum)}
 		error=""
 	></Form.SingleSelect>
 

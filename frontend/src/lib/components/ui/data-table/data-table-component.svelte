@@ -134,7 +134,7 @@
 			if (searchParam) {
 				const newUrl = new URL(page.url);
 				newUrl.searchParams.set(searchParam, queryString);
-				goto(newUrl, { replaceState });
+				goto(newUrl, { replaceState, keepFocus: true, noScroll: true });
 			}
 		}, 500);
 	};
