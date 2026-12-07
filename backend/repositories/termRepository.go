@@ -61,6 +61,7 @@ type TermRepositoryI interface {
 	) (*models.UserTerm, *common.ErrorResponse)
 	GetJoinedActiveTerms(
 		dbRef *gorm.DB,
+		courseId uint,
 		userId uint,
 	) ([]*models.Term, *common.ErrorResponse)
 	GetAvailableTerms(
@@ -338,6 +339,7 @@ func (r *termRepository) GetJoinedStudents(
 
 func (r *termRepository) GetJoinedActiveTerms(
 	dbRef *gorm.DB,
+	courseId uint,
 	userId uint,
 ) ([]*models.Term, *common.ErrorResponse) {
 	var terms []*models.Term
@@ -346,6 +348,7 @@ func (r *termRepository) GetJoinedActiveTerms(
 
 	if err := dbRef.
 		Joins("Joined", dbRef.Where("Joined.user_id = ?", userId)).
+		Where("terms.course_id = ?", courseId).
 		Where("active_from < ?", now).
 		Where("active_to > ?", now).
 		Where("Joined.user_id IS NOT NULL OR requires_sign = ?", false).

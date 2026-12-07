@@ -36,6 +36,7 @@ type TermServiceI interface {
 	) ([]*models.Term, int64, *common.ErrorResponse)
 	GetJoinedActiveTerms(
 		dbRef *gorm.DB,
+		courseId uint,
 		userId uint,
 	) ([]*models.Term, *common.ErrorResponse)
 	ListJoinedStudents(
@@ -198,9 +199,10 @@ func (r *termService) ListTerms(
 
 func (r *termService) GetJoinedActiveTerms(
 	dbRef *gorm.DB,
+	courseId uint,
 	userId uint,
 ) ([]*models.Term, *common.ErrorResponse) {
-	return r.termRepo.GetJoinedActiveTerms(dbRef, userId)
+	return r.termRepo.GetJoinedActiveTerms(dbRef, courseId, userId)
 }
 
 func (r *termService) ListJoinedStudents(

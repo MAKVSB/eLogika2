@@ -63,7 +63,7 @@ func ListAvailable(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 	}
 
 	// 2. Load joined terms and show startable tests
-	joinedActiveTerms, err := app.TermSrv.GetJoinedActiveTerms(initializers.DB, userData.ID)
+	joinedActiveTerms, err := app.TermSrv.GetJoinedActiveTerms(initializers.DB, params.CourseID, userData.ID)
 	if err != nil {
 		return err
 	}
@@ -72,6 +72,11 @@ func ListAvailable(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO
 	for _, joinedActiveTerm := range joinedActiveTerms {
 		itemTree, err := app.CourseItemSrv.LoadTree(initializers.DB, params.CourseID, joinedActiveTerm.CourseItemID, userData.ID, userRole, nil, nil)
 		if err != nil {
+			// Term's course item is not visible to this student (e.g. created by
+			// a tutor that is not theirs) - skip it instead of failing the whole list
+			if err.Code == 404 {
+				continue
+			}
 			return err
 		}
 

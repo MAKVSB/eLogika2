@@ -122,7 +122,7 @@
 									<Button
 										disabled={!item.canStart}
 										href={resolve(
-											'/app/[courseId]/student/activities/[courseItemId]/[instanceId]?termId={item.termId}',
+											`/app/[courseId]/student/activities/[courseItemId]/[instanceId]?termId=${item.termId}`,
 											{
 												courseId: params.courseId,
 												courseItemId: String(item.courseItemId),
