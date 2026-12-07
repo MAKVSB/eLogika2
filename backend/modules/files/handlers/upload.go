@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -190,19 +191,26 @@ func FileUpload(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, r
 		resourceId := c.Query("resourceid")
 		switch enums.FileIntentEnum(intent) {
 		case enums.FileIntentActivityResult:
-			var activityInstance models.ActivityInstance
-			if err := initializers.DB.
-				Preload("Term").
-				Where("id = ?", resourceId).
-				Find(&activityInstance).Error; err != nil {
-				return &errRet
-			}
+			if resourceId != "" && resourceId != "0" {
+				var activityInstance models.ActivityInstance
+				if err := initializers.DB.
+					Preload("Term").
+					Where("id = ?", resourceId).
+					Find(&activityInstance).Error; err != nil {
+					return &errRet
+				}
 
-			if activityInstance.ParticipantID != userData.ID {
-				return &errRet
-			}
-			if activityInstance.Term.ActiveFrom.After(time.Now()) || activityInstance.Term.ActiveTo.Before(time.Now()) {
-				return &errRet
+				if activityInstance.ParticipantID != userData.ID {
+					return &errRet
+				}
+				if activityInstance.Term == nil {
+					return &errRet
+				}
+				if activityInstance.Term.ActiveFrom.After(time.Now()) || activityInstance.Term.ActiveTo.Before(time.Now()) {
+					return &errRet
+				}
+			} else if err := checkActivityUploadWithoutInstance(app, c, userData.ID); err != nil {
+				return err
 			}
 		case enums.FileIntentQuestionAnswer:
 			var testInstance models.TestInstance
@@ -337,4 +345,40 @@ func FileUpload(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, r
 	})
 
 	return nil
+}
+
+// checkActivityUploadWithoutInstance authorises a student attaching a file to an activity they
+// have not saved yet. Until the first save there is no ActivityInstance to own, so the upload
+// carries the course item instead of an instance id and is checked against the student's active,
+// joined terms - the same set the "available activities" list is built from. Creating the
+// instance here is deliberately avoided: ActivityInstancePrepare spends one of the student's
+// attempts, which attaching a file must not do.
+func checkActivityUploadWithoutInstance(app *app.App, c *gin.Context, userID uint) *common.ErrorResponse {
+	errRet := common.ErrorResponse{
+		Code:    403,
+		Message: "Not enough permissions",
+		Details: "Code: 63",
+	}
+
+	courseID, err := strconv.ParseUint(c.Param("courseId"), 10, 64)
+	if err != nil {
+		return &errRet
+	}
+	courseItemID, err := strconv.ParseUint(c.Query("courseitemid"), 10, 64)
+	if err != nil {
+		return &errRet
+	}
+
+	terms, errResp := app.TermSrv.GetJoinedActiveTerms(initializers.DB, uint(courseID), userID)
+	if errResp != nil {
+		return errResp
+	}
+
+	for _, term := range terms {
+		if term.CourseItemID == uint(courseItemID) {
+			return nil
+		}
+	}
+
+	return &errRet
 }

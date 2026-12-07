@@ -66,6 +66,7 @@
 		courseId?: string;
 		fileUploadIntent?: FileIntentEnum;
 		fileUploadResourceId?: number | string;
+		fileUploadCourseItemId?: number | string;
 		filesToken: string;
 	}
 
@@ -80,6 +81,7 @@
 		courseId,
 		fileUploadIntent,
 		fileUploadResourceId,
+		fileUploadCourseItemId,
 		onblur,
 		filesToken,
 		...restProps
@@ -104,6 +106,9 @@
 				searchParams: {
 					...(fileUploadIntent ? { intent: fileUploadIntent } : {}),
 					...(fileUploadResourceId ? { resourceid: String(fileUploadResourceId) } : {}),
+					// Sent alongside, because before the first save there is no instance yet and
+					// resourceid is 0: the server then authorises against the course item instead.
+					...(fileUploadCourseItemId ? { courseitemid: String(fileUploadCourseItemId) } : {}),
 				},
 				body: formData,
 			});

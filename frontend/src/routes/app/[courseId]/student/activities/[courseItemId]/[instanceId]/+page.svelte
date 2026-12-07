@@ -149,6 +149,7 @@
 					courseId={params.courseId}
 					fileUploadIntent={FileIntentEnum.ACTIVITYRESULT}
 					fileUploadResourceId={staticResourceData.instanceData.id}
+					fileUploadCourseItemId={params.courseItemId}
 					filesToken={staticResourceData.instanceData.filesToken}
 				></Form.Tiptap>
 			</div>

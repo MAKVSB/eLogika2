@@ -33,6 +33,7 @@
 		courseId?: string;
 		fileUploadIntent?: FileIntentEnum;
 		fileUploadResourceId?: number | string;
+		fileUploadCourseItemId?: number | string;
 		filesToken: string;
 	} & WithElementRef<HTMLAttributes<HTMLElement>> = $props();
 </script>
