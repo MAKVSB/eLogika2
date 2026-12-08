@@ -8,7 +8,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { afterNavigate } from '$app/navigation';
-	import posthog from 'posthog-js';
+	import { initPosthog } from '$lib/posthog';
 	import { browser } from '$app/environment';
 	import { onMount } from 'svelte';
 	import { API } from '$lib/services/api.svelte';
@@ -39,8 +39,7 @@
 			if (dev) {
 				console.log('skipping posthog tracking');
 			} else {
-				posthog.init(import.meta.env.VITE_POSTHOG_KEY, {
-					api_host: 'https://eu.i.posthog.com',
+				initPosthog({
 					defaults: '2026-01-30',
 					loaded: (ph) => {
 						if (dev) ph.debug(); // Useful for seeing events in the console
