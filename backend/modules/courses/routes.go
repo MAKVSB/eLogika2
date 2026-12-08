@@ -15,6 +15,8 @@ func RegisterRoutes(app *app.App, rg *gin.RouterGroup) {
 	rg.GET("courses/user", app.WithUserData(handlers.ListUserCourses))
 	rg.GET("courses/:courseId", app.WithUserDataRole(handlers.CourseGetByID))
 
+	rg.GET("courses/:courseId/attendance", app.WithUserDataRole(handlers.ListAttendance))
+
 	rg.GET("courses/:courseId/users", app.WithUserDataRole(handlers.ListCourseUsers))
 	rg.POST("courses/:courseId/users", app.WithUserDataRole(handlers.AddCourseUser))
 	rg.DELETE("courses/:courseId/users", app.WithUserDataRole(handlers.RemoveCourseUser))

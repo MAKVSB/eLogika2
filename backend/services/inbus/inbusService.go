@@ -13,6 +13,7 @@ import (
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/common"
+	"github.com/jellydator/ttlcache/v3"
 )
 
 // InbusClient is a singleton for calling the Inbus
@@ -22,6 +23,7 @@ type InbusClient struct {
 	token   *TokenData
 
 	scheduleStartCache *scheduleStartCache
+	attendanceCache    *ttlcache.Cache[attendanceKey, StudentAttendance]
 }
 
 var (
@@ -41,6 +43,9 @@ func InitInbusClient() *InbusClient {
 
 		instance.scheduleStartCache = newScheduleStartCache(instance.loadFirstTeachingDate)
 		instance.scheduleStartCache.Start()
+
+		instance.attendanceCache = newAttendanceCache()
+		go instance.attendanceCache.Start()
 	})
 	return instance
 }

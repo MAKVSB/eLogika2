@@ -38,6 +38,13 @@ type CourseAttendanceRequirements struct {
 	Combined StudyFormAttendanceRequirements `json:"combined"`
 }
 
+func (r CourseAttendanceRequirements) ForStudyForm(studyForm *enums.StudyFormEnum) StudyFormAttendanceRequirements {
+	if studyForm != nil && *studyForm == enums.StudyFormCombined {
+		return r.Combined
+	}
+	return r.Fulltime
+}
+
 type Course struct {
 	CommonModel
 	ID        uint           `gorm:"primarykey"`

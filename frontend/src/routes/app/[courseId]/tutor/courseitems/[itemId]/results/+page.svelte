@@ -1,8 +1,12 @@
 <script lang="ts">
-	import { type CourseItemResultsDTO, type CourseItemSelectResultResponse } from '$lib/api_types';
+	import {
+		type CourseItemResultsDTO,
+		type CourseItemSelectResultResponse,
+		type StudentAttendanceDTO,
+	} from '$lib/api_types';
 	import { toast } from 'svelte-sonner';
 	import { DataTable } from '$lib/components/ui/data-table';
-	import { tableConfig } from './schema.svelte';
+	import { attendanceColumnIds, tableConfig, type ResultsRow } from './schema.svelte';
 	import { invalidate } from '$app/navigation';
 	import { API } from '$lib/services/api.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -10,21 +14,58 @@
 
 	let { data, params } = $props();
 
-	let rowItems = $state<CourseItemResultsDTO[]>([]);
-	let rowCount = $state(0);
+	let results = $state<CourseItemResultsDTO[]>([]);
+	let attendanceByUser = $state<Map<number, StudentAttendanceDTO> | null>(null);
+
+	let rowItems = $derived<ResultsRow[]>(
+		results.map((row) => ({
+			...row,
+			attendance: attendanceByUser?.get(row.id) ?? null,
+		})),
+	);
+	let rowCount = $derived(results.length);
+
+	// Totals are ignored, since evidence reports them even for students who attended nothing.
+	let showAttendance = $derived(
+		attendanceByUser !== null &&
+			[...attendanceByUser.values()].some((a) => a.attendedLectures + a.attendedExercises > 0),
+	);
+	let columns = $derived(
+		showAttendance
+			? tableConfig.columns
+			: tableConfig.columns.filter((c) => !attendanceColumnIds.includes(c.id ?? '')),
+	);
+
+	// Ignore responses superseded by a newer request (e.g. after invalidate).
+	$effect(() => {
+		let stale = false;
+		data.results
+			.then((res) => {
+				if (!stale) results = res.data;
+			})
+			.catch((err) => {
+				console.error(err);
+				toast.error('Failed to load data');
+			});
+		return () => {
+			stale = true;
+		};
+	});
 
 	$effect(() => {
-		if (data.results) {
-			data.results
-				.then((data) => {
-					rowItems = data.data;
-					rowCount = data.data.length;
-				})
-				.catch((err) => {
-					console.error(err);
-					toast.error('Failed to load data');
-				});
-		}
+		let stale = false;
+		data.attendance
+			.then((res) => {
+				if (!stale) attendanceByUser = new Map(res.data.map((a) => [a.userId, a.attendance]));
+			})
+			.catch((err) => {
+				console.error(err);
+				toast.error('Failed to load attendance');
+				if (!stale) attendanceByUser = new Map();
+			});
+		return () => {
+			stale = true;
+		};
 	});
 
 	// Append button login
@@ -70,7 +111,7 @@
 		<h1 class="text-2xl">{m.course_item_results()}</h1>
 	</div>
 
-	<DataTable data={rowItems} {rowCount} {...tableConfig}></DataTable>
+	<DataTable data={rowItems} {rowCount} {...tableConfig} {columns}></DataTable>
 
 	{#await data.courseItems then courseItemTree}
 		<CourseitemResultExport {courseItemTree} preselectItemID={params.itemId}

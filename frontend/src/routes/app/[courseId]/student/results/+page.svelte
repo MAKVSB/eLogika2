@@ -8,27 +8,10 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { resolve } from '$app/paths';
 	import { formatDateTime } from '$lib/utils';
-	import { AttendanceRequirementUnitEnum, type AttendanceRequirement } from '$lib/api_types';
+	import { type AttendanceRequirement } from '$lib/api_types';
+	import { attendanceMeetsRequirement, attendancePercent } from '$lib/attendance';
 
 	let { data, params } = $props();
-
-	function attendancePercent(attended: number, total: number): number {
-		if (total <= 0) return 0;
-		return Math.round((attended / total) * 100);
-	}
-
-	// null = no requirement was set for this course/study form, so there is nothing to compare against.
-	function attendanceMeetsRequirement(
-		attended: number,
-		total: number,
-		required: AttendanceRequirement,
-	): boolean | null {
-		if (required.value <= 0) return null;
-		if (required.unit === AttendanceRequirementUnitEnum.COUNT) {
-			return attended >= required.value;
-		}
-		return attendancePercent(attended, total) >= required.value;
-	}
 
 	function attendanceRequiredLabel(required: AttendanceRequirement): string {
 		if (required.value <= 0) return '-';

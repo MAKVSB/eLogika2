@@ -166,6 +166,7 @@ func (r *courseRepository) GetUserCoursesByUserID(
 					return nil, err
 				}
 				if err := dbRef.Joins("UpdatedBy").
+					Where("announcements.course_id = ?", userCourse.CourseID).
 					Where("active = ?", true).
 					Where("time_from IS NULL OR time_from <= ?", time.Now()).
 					Where("time_to IS NULL OR time_to >= ?", time.Now()).

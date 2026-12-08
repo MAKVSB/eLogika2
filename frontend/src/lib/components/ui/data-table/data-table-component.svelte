@@ -193,7 +193,9 @@
 			get data() {
 				return data;
 			},
-			columns,
+			get columns() {
+				return columns;
+			},
 			getCoreRowModel: getCoreRowModel(),
 			getRowId(originalRow, index): string {
 				return String(paginationState.pageIndex * paginationState.pageSize + index);

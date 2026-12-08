@@ -4,7 +4,7 @@ import {
 	type ColDef,
 	type TableConfig,
 } from '$lib/components/ui/data-table/index.js';
-import type { CourseItemResultsDTO } from '$lib/api_types';
+import type { CourseItemResultsDTO, StudentAttendanceDTO } from '$lib/api_types';
 import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import type { InitialTableState } from '@tanstack/table-core';
@@ -13,6 +13,7 @@ import { DataTableActionMode } from '$lib/components/ui/data-table/data-table-co
 import DataTableExpandableToggle from '$lib/components/ui/data-table/data-table-expandable-toggle.svelte';
 import DataTableDate from '$lib/components/ui/data-table/data-table-date.svelte';
 import DataTableActions from './data-table-actions.svelte';
+import DataTableAttendance from './data-table-attendance.svelte';
 
 export const searchParam = 'search';
 
@@ -23,7 +24,11 @@ export const initialState: InitialTableState = {
 	},
 };
 
-export const columns: ColDef<CourseItemResultsDTO>[] = $state([
+export type ResultsRow = CourseItemResultsDTO & { attendance: StudentAttendanceDTO | null };
+
+export const attendanceColumnIds = ['attendanceLectures', 'attendanceExercises'];
+
+export const columns: ColDef<ResultsRow>[] = $state([
 	{
 		accessorKey: 'row_index',
 		header: 'ID',
@@ -174,6 +179,26 @@ export const columns: ColDef<CourseItemResultsDTO>[] = $state([
 		cell: ({ row }) => {
 			return m.yes_no({ value: String(row.original.passed) });
 		},
+	},
+	{
+		id: 'attendanceLectures',
+		columnName: m.attendance_lectures(),
+		header: m.attendance_lectures(),
+		cell: ({ row }) =>
+			renderComponent(DataTableAttendance, {
+				attendance: row.original.attendance,
+				kind: 'lectures',
+			}),
+	},
+	{
+		id: 'attendanceExercises',
+		columnName: m.attendance_exercises(),
+		header: m.attendance_exercises(),
+		cell: ({ row }) =>
+			renderComponent(DataTableAttendance, {
+				attendance: row.original.attendance,
+				kind: 'exercises',
+			}),
 	},
 ]);
 

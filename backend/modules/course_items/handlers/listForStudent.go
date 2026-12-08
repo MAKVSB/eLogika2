@@ -133,11 +133,7 @@ func ListForStudent(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 				*course.ImportOptions.SubjectVersionID,
 				*course.ImportOptions.SemesterID,
 			); err == nil {
-				required := course.AttendanceRequirements.Fulltime
-				if courseUser.StudyForm != nil && *courseUser.StudyForm == enums.StudyFormCombined {
-					required = course.AttendanceRequirements.Combined
-				}
-
+				required := course.AttendanceRequirements.ForStudyForm(courseUser.StudyForm)
 				dto := dtos.StudentAttendanceDTO{}.From(attendance, required)
 				attendanceDTO = &dto
 			}

@@ -9,6 +9,7 @@ import (
 
 	"elogika.vsb.cz/backend/initializers"
 	"elogika.vsb.cz/backend/modules/common"
+	"github.com/jellydator/ttlcache/v3"
 )
 
 // StudentAttendance is the attendance/evidence summary of a single student in a subject
@@ -38,14 +39,14 @@ var attendanceHTTPClient = &http.Client{
 // the elogika evidence service, and caps the reported totals at the number of weeks elapsed
 // since that subject actually started teaching (see elapsedWeeksFor).
 func (api *InbusClient) GetAttendance(login string, subjectVersionId uint, semesterId uint) (*StudentAttendance, *common.ErrorResponse) {
-	attendance, err := api.fetchAttendance(login, subjectVersionId, semesterId)
+	attendance, err := api.cachedAttendance(login, subjectVersionId, semesterId)
 	if err != nil {
 		return nil, err
 	}
 
-	capAttendanceTotals(attendance, api.elapsedWeeksFor(subjectVersionId, semesterId))
+	capAttendanceTotals(&attendance, api.elapsedWeeksFor(subjectVersionId, semesterId))
 
-	return attendance, nil
+	return &attendance, nil
 }
 
 // GetAttendanceBatch loads attendance for several students in the same subject version and
@@ -60,13 +61,13 @@ func (api *InbusClient) GetAttendanceBatch(logins []string, subjectVersionId uin
 
 	result := make(map[string]*StudentAttendance, len(logins))
 	for _, login := range logins {
-		attendance, err := api.fetchAttendance(login, subjectVersionId, semesterId)
+		attendance, err := api.cachedAttendance(login, subjectVersionId, semesterId)
 		if err != nil {
 			continue
 		}
 
-		capAttendanceTotals(attendance, elapsedWeeks)
-		result[login] = attendance
+		capAttendanceTotals(&attendance, elapsedWeeks)
+		result[login] = &attendance
 	}
 
 	return result, nil
@@ -124,6 +125,22 @@ func capAttendanceTotals(attendance *StudentAttendance, elapsedWeeks *uint) {
 	if *elapsedWeeks < attendance.TotalLectures {
 		attendance.TotalLectures = *elapsedWeeks
 	}
+}
+
+// Failed lookups are not cached, so an evidence outage doesn't hide data for the whole TTL.
+func (api *InbusClient) cachedAttendance(login string, subjectVersionId uint, semesterId uint) (StudentAttendance, *common.ErrorResponse) {
+	key := attendanceKey{login: login, subjectVersionId: subjectVersionId, semesterId: semesterId}
+	if item := api.attendanceCache.Get(key); item != nil {
+		return item.Value(), nil
+	}
+
+	attendance, err := api.fetchAttendance(login, subjectVersionId, semesterId)
+	if err != nil {
+		return StudentAttendance{}, err
+	}
+
+	api.attendanceCache.Set(key, *attendance, ttlcache.DefaultTTL)
+	return *attendance, nil
 }
 
 // fetchAttendance performs the actual evidence service call for a single student, with no

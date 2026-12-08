@@ -209,7 +209,7 @@ func FileUpload(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, r
 				if activityInstance.Term.ActiveFrom.After(time.Now()) || activityInstance.Term.ActiveTo.Before(time.Now()) {
 					return &errRet
 				}
-			} else if err := checkActivityUploadWithoutInstance(app, c, userData.ID); err != nil {
+			} else if err := checkActivityUploadWithoutInstance(app, c, userData.ID, role); err != nil {
 				return err
 			}
 		case enums.FileIntentQuestionAnswer:
@@ -353,7 +353,7 @@ func FileUpload(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, r
 // joined terms - the same set the "available activities" list is built from. Creating the
 // instance here is deliberately avoided: ActivityInstancePrepare spends one of the student's
 // attempts, which attaching a file must not do.
-func checkActivityUploadWithoutInstance(app *app.App, c *gin.Context, userID uint) *common.ErrorResponse {
+func checkActivityUploadWithoutInstance(app *app.App, c *gin.Context, userID uint, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	errRet := common.ErrorResponse{
 		Code:    403,
 		Message: "Not enough permissions",
@@ -374,8 +374,22 @@ func checkActivityUploadWithoutInstance(app *app.App, c *gin.Context, userID uin
 		return errResp
 	}
 
+	// A term hangs off the course item the student signed up for, which is regularly a group
+	// holding the activity rather than the activity itself, so the item has to be resolved
+	// through the tree - exactly how ActivityInstancePrepare and the available-activities list
+	// resolve it. Comparing term.CourseItemID directly would reject every nested activity.
 	for _, term := range terms {
-		if term.CourseItemID == uint(courseItemID) {
+		itemTree, errResp := app.CourseItemSrv.LoadTree(initializers.DB, uint(courseID), term.CourseItemID, userID, userRole, nil, nil)
+		if errResp != nil {
+			// Not visible to this student (e.g. owned by a tutor that is not theirs); skip it
+			// rather than failing the upload, same as ListAvailable does.
+			if errResp.Code == 404 {
+				continue
+			}
+			return errResp
+		}
+
+		if app.CourseItemSrv.FindInTree(itemTree, uint(courseItemID)) != nil {
 			return nil
 		}
 	}

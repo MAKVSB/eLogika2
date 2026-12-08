@@ -89,6 +89,7 @@ func main() {
 		Add(courseHandlers.CourseUpdateRequest{}).
 		Add(courseHandlers.CourseUpdateResponse{}).
 		Add(courseHandlers.ListCourseUsersResponse{}).
+		Add(courseHandlers.CourseAttendanceListResponse{}).
 		Add(courseHandlers.UserCourseListResponse{}).
 		Add(courseHandlers.AddCourseUserRequest{}).
 		Add(courseHandlers.AddCourseUserResponse{}).
