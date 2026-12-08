@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sync"
 	"time"
 
 	"elogika.vsb.cz/backend/initializers"
@@ -49,23 +50,50 @@ func (api *InbusClient) GetAttendance(login string, subjectVersionId uint, semes
 	return &attendance, nil
 }
 
+// attendanceBatchConcurrency caps how many evidence service requests a single batch runs at
+// once, so a large class doesn't flood the evidence service.
+const attendanceBatchConcurrency = 8
+
 // GetAttendanceBatch loads attendance for several students in the same subject version and
-// semester, e.g. for a tutor viewing a whole class. The elapsed-weeks lookup is resolved once
-// up front and reused for every student, instead of once per student as a naive loop over
-// GetAttendance would do.
+// semester, e.g. for a tutor viewing a whole class. Per-student lookups run in parallel (at
+// most attendanceBatchConcurrency at a time), alongside the elapsed-weeks lookup, which is
+// resolved once and reused for every student.
 //
 // A student whose evidence lookup fails is left out of the returned map rather than failing
 // the whole batch, so one missing/unknown login doesn't block everyone else's data.
 func (api *InbusClient) GetAttendanceBatch(logins []string, subjectVersionId uint, semesterId uint) (map[string]*StudentAttendance, *common.ErrorResponse) {
-	elapsedWeeks := api.elapsedWeeksFor(subjectVersionId, semesterId)
+	var (
+		wg           sync.WaitGroup
+		mu           sync.Mutex
+		elapsedWeeks *uint
+		fetched      = make(map[string]StudentAttendance, len(logins))
+		sem          = make(chan struct{}, attendanceBatchConcurrency)
+	)
 
-	result := make(map[string]*StudentAttendance, len(logins))
+	wg.Go(func() {
+		elapsedWeeks = api.elapsedWeeksFor(subjectVersionId, semesterId)
+	})
+
 	for _, login := range logins {
-		attendance, err := api.cachedAttendance(login, subjectVersionId, semesterId)
-		if err != nil {
-			continue
-		}
+		wg.Go(func() {
+			sem <- struct{}{}
+			defer func() { <-sem }()
 
+			attendance, err := api.cachedAttendance(login, subjectVersionId, semesterId)
+			if err != nil {
+				return
+			}
+
+			mu.Lock()
+			fetched[login] = attendance
+			mu.Unlock()
+		})
+	}
+
+	wg.Wait()
+
+	result := make(map[string]*StudentAttendance, len(fetched))
+	for login, attendance := range fetched {
 		capAttendanceTotals(&attendance, elapsedWeeks)
 		result[login] = &attendance
 	}
