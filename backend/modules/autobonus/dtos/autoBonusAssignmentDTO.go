@@ -16,7 +16,7 @@ type AutoBonusAsssignmentDTO struct {
 }
 
 func (m AutoBonusAsssignmentDTO) From(d *models.User) AutoBonusAsssignmentDTO {
-	if d.AutoBonusAssignment != nil {
+	if d.AutoBonusAssignment != nil && d.AutoBonusAssignment.ID != 0 {
 		assignedByID := AutoBonusAssignmentUserDTO{}.From(d.AutoBonusAssignment.AssignedBy)
 		return AutoBonusAsssignmentDTO{
 			StudentID:    d.AutoBonusAssignment.StudentID,

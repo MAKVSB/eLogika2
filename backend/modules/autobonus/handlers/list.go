@@ -44,7 +44,7 @@ func List(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 	// TODO validate from here 2
 	modifier := func(db *gorm.DB) *gorm.DB {
 		return db.
-			Joins("AutoBonusAssignment", db.Where("AutoBonusAssignment.course_id = ?", params.CourseID)).
+			Joins("AutoBonusAssignment", initializers.DB.Where("AutoBonusAssignment.course_id = ?", params.CourseID)).
 			Preload("AutoBonusAssignment.AssignedBy")
 	}
 	teachedStudents, err := app.CourseSrv.GetTeachedStudents(initializers.DB, params.CourseID, userData.ID, userRole, &modifier)
