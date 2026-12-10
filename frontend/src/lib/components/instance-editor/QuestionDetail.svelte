@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { QuestionFormatEnum, type TestInstanceQuestionDTO } from '$lib/api_types';
+	import {
+		CourseUserRoleEnum,
+		QuestionFormatEnum,
+		type TestInstanceQuestionDTO,
+	} from '$lib/api_types';
+	import { courseStore } from '$lib/stores';
 	import { m } from '$lib/paraglide/messages';
 	import TiptapRenderer from '../tiptap-renderer/tiptap-renderer.svelte';
 	import Tiptap from '../tiptap/Tiptap.svelte';
@@ -23,6 +28,14 @@
 		filesToken: string;
 	} = $props();
 
+	// The question bank lives under the tutor section, so students must not get a link to it
+	// (they'd only hit a permission error, and it reveals the internal question ID).
+	let canOpenQuestion = $derived(
+		courseStore.activeRole == CourseUserRoleEnum.ADMIN ||
+			courseStore.activeRole == CourseUserRoleEnum.TUTOR ||
+			courseStore.activeRole == CourseUserRoleEnum.GARANT,
+	);
+
 	function IPointsToFloat(points: number, round: boolean = false) {
 		return round
 			? formatPoints(points / 100000, { minDecimals: 2 })
@@ -33,16 +46,21 @@
 <div class="hover:bg-accent relative flex flex-col gap-4 border p-4" id={'q' + question.id}>
 	<div>
 		<h2 class="text-xl">
-			<a
-				href={resolve('/app/[courseId]/tutor/questions/[id]', {
-					courseId: courseId,
-					id: String(question.questionId),
-				})}
-				class="underline"
-			>
+			{#if canOpenQuestion}
+				<a
+					href={resolve('/app/[courseId]/tutor/questions/[id]', {
+						courseId: courseId,
+						id: String(question.questionId),
+					})}
+					class="underline"
+				>
+					{m.question()}
+					{question.order + 1}
+				</a>
+			{:else}
 				{m.question()}
 				{question.order + 1}
-			</a>
+			{/if}
 		</h2>
 		<div class="absolute top-0 right-0 border-b-2 border-l-2 px-2 py-1 text-xl">
 			<Tooltip.Provider>
