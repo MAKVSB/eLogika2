@@ -28,6 +28,7 @@
 	let rowCount: number = $state(0);
 
 	let instanceForm = $state(TestInstanceFormEnum.OFFLINE);
+	let creating = false;
 
 	$effect(() => {
 		const search =
@@ -55,6 +56,10 @@
 		actionsColumn.meta = {
 			...(actionsColumn.meta ?? {}),
 			clickEventHandler: async (id: number) => {
+				// Ignore further clicks while a create request is in flight: a double click used
+				// to send two requests and create the same student's instance twice.
+				if (creating) return true;
+				creating = true;
 				await API.request<TestInstanceCreateRequest, TestInstanceCreateResponse>(
 					`/api/v2/courses/${page.params.courseId}/tests/${page.params.itemId}/instances/${page.params.testId}/create`,
 					{
@@ -85,7 +90,10 @@
 							}
 						}
 					})
-					.catch(() => {});
+					.catch(() => {})
+					.finally(() => {
+						creating = false;
+					});
 				return true;
 			},
 		};
