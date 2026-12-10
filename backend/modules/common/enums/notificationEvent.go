@@ -1,6 +1,7 @@
 package enums
 
 import (
+	"strconv"
 	"strings"
 )
 
@@ -32,6 +33,12 @@ type NotificationEventGradeChangedData struct {
 	Url            string `json:"-"`
 }
 
+// FormattedResult renders Result for notification templates, always with a decimal comma
+// (e.g. "12,5") regardless of the notification language.
+func (n NotificationEventGradeChangedData) FormattedResult() string {
+	return strings.Replace(strconv.FormatFloat(n.Result, 'f', -1, 64), ".", ",", 1)
+}
+
 func (n NotificationEventGradeChangedData) GetMailTemplate(lang string) (string, string) {
 	switch lang {
 	case "cs":
@@ -42,7 +49,7 @@ func (n NotificationEventGradeChangedData) GetMailTemplate(lang string) (string,
 			"Předmět: {{.CourseName}}",
 			"Úkol: {{.CourseItemName}}",
 			"Termín: {{.TermName}}",
-			"Výsledek: {{.Result}}",
+			"Výsledek: {{.FormattedResult}}",
 			"",
 			"Tento e-mail je pouze informativní, prosím, neodpovídejte na něj.",
 			"",
@@ -58,7 +65,7 @@ func (n NotificationEventGradeChangedData) GetMailTemplate(lang string) (string,
 			"Course: {{.CourseName}}",
 			"Assignment: {{.CourseItemName}}",
 			"Term: {{.TermName}}",
-			"Result: {{.Result}}",
+			"Result: {{.FormattedResult}}",
 			"",
 			"This is an automated notification. Please do not reply to this email.",
 			"",

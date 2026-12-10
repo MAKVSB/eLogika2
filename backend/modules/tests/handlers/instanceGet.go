@@ -132,7 +132,7 @@ func TestInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 	}
 
 	if testInstance.State == enums.TestInstanceStateActive && testInstance.IsExpired(time.Now()) {
-		utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
+		if err := utils.Transaction(initializers.DB, func(tx *gorm.DB) error {
 			nowTime := time.Now()
 			testInstance.State = enums.TestInstanceStateFinished
 			testInstance.EndedAt = &nowTime
@@ -146,14 +146,19 @@ func TestInstanceGet(c *gin.Context, userData authdtos.LoggedUserDTO, userRole e
 			}
 
 			// Sums all partial points
-			testService := services_test.NewTestService(repositories.NewTestRepository(), services_course_item.NewCourseItemService(repositories.NewCourseItemRepository()))
+			courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
+			testService := services_test.NewTestService(repositories.NewTestRepository(), courseItemService)
 			_, _, err = testService.EvaluateInstance(tx, testInstance.ID, nil, true)
 			if err != nil {
 				return err
 			}
 
-			return nil
-		})
+			// The cron job only picks up ACTIVE tests, so once this request has finished the
+			// instance nobody else would recompute the student's selected result.
+			return courseItemService.RepickAllResults(tx, testInstance.CourseItem.CourseID, testInstance.ParticipantID)
+		}); err != nil {
+			return err
+		}
 
 		testInstance, err = testRepo.GetTestInstanceByID(initializers.DB, params.InstanceID, userData.ID, nil, true, true, nil, &userData.ID)
 		if err != nil {

@@ -7,7 +7,7 @@ import DataTableActions from './data-table-actions.svelte';
 import type { ActivityListItemDTO } from '$lib/api_types';
 import { FilterTypeEnum, type Filter } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
-import { displayUserName } from '$lib/utils';
+import { displayUserName, formatPoints } from '$lib/utils';
 import type { InitialTableState } from '@tanstack/table-core';
 import DataTableDate from '$lib/components/ui/data-table/data-table-date.svelte';
 
@@ -100,7 +100,7 @@ export const columns: ColDef<ActivityListItemDTO>[] = $state([
 		columnName: m.points(),
 		header: m.points(),
 		cell: ({ row }) => {
-			return row.original.points + (row.original.final ? '' : '*');
+			return formatPoints(row.original.points) + (row.original.final ? '' : '*');
 		},
 	},
 	{

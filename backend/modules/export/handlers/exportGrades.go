@@ -82,14 +82,14 @@ func ExportGrades(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO,
 					points += val.Points
 				}
 			}
-			stringParts = append(stringParts, utils.Float64ToString(points, reqData.RoundMode, 2))
+			stringParts = append(stringParts, utils.FormatPoints(points, reqData.RoundMode, 2))
 		} else {
 			for _, courseItemID := range reqData.CourseItemIDs {
 				val, ok := pointsPerItem[courseItemID]
 				if ok {
-					stringParts = append(stringParts, utils.Float64ToString(val.Points, reqData.RoundMode, 2))
+					stringParts = append(stringParts, utils.FormatPoints(val.Points, reqData.RoundMode, 2))
 				} else {
-					stringParts = append(stringParts, utils.Float64ToString(0, reqData.RoundMode, 2))
+					stringParts = append(stringParts, utils.FormatPoints(0, reqData.RoundMode, 2))
 				}
 			}
 		}

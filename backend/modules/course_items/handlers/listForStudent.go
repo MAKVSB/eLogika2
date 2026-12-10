@@ -88,7 +88,8 @@ func ListForStudent(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 
 	for _, res := range results {
 		if res.CourseItem.Type == enums.CourseItemTypeTest {
-			if res.TestInstance.State != enums.TestInstanceStateFinished {
+			if res.TestInstance == nil ||
+				(res.TestInstance.State != enums.TestInstanceStateFinished && res.TestInstance.State != enums.TestInstanceStateExpired) {
 				res.Points = 0
 				res.Final = false
 			}

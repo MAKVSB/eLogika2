@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatPoints } from '$lib/utils';
 	import { CourseItemTypeEnum, type StudentCourseItemDTO } from '$lib/api_types';
 	import * as Table from '$lib/components/ui/table';
 	import CourseItemDisplay from './CourseItemDisplay.svelte';
@@ -51,15 +52,15 @@
 		<Tooltip.Provider>
 			<Tooltip.Root>
 				<Tooltip.Trigger class={item.passed ? 'text-green-500' : 'text-red-500'}
-					>{item.points > item.pointsMax ? item.pointsMax : item.points}</Tooltip.Trigger
+					>{formatPoints(item.points > item.pointsMax ? item.pointsMax : item.points)}</Tooltip.Trigger
 				>
 				<Tooltip.Content>
 					<p>
-						{m.points_min()}: {item.pointsMin}
+						{m.points_min()}: {formatPoints(item.pointsMin)}
 						<br />
-						{m.points_max()}: {item.pointsMax}
+						{m.points_max()}: {formatPoints(item.pointsMax)}
 						<br />
-						{m.points_real()}: {item.points}
+						{m.points_real()}: {formatPoints(item.points)}
 					</p>
 				</Tooltip.Content>
 			</Tooltip.Root>

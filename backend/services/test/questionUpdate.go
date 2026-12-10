@@ -19,7 +19,7 @@ type TestInstanceQuestionUpdateRequest struct {
 	QuestionID           uint                              `json:"id" binding:"required"`
 	TextAnswer           *models.TipTapContent             `json:"textAnswer"`
 	TextAnswerPercentage *float64                          `json:"textAnswerPercentage"` // Only for teacher endpoint
-	TextAnswerReviewed   *bool                             `json:"textAnswerReviewed"`   // Only for teacher endpoint
+	TextAnswerReviewed   *bool                             `json:"textAnswerReviewed"`   // Deprecated: ignored, a tutor save always marks open answers as reviewed
 	Answers              []TestInstanceAnswerUpdateRequest `json:"answers"`
 }
 
@@ -52,9 +52,12 @@ func (ts testService) UpdateTestQuestion(
 	switch instanceQuestion.TestQuestion.QuestionFormat {
 	case enums.QuestionFormatOpen:
 		if isTutor {
-			if answerData.TextAnswerReviewed != nil {
-				instanceQuestion.TextAnswerReviewedByID = &userId
+			if answerData.TextAnswerPercentage != nil && *answerData.TextAnswerPercentage != instanceQuestion.TextAnswerPercentage {
 				instanceQuestion.TextAnswerPercentage = *answerData.TextAnswerPercentage
+				instanceQuestion.TextAnswerReviewedByID = &userId
+			}
+			if instanceQuestion.TextAnswerReviewedByID == nil {
+				instanceQuestion.TextAnswerReviewedByID = &userId
 			}
 		} else {
 			// Update only if request body contains data and hashes differ

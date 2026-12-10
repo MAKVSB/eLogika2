@@ -9,7 +9,7 @@ import DataTableDateRange from '$lib/components/ui/data-table/data-table-date-ra
 import type { TestInstanceListItemDTO } from '$lib/api_types';
 import { type Filter } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
-import { displayUserName } from '$lib/utils';
+import { displayUserName, formatPoints } from '$lib/utils';
 import type { InitialTableState } from '@tanstack/table-core';
 
 export const searchParam = 'search';
@@ -95,7 +95,7 @@ export const columns: ColDef<TestInstanceListItemDTO>[] = [
 		columnName: m.points(),
 		header: m.points(),
 		cell: ({ row }) => {
-			return row.original.points + (row.original.final ? '' : '*');
+			return formatPoints(row.original.points) + (row.original.final ? '' : '*');
 		},
 	},
 	{

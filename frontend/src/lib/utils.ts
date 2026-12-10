@@ -105,6 +105,24 @@ export const byDisplay = (a, b) => {
 // deadline shows a different wall-clock time depending on the student's device settings.
 export const APP_TIMEZONE = 'Europe/Prague';
 
+/**
+ * Formats points for display, always with a decimal comma (e.g. `12,5`) regardless of the
+ * UI language or the viewer's browser locale. Grouping is disabled so large values don't get
+ * a locale-specific thousands separator.
+ */
+export function formatPoints(
+	points: number | null | undefined,
+	options: { minDecimals?: number; maxDecimals?: number } = {},
+): string {
+	if (points === null || points === undefined || Number.isNaN(points)) return '';
+	const { minDecimals = 0, maxDecimals = 2 } = options;
+	return new Intl.NumberFormat('cs-CZ', {
+		minimumFractionDigits: minDecimals,
+		maximumFractionDigits: Math.max(minDecimals, maxDecimals),
+		useGrouping: false,
+	}).format(points);
+}
+
 export function formatDateTime(
 	dateTime: string | number | Date,
 	locale: string,

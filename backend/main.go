@@ -105,27 +105,27 @@ func main() {
 	app.NotificationSrv.SendBatch()
 
 	c := cron.New()
-	c.AddFunc("0 0 0 0 0", func() {
+	mustAddCron(c, "0 0 * * *", func() {
 		log.Println("Running job: ClearTempDir")
 		go printCrons.ClearTempDir()
 	})
-	c.AddFunc("*/5 * * * *", func() {
+	mustAddCron(c, "*/5 * * * *", func() {
 		log.Println("Running job: ExpireReadyTests")
 		go app.TestSrv.ExpireReadyTests()
 	})
-	c.AddFunc("*/5 * * * ", func() {
+	mustAddCron(c, "*/5 * * * *", func() {
 		log.Println("Running job: FinishActiveTests")
 		go app.TestSrv.FinishActiveTests()
 	})
-	c.AddFunc("*/5 * * * *", func() {
+	mustAddCron(c, "*/5 * * * *", func() {
 		log.Println("Running job: SendEmail")
 		go app.MailSenderSrv.RunJanitor(context.Background())
 	})
-	c.AddFunc("*/10 * * * *", func() {
+	mustAddCron(c, "*/10 * * * *", func() {
 		log.Println("Running job: JanitorEmail")
 		go app.MailSenderSrv.RunSending(context.Background())
 	})
-	c.AddFunc("* * * * *", func() {
+	mustAddCron(c, "* * * * *", func() {
 		log.Println("Running job: SendNotification")
 		go app.NotificationSrv.SendBatch()
 	})
@@ -229,5 +229,11 @@ func main() {
 		}
 	} else {
 		r.Run()
+	}
+}
+
+func mustAddCron(c *cron.Cron, spec string, cmd func()) {
+	if _, err := c.AddFunc(spec, cmd); err != nil {
+		log.Fatalf("invalid cron spec %q: %v", spec, err)
 	}
 }

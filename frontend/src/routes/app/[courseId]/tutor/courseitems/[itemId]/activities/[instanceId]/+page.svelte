@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatPoints } from '$lib/utils';
 	import { goto } from '$app/navigation';
 	import { API } from '$lib/services/api.svelte';
 	import * as Form from '$lib/components/ui/form';
@@ -102,25 +103,23 @@
 				<div class="grid items-end gap-4 sm:grid-cols-4">
 					<Form.TextInput
 						title={m.activity_instance_points({
-							min: staticResourceData.instanceData.pointsMin ?? 0,
-							max: staticResourceData.instanceData.pointsMax ?? 0,
+							min: formatPoints(staticResourceData.instanceData.pointsMin ?? 0),
+							max: formatPoints(staticResourceData.instanceData.pointsMax ?? 0),
 						})}
 						id="pointsTotal"
 						name="pointsTotal"
-						type="number"
-						step="0.01"
 						innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl {staticResourceData
 							.instanceData.pointsTotal >= staticResourceData.instanceData.pointsMin
 							? 'text-green-500'
 							: 'text-red-500'}"
-						value={(form.fields.bonusPoints ?? 0) + (form.fields.points ?? 0)}
+						value={formatPoints(Number(form.fields.bonusPoints ?? 0) + Number(form.fields.points ?? 0))}
 						disabled
 						error=""
 					></Form.TextInput>
 					<Form.TextInput
 						title={m.activity_instance_points({
-							min: staticResourceData.instanceData.pointsMin ?? 0,
-							max: staticResourceData.instanceData.pointsMax ?? 0,
+							min: formatPoints(staticResourceData.instanceData.pointsMin ?? 0),
+							max: formatPoints(staticResourceData.instanceData.pointsMax ?? 0),
 						})}
 						id="testPoints"
 						name="testPoints"
@@ -147,10 +146,8 @@
 						title={m.testinstance_autobonuspoints()}
 						id="autoBonusPoints"
 						name="autoBonusPoints"
-						type="number"
-						step="0.01"
 						innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl"
-						bind:value={staticResourceData.instanceData.autoBonusPoints}
+						value={formatPoints(staticResourceData.instanceData.autoBonusPoints)}
 						disabled
 						error=""
 					></Form.TextInput>

@@ -7,6 +7,7 @@
 	import * as Table from '../ui/table';
 	import * as Form from '../ui/form';
 	import * as Tooltip from '../ui/tooltip';
+	import { formatPoints } from '$lib/utils';
 
 	let {
 		question,
@@ -22,13 +23,10 @@
 		filesToken: string;
 	} = $props();
 
-	// TODO move to utils
 	function IPointsToFloat(points: number, round: boolean = false) {
-		if (round) {
-			return (points / 100000).toFixed(2);
-		} else {
-			return points / 100000;
-		}
+		return round
+			? formatPoints(points / 100000, { minDecimals: 2 })
+			: formatPoints(points / 100000, { maxDecimals: 5 });
 	}
 </script>
 

@@ -12,7 +12,7 @@
 	import { page } from '$app/state';
 	import { Label } from '$lib/components/ui/label';
 	import DateRangeField from '$lib/components/ui/date-range-field/date-range-field.svelte';
-	import { displayUserName, enumToOptions, APP_TIMEZONE } from '$lib/utils';
+	import { displayUserName, enumToOptions, formatPoints, APP_TIMEZONE } from '$lib/utils';
 	import { m } from '$lib/paraglide/messages';
 	import { parseAbsolute } from '@internationalized/date';
 	import { courseStore } from '$lib/stores';
@@ -125,13 +125,11 @@
 				title={m.testinstance_points()}
 				id="pointsTotal"
 				name="pointsTotal"
-				type="number"
-				step="0.01"
 				innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl {instanceData.pointsTotal >=
 				instanceData.pointsMin
 					? 'text-green-500'
 					: 'text-red-500'}"
-				value={instanceData.pointsTotal}
+				value={formatPoints(instanceData.pointsTotal)}
 				disabled
 				error={!instanceData.pointsFinal ? m.testinstance_points_not_final() : ''}
 			></Form.TextInput>
@@ -139,13 +137,11 @@
 				title={m.testinstance_testpoints()}
 				id="testPoints"
 				name="testPoints"
-				type="number"
-				step="0.01"
 				innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl {instanceData.pointsTotal >=
 				instanceData.pointsMin
 					? 'text-green-500'
 					: 'text-red-500'}"
-				bind:value={instanceData.points}
+				value={formatPoints(instanceData.points)}
 				disabled
 				error=""
 			></Form.TextInput>
@@ -165,10 +161,8 @@
 					title={m.testinstance_autobonuspoints()}
 					id="autoBonusPoints"
 					name="autoBonusPoints"
-					type="number"
-					step="0.01"
 					innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl"
-					bind:value={instanceData.autoBonusPoints}
+					value={formatPoints(instanceData.autoBonusPoints)}
 					disabled
 					error=""
 				></Form.TextInput>
@@ -177,14 +171,12 @@
 					title={m.testinstance_bonuspoints()}
 					id="bonusPoints"
 					name="bonusPoints"
-					type="number"
-					step="0.01"
 					innerClass="text-2xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl {instanceData.points +
 						instanceData.bonusPoints >=
 					instanceData.pointsMin
 						? 'text-green-500'
 						: ''}"
-					value={instanceData.bonusPoints + instanceData.autoBonusPoints}
+					value={formatPoints(instanceData.bonusPoints + instanceData.autoBonusPoints)}
 					disabled={!editable}
 					error=""
 				></Form.TextInput>

@@ -6,6 +6,7 @@ import {
 import DataTableActions from './data-table-actions.svelte';
 import { type CourseItemDTO } from '$lib/api_types';
 import { m } from '$lib/paraglide/messages';
+import { formatPoints } from '$lib/utils';
 import DataTableCheck from '$lib/components/ui/data-table/data-table-check.svelte';
 import type { InitialTableState } from '@tanstack/table-core';
 import { DataTableActionMode } from '$lib/components/ui/data-table/data-table-component.svelte';
@@ -61,7 +62,7 @@ export const columns: ColDef<CourseItemDTO>[] = $state([
 		columnName: m.course_item_points_min_max(),
 		header: m.course_item_points_min_max(),
 		cell: ({ row }) => {
-			return `${row.original.pointsMin}/${row.original.pointsMax}`;
+			return `${formatPoints(row.original.pointsMin)}/${formatPoints(row.original.pointsMax)}`;
 		},
 	},
 	{

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatPoints } from '$lib/utils';
 	import Pageloader from '$lib/components/ui/loader/pageloader.svelte';
 	import * as Table from '$lib/components/ui/table/index.js';
 	import { m } from '$lib/paraglide/messages';
@@ -99,16 +100,16 @@
 									<Tooltip.Trigger
 										class={staticResourceData.totalPassed ? 'text-green-500' : 'text-red-500'}
 										>{staticResourceData.totalPoints > staticResourceData.totalMax
-											? staticResourceData.totalMax
-											: staticResourceData.totalPoints}</Tooltip.Trigger
+											? formatPoints(staticResourceData.totalMax)
+											: formatPoints(staticResourceData.totalPoints)}</Tooltip.Trigger
 									>
 									<Tooltip.Content>
 										<p>
-											{m.points_min()}: {staticResourceData.totalMin}
+											{m.points_min()}: {formatPoints(staticResourceData.totalMin)}
 											<br />
-											{m.points_max()}: {staticResourceData.totalMax}
+											{m.points_max()}: {formatPoints(staticResourceData.totalMax)}
 											<br />
-											{m.points_real()}: {staticResourceData.totalPoints}
+											{m.points_real()}: {formatPoints(staticResourceData.totalPoints)}
 										</p>
 									</Tooltip.Content>
 								</Tooltip.Root>
@@ -181,7 +182,7 @@
 								</Tooltip.Provider>
 							</Table.Cell>
 							<Table.Cell
-								>{result.points}
+								>{formatPoints(result.points)}
 								{#if !result.final}*{/if}
 							</Table.Cell>
 							<Table.Cell>

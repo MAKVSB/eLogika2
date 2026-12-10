@@ -87,6 +87,7 @@ func TestInstanceFinish(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 
 	if courseItem.TestDetail.IPRanges != "" {
 		if !utils.IsIPAllowed(courseItem.TestDetail.IPRanges, c.ClientIP()) {
+			transaction.Rollback()
 			if err := initializers.DB.Create(&models.TestInstanceEvent{
 				TestInstanceID: params.InstanceID,
 				UserID:         userData.ID,
@@ -122,6 +123,7 @@ func TestInstanceFinish(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 		// Saves current answer to DB and calculates partial points
 		err = testService.UpdateTestQuestion(transaction, testInstance, rd_q, userData.ID, false)
 		if err != nil {
+			transaction.Rollback()
 			return err
 		}
 	}
@@ -129,6 +131,7 @@ func TestInstanceFinish(c *gin.Context, userData authdtos.LoggedUserDTO, userRol
 	// Sums all partial points
 	_, _, err = testService.EvaluateInstance(transaction, testInstance.ID, nil, true)
 	if err != nil {
+		transaction.Rollback()
 		return err
 	}
 

@@ -3,6 +3,7 @@ package utils
 import (
 	"math"
 	"strconv"
+	"strings"
 
 	"elogika.vsb.cz/backend/modules/common/enums"
 )
@@ -52,4 +53,10 @@ func Float64ToString(f float64, mode enums.RoundingMode, precision int) string {
 		return strconv.FormatFloat(rounded, 'f', precision, 64)
 	}
 	return strconv.FormatInt(int64(rounded), 10)
+}
+
+// FormatPoints is Float64ToString with a decimal comma instead of a dot (e.g. "12,50"), which is
+// how points are presented everywhere in the app, exports included.
+func FormatPoints(f float64, mode enums.RoundingMode, precision int) string {
+	return strings.Replace(Float64ToString(f, mode, precision), ".", ",", 1)
 }

@@ -8,7 +8,7 @@ import type { CourseItemResultsDTO, StudentAttendanceDTO } from '$lib/api_types'
 import { FilterTypeEnum } from '$lib/components/ui/data-table/filter';
 import { m } from '$lib/paraglide/messages';
 import type { InitialTableState } from '@tanstack/table-core';
-import { displayUserName } from '$lib/utils';
+import { displayUserName, formatPoints } from '$lib/utils';
 import { DataTableActionMode } from '$lib/components/ui/data-table/data-table-component.svelte';
 import DataTableExpandableToggle from '$lib/components/ui/data-table/data-table-expandable-toggle.svelte';
 import DataTableDate from '$lib/components/ui/data-table/data-table-date.svelte';
@@ -77,9 +77,9 @@ export const columns: ColDef<ResultsRow>[] = $state([
 						header: m.points_real(),
 						cell: ({ row }) => {
 							if (row.original.final) {
-								return row.original.points;
+								return formatPoints(row.original.points);
 							} else {
-								return row.original.points + '*';
+								return formatPoints(row.original.points) + '*';
 							}
 						},
 					},

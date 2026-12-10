@@ -352,7 +352,7 @@ func pickResult(results []*models.CourseItemResult, courseItemID uint, strategy 
 	for _, result := range results {
 		if result.StudentID == studentId && result.CourseItemID == courseItemID {
 			resultPoints := result.Points + result.BonusPoints
-			if result.TestInstanceID != nil && result.TestInstance.State != enums.TestInstanceStateFinished {
+			if result.TestInstanceID != nil && !countsTowardsSelection(result.TestInstance) {
 				continue
 			}
 
@@ -377,6 +377,17 @@ func pickResult(results []*models.CourseItemResult, courseItemID uint, strategy 
 	}
 
 	return pickedResult
+}
+
+// countsTowardsSelection reports whether a test attempt takes part in picking the counted
+// result: only FINISHED and EXPIRED instances do. READY (e.g. a paper test nobody has saved
+// yet) and ACTIVE (still being written) attempts are left out. Keep in sync with
+// listForStudent, which hides the points of attempts that don't count.
+func countsTowardsSelection(testInstance *models.TestInstance) bool {
+	if testInstance == nil {
+		return false
+	}
+	return testInstance.State == enums.TestInstanceStateFinished || testInstance.State == enums.TestInstanceStateExpired
 }
 
 func unifyTreeTerms(childItems *models.CourseItem) {

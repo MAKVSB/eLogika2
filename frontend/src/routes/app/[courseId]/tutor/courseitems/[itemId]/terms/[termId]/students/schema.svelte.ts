@@ -10,7 +10,7 @@ import { m } from '$lib/paraglide/messages';
 import DataTableActions from './data-table-actions.svelte';
 import DataTableDate from '$lib/components/ui/data-table/data-table-date.svelte';
 import type { InitialTableState } from '@tanstack/table-core';
-import { displayUserName } from '$lib/utils';
+import { displayUserName, formatPoints } from '$lib/utils';
 import DataTableExpandableToggle from '$lib/components/ui/data-table/data-table-expandable-toggle.svelte';
 import { DataTableActionMode } from '$lib/components/ui/data-table/data-table-component.svelte';
 import DataTableActionsInner from './data-table-actions-inner.svelte';
@@ -68,9 +68,9 @@ export const columns: ColDef<JoinedStudentDTO>[] = $state([
 						header: m.points_real(),
 						cell: ({ row }) => {
 							if (row.original.final) {
-								return row.original.points;
+								return formatPoints(row.original.points);
 							} else {
-								return row.original.points + '*';
+								return formatPoints(row.original.points) + '*';
 							}
 						},
 					},
