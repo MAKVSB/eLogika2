@@ -83,7 +83,7 @@
 	async function handleSubmit(): Promise<void> {
 		if (termId) {
 			API.request<TermGradeExportRequest, Blob>(
-				`/api/v2/courses/${page.params.courseId}/export/grades`,
+				`/api/v2/courses/${page.params.courseId}/export/term`,
 				{
 					method: 'POST',
 					body: {

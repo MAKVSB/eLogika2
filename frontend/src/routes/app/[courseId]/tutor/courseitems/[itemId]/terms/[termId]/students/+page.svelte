@@ -106,7 +106,10 @@
 	<DataTable data={rowItems} {rowCount} {...tableConfig} />
 
 	{#await data.courseItems then courseItemTree}
-		<CourseitemResultExport {courseItemTree} preselectItemID={params.itemId}
+		<CourseitemResultExport
+			{courseItemTree}
+			preselectItemID={params.itemId}
+			termId={params.termId}
 		></CourseitemResultExport>
 	{/await}
 </div>

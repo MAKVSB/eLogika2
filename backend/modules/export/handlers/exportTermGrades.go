@@ -32,7 +32,7 @@ type TermGradeExportRequest struct {
 // @Failure 400 {object} common.ErrorResponse "Invalid resource or patch"
 // @Failure 403 {object} common.ErrorResponse "Permission or atuhentication errors"
 // @Failure 500 {object} common.ErrorResponse "Fatal failure"
-// @Router /api/v2/courses/{courseId}/export/grades [post]
+// @Router /api/v2/courses/{courseId}/export/term [post]
 func ExportTermGrades(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userRole enums.CourseUserRoleEnum) *common.ErrorResponse {
 	// Load request data
 	err, params, reqData := utils.GetRequestData[
@@ -60,28 +60,38 @@ func ExportTermGrades(app *app.App, c *gin.Context, userData authdtos.LoggedUser
 		}
 	}
 
-	var users []*models.User
+	// Check that the term belongs to the course and the user can manage it
+	var term models.Term
+	if dbErr := initializers.DB.
+		Where("id = ?", reqData.TermID).
+		Where("course_id = ?", params.CourseID).
+		First(&term).Error; dbErr != nil {
+		return &common.ErrorResponse{
+			Code:    404,
+			Message: "Term not found",
+			Details: dbErr.Error(),
+		}
+	}
+	if _, err := app.TermSrv.GetTermByID(initializers.DB, params.CourseID, term.CourseItemID, term.ID, userData.ID, userRole, nil, false, nil); err != nil {
+		return err
+	}
 
+	// Export only students currently joined to the term
 	modifier := func(db *gorm.DB) *gorm.DB {
 		return db.
 			Order("\"User\".family_name")
 	}
 
-	joinedStudents, _, err := app.TermSrv.ListJoinedStudents(initializers.DB, reqData.TermID, userData.ID, userRole, &modifier, false, nil, false, false, false)
+	joinedStudents, _, err := app.TermSrv.ListJoinedStudents(initializers.DB, term.ID, userData.ID, userRole, &modifier, false, nil, false, false, false)
 	if err != nil {
 		return err
 	}
 
+	users := make([]*models.User, 0, len(joinedStudents))
 	for _, joinedStudent := range joinedStudents {
-		// TODO validate if i should export only teached students ?
-		// isTeached, userData, err := courseService.IsStudentTeached(initializers.DB, params.CourseID, userData.ID, userRole, nil, joinedStudent.UserID)
-		// if err != nil {
-		// 	return err
-		// }
-		// if isTeached {
-		//	users = append(users, userData)
-		// }
-		users = append(users, joinedStudent.User)
+		if joinedStudent.User != nil {
+			users = append(users, joinedStudent.User)
+		}
 	}
 
 	// TODO Předělat
@@ -90,12 +100,12 @@ func ExportTermGrades(app *app.App, c *gin.Context, userData authdtos.LoggedUser
 
 	// Convert to DTOs
 	for _, u := range users {
-		test, err := app.CourseItemSrv.PickResults(initializers.DB, params.CourseID, u.ID, &reqData.TermID, nil)
+		studentResults, err := app.CourseItemSrv.ViewResults(initializers.DB, params.CourseID, u.ID, nil, userData.ID, userRole)
 		if err != nil {
 			return err
 		}
 
-		pointsPerItem := test.Flatten()
+		pointsPerItem := studentResults.Flatten()
 		stringParts := []string{u.Username}
 
 		if reqData.SumUp {
@@ -120,7 +130,7 @@ func ExportTermGrades(app *app.App, c *gin.Context, userData authdtos.LoggedUser
 		rows = append(rows, strings.Join(stringParts, ";"))
 	}
 
-	filename := fmt.Sprintf("elogika_export_%s.csv", time.Now().Format("200601021504"))
+	filename := fmt.Sprintf("elogika_export_%s.csv", time.Now().Format("20060102_1504"))
 	c.Writer.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", filename))
 	c.Data(200, "text/csv", []byte(strings.Join(rows, "\n")))
 	return nil
