@@ -93,6 +93,9 @@ func ListForStudent(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 		return err
 	}
 
+	// Course item hierarchy (cached), used to assign terms to their top-level course item
+	hierarchy := app.CourseItemSrv.GetHierarchy(params.CourseID)
+
 	// Loop over terms and validate (and also convert to dto)
 	dtoList := make([]dtos.StudentTermDTO, len(terms))
 	for i, term := range terms {
@@ -111,7 +114,7 @@ func ListForStudent(app *app.App, c *gin.Context, userData authdtos.LoggedUserDT
 			return canLeaveErrCritical
 		}
 
-		dtoList[i] = dtos.StudentTermDTO{}.From(term, freeSpaces, isJoined, canJoinErr == nil, canJoinErr, canLeaveErr == nil, canLeaveErr)
+		dtoList[i] = dtos.StudentTermDTO{}.From(term, freeSpaces, isJoined, canJoinErr == nil, canJoinErr, canLeaveErr == nil, canLeaveErr, hierarchy)
 	}
 
 	c.JSON(200, StudentTermsListResponse{

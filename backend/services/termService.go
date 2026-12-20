@@ -96,11 +96,12 @@ type TermServiceI interface {
 }
 
 type termService struct {
-	termRepo repositories.TermRepositoryI
+	termRepo      repositories.TermRepositoryI
+	courseItemSrv services_course_item.CourseItemServiceI
 }
 
-func NewTermService(termRepo repositories.TermRepositoryI) TermServiceI {
-	return &termService{termRepo}
+func NewTermService(termRepo repositories.TermRepositoryI, courseItemSrv services_course_item.CourseItemServiceI) TermServiceI {
+	return &termService{termRepo, courseItemSrv}
 }
 
 func (r *termService) GetTermByID(
@@ -117,8 +118,7 @@ func (r *termService) GetTermByID(
 	switch userRole {
 	case enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant, enums.CourseUserRoleTutor:
 		// Can user see the course item
-		courseItemService := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		courseItem, err := courseItemService.GetCourseItemByID(dbRef, courseID, courseItemID, userID, userRole, nil, false, nil)
+		courseItem, err := r.courseItemSrv.GetCourseItemByID(dbRef, courseID, courseItemID, userID, userRole, nil, false, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -154,8 +154,7 @@ func (r *termService) ListTerms(
 	switch userRole {
 	case enums.CourseUserRoleAdmin, enums.CourseUserRoleGarant, enums.CourseUserRoleTutor:
 		// Can user see the course item
-		cis := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-		courseItem, err := cis.GetCourseItemByID(dbRef, courseID, courseItemID, userID, userRole, filters, false, nil)
+		courseItem, err := r.courseItemSrv.GetCourseItemByID(dbRef, courseID, courseItemID, userID, userRole, filters, false, nil)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -371,8 +370,7 @@ func (r *termService) CanJoin(
 	}
 
 	//check attempts
-	courseItemSrv := services_course_item.NewCourseItemService(repositories.NewCourseItemRepository())
-	_, errVal, err := courseItemSrv.GetAttemptsLeft(dbRef, term.CourseID, term.CourseItemID, joinUserId, nil)
+	_, errVal, err := r.courseItemSrv.GetAttemptsLeft(dbRef, term.CourseID, term.CourseItemID, joinUserId, nil)
 
 	return freeSpaces, errVal, err
 }

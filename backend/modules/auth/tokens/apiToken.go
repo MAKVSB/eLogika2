@@ -103,28 +103,6 @@ func (t *ApiToken) Parse(tokenStr string, allowExpired bool) *common.ErrorRespon
 	}
 	t.TokenType = enums.JWTTokenTypeEnum(typ)
 
-	userRaw, ok := claims["user"]
-	if !ok {
-		return &common.ErrorResponse{
-			Message: "User claims not found",
-		}
-	}
-
-	userMap, ok := userRaw.(map[string]interface{})
-	if !ok {
-		return &common.ErrorResponse{
-			Message: "User claims invalid",
-		}
-	}
-
-	userData, err := MapToStruct(userMap)
-	if err != nil {
-		return &common.ErrorResponse{
-			Message: "User claims cannot be parsed",
-		}
-	}
-	t.UserData = *userData
-
 	return nil
 }
 
@@ -180,7 +158,6 @@ func (t *ApiToken) New(user dtos.LoggedUserDTO, name string, expiresAt time.Time
 		"iat":  t.IssuedAt.Unix(),
 		"jti":  t.TokenID,
 		"type": t.TokenType,
-		"user": user,
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)

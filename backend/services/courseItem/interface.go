@@ -84,4 +84,10 @@ type CourseItemServiceI interface {
 		termId *uint,
 		courseItemId *uint,
 	) (*CourseItemResult, *common.ErrorResponse)
+	GetHierarchy(
+		courseId uint,
+	) *Hierarchy
+	InvalidateHierarchy(
+		courseId uint,
+	)
 }

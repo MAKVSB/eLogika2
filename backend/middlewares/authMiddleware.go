@@ -3,6 +3,7 @@ package middlewares
 import (
 	"strings"
 
+	"elogika.vsb.cz/backend/app"
 	"elogika.vsb.cz/backend/models"
 	"elogika.vsb.cz/backend/modules/auth/tokens"
 	"elogika.vsb.cz/backend/modules/common"
@@ -19,7 +20,7 @@ func ModifyLogEntry(c *gin.Context, token models.AuthToken) bool {
 	return true
 }
 
-func AuthMiddleware() gin.HandlerFunc {
+func AuthMiddleware(app *app.App) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
 
@@ -70,6 +71,11 @@ func AuthMiddleware() gin.HandlerFunc {
 					Code:    401,
 					Message: "Token revoked",
 				})
+				return
+			}
+
+			if err := LoadApiTokenUserData(app, apiToken); err != nil {
+				c.AbortWithStatusJSON(err.Code, err)
 				return
 			}
 

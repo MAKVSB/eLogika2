@@ -98,6 +98,7 @@ func Delete(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userR
 	if err != nil {
 		return err
 	}
+	app.CourseItemSrv.InvalidateHierarchy(params.CourseID)
 
 	c.JSON(200, CourseItemDeleteResponse{
 		Success: true,

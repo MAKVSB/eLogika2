@@ -1309,5 +1309,9 @@
 	"tiptap_menu_toggle_table_fix": "Opravit tabulky",
 	"tiptap_menu_toggle_table_column_header": "Přepnout záhlaví sloupce",
 	"tiptap_menu_toggle_filelink": "Vložit odkaz na soubor",
-	"testwriter_storagenotice": "{#b}Upozornění k úložišti:{/b} Trvalé úložiště není v tomto prohlížeči dostupné. Při výpadku internetového připojení může dojít k trvalé ztrátě neuloženého postupu."
+	"testwriter_storagenotice": "{#b}Upozornění k úložišti:{/b} Trvalé úložiště není v tomto prohlížeči dostupné. Při výpadku internetového připojení může dojít k trvalé ztrátě neuloženého postupu.",
+	"term_student_title": "Termíny",
+	"term_student_joined_title": "Moje přihlášené termíny",
+	"term_student_no_joined": "Nejste přihlášen(a) na žádný termín.",
+	"term_student_show_past": "Zobrazit proběhlé termíny"
 }

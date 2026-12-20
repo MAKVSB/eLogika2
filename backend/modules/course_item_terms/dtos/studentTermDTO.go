@@ -1,9 +1,11 @@
 package dtos
 
 import (
+	"strings"
 	"time"
 
 	"elogika.vsb.cz/backend/models"
+	services_course_item "elogika.vsb.cz/backend/services/courseItem"
 )
 
 type StudentTermDTO struct {
@@ -13,6 +15,8 @@ type StudentTermDTO struct {
 	CourseItemID        uint      `json:"courseItemId"`
 	CourseItemName      string    `json:"courseItemName"`
 	CourseItemGroupName string    `json:"courseItemGroupName"`
+	RootItemID          uint      `json:"rootItemId"`
+	RootItemName        string    `json:"rootItemName"`
 	Name                string    `json:"name"`
 	ActiveFrom          time.Time `json:"activeFrom"`
 	ActiveTo            time.Time `json:"activeTo"`
@@ -42,7 +46,10 @@ func (m StudentTermDTO) From(
 	canJoinErr error,
 	canLeave bool,
 	canLeaveErr error,
+	hierarchy *services_course_item.Hierarchy,
 ) StudentTermDTO {
+	ancestors := ancestorsOf(d, hierarchy)
+
 	dto := StudentTermDTO{
 		ID:      d.ID,
 		Version: d.Version,
@@ -50,7 +57,7 @@ func (m StudentTermDTO) From(
 		CourseID:            d.CourseID,
 		CourseItemID:        d.CourseItemID,
 		CourseItemName:      d.CourseItem.Name,
-		CourseItemGroupName: groupName(d),
+		CourseItemGroupName: groupName(ancestors),
 		Name:                d.Name,
 		ActiveFrom:          d.ActiveFrom,
 		ActiveTo:            d.ActiveTo,
@@ -70,6 +77,14 @@ func (m StudentTermDTO) From(
 		Joined:         joined,
 	}
 
+	if len(ancestors) > 0 {
+		dto.RootItemID = ancestors[0].ID
+		dto.RootItemName = ancestors[0].Name
+	} else {
+		dto.RootItemID = d.CourseItemID
+		dto.RootItemName = d.CourseItem.Name
+	}
+
 	if canJoinErr != nil {
 		dto.CanJoinErr = canJoinErr.Error()
 	}
@@ -80,22 +95,24 @@ func (m StudentTermDTO) From(
 	return dto
 }
 
-func groupName(t *models.Term) string {
-	groupString := ""
+func ancestorsOf(t *models.Term, hierarchy *services_course_item.Hierarchy) []services_course_item.HierarchyNode {
+	if ancestors, ok := hierarchy.Ancestors(t.CourseItemID); ok {
+		return ancestors
+	}
 
-	courseItem := t.CourseItem.Parent
-	for {
-		if courseItem != nil {
-			groupString = courseItem.Name + groupString
-
-			if courseItem.Parent != nil {
-				groupString = "→" + groupString
-				courseItem = courseItem.Parent
-			} else {
-				courseItem = nil
-			}
-		} else {
-			return groupString
+	var ancestors []services_course_item.HierarchyNode
+	if t.CourseItem != nil {
+		for p := t.CourseItem.Parent; p != nil; p = p.Parent {
+			ancestors = append([]services_course_item.HierarchyNode{{ID: p.ID, Name: p.Name}}, ancestors...)
 		}
 	}
+	return ancestors
+}
+
+func groupName(ancestors []services_course_item.HierarchyNode) string {
+	names := make([]string, len(ancestors))
+	for i, a := range ancestors {
+		names[i] = a.Name
+	}
+	return strings.Join(names, "→")
 }

@@ -240,6 +240,7 @@ func Insert(app *app.App, c *gin.Context, userData authdtos.LoggedUserDTO, userR
 	}); err != nil {
 		return err
 	}
+	app.CourseItemSrv.InvalidateHierarchy(params.CourseID)
 
 	courseItem, err = app.CourseItemSrv.GetCourseItemByID(initializers.DB, params.CourseID, courseItem.ID, userData.ID, userRole, nil, true, nil)
 	if err != nil {

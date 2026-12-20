@@ -138,7 +138,7 @@ func main() {
 			auth.RegisterRoutesUnauth(app, public)
 			files.RegisterRoutesUnauth(app, public)
 		}
-		private := v2api.Group("", middlewares.AuthMiddleware())
+		private := v2api.Group("", middlewares.AuthMiddleware(app))
 		{
 			questions.RegisterRoutes(app, private)
 			auth.RegisterRoutes(app, private)

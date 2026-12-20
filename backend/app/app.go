@@ -91,7 +91,7 @@ func CreateApp() *App {
 	app.QuestionSrv = services.NewQuestionService(app.QuestionRepo)
 	app.SupportTicketSrv = services.NewSupportTicketService(app.SupportTicketRepo)
 	app.TemplateSrv = services.NewTemplateService(app.TemplateRepo)
-	app.TermSrv = services.NewTermService(app.TermRepo)
+	app.TermSrv = services.NewTermService(app.TermRepo, app.CourseItemSrv)
 	app.TestSrv = services_test.NewTestService(app.TestRepo, app.CourseItemSrv)
 	app.UserSrv = services.NewUserService(app.UserSrv)
 	app.NotificationSrv = services.NewNotificationService(app.NotificationRepo)
